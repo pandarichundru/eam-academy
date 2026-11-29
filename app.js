@@ -362,7 +362,7 @@ function findLessonByTitle(t) {
 function renderNav(route, id) {
   const groupMap = {
     learn: ['home', 'learn', 'lesson', 'module', 'paths', 'path', 'workshops', 'workshop', 'pump', 'flows', 'progress', 'assess', 'coverage'],
-    sql: ['sql-course', 'practice', 'exercise', 'sql', 'sql-real'],
+    sql: ['sql-tutorial', 'sql-course', 'practice', 'exercise', 'sql', 'sql-real'],
     library: ['technical', 'triggers', 'procedures', 'codes', 'code', 'tables', 'table', 'er', 'crosswalk', 'reference', 'doc', 'search', 'glossary', 'fields', 'topics']
   };
   const activeGroup = Object.keys(groupMap).find(g => groupMap[g].includes(route)) || 'learn';
@@ -389,17 +389,37 @@ function renderNav(route, id) {
   const menuBtnLabel = $('menu')?.querySelector('span');
 
   if (activeGroup === 'sql') {
-    if (menuBtnLabel) menuBtnLabel.textContent = 'SQL Tools';
-    $('side').innerHTML = '<div class="eyebrow">SQL Workspace</div>'
-      + A('sql-course', 'Learn SQL (10 lessons)', route === 'sql-course' ? 'active' : '')
-      + A('practice', 'Solve an exercise (110)', route === 'practice' || route === 'exercise' ? 'active' : '')
-      + A('sql', 'Run query · Synthetic DB (28)', route === 'sql' ? 'active' : '')
-      + A('sql-real', 'Run query · Restored 11.6 (1,681)', route === 'sql-real' ? 'active' : '')
-      + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
-      + '<hr><div class="eyebrow">Schema &amp; Crosswalk</div>'
-      + A('tables', 'Database Dictionary (1,681)', '')
-      + A('er/R5EVENTS', 'Visual ER Explorer', '')
-      + A('crosswalk', 'R5 & U5 Crosswalk', '');
+    if (menuBtnLabel) menuBtnLabel.textContent = route === 'sql-tutorial' ? 'SQL Chapters' : 'SQL Tools';
+    const tut = window.SQL_TUTORIAL;
+    if (route === 'sql-tutorial' && tut) {
+      const tutDone = new Set(read('sqlTutorialDone', []));
+      const activeChap = id || tut.chapters[0]?.id;
+      $('side').innerHTML = '<div class="eyebrow">SQL Tutorial (A–Z)</div>'
+        + A('sql-tutorial', 'All Chapters Overview', !id ? 'active' : '')
+        + tut.sections.map(sec => {
+          const chaps = tut.chapters.filter(c => c.section === sec.id);
+          return `<hr><div class="eyebrow">${E(sec.title)}</div>` + chaps.map(c => {
+            const cls = (c.id === activeChap && id ? 'active ' : '') + (tutDone.has(c.id) ? 'is-done' : '');
+            return `<a class="${cls.trim()}" href="#sql-tutorial/${E(c.id)}">${tutDone.has(c.id) ? ICON_CHECK : ''}<span>${E(c.title)}</span></a>`;
+          }).join('');
+        }).join('')
+        + '<hr><div class="eyebrow">Practice &amp; Labs</div>'
+        + A('sql', 'Synthetic SQL Lab (28)', '')
+        + A('sql-real', 'Restored 11.6 Lab (1,681)', '')
+        + A('practice', 'SQL Exercises (110)', '');
+    } else {
+      $('side').innerHTML = '<div class="eyebrow">SQL Workspace</div>'
+        + A('sql-tutorial', 'SQL Tutorial (A–Z · 32)', route === 'sql-tutorial' ? 'active' : '')
+        + A('sql-course', 'Learn SQL (10 lessons)', route === 'sql-course' ? 'active' : '')
+        + A('practice', 'Solve an exercise (110)', route === 'practice' || route === 'exercise' ? 'active' : '')
+        + A('sql', 'Run query · Synthetic DB (28)', route === 'sql' ? 'active' : '')
+        + A('sql-real', 'Run query · Restored 11.6 (1,681)', route === 'sql-real' ? 'active' : '')
+        + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
+        + '<hr><div class="eyebrow">Schema &amp; Crosswalk</div>'
+        + A('tables', 'Database Dictionary (1,681)', '')
+        + A('er/R5EVENTS', 'Visual ER Explorer', '')
+        + A('crosswalk', 'R5 & U5 Crosswalk', '');
+    }
   } else if (activeGroup === 'library') {
     if (menuBtnLabel) menuBtnLabel.textContent = 'Library';
     $('side').innerHTML = '<div class="eyebrow">Technical Objects</div>'
@@ -438,8 +458,12 @@ function renderNav(route, id) {
     else if (route === 'exercise' && id) bc.innerHTML = `${A('practice', 'SQL Exercises')}${sep}<span class="bc-cur">Exercise #${E(id)}</span>`;
     else if (route === 'workshop' && id) bc.innerHTML = `${A('workshops', 'Workshops')}${sep}<span class="bc-cur">${E(id)}</span>`;
     else if (route === 'path' && id) bc.innerHTML = `${A('paths', 'Role paths')}${sep}<span class="bc-cur">${E(id)}</span>`;
+    else if (route === 'sql-tutorial') {
+      const chap = window.SQL_TUTORIAL?.chapters.find(c => c.id === id);
+      bc.innerHTML = chap ? `${A('sql-tutorial', 'SQL Tutorial (A–Z)')}${sep}<span class="bc-cur">${E(chap.title)}</span>` : `<span class="bc-cur">SQL Tutorial (A–Z)</span>`;
+    }
     else {
-      const labels = { learn: 'Curriculum', workshops: 'Workshops', 'sql-course': 'Learn SQL', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study', paths: 'Role Paths' };
+      const labels = { learn: 'Curriculum', workshops: 'Workshops', 'sql-tutorial': 'SQL Tutorial (A–Z)', 'sql-course': 'Learn SQL', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study', paths: 'Role Paths' };
       bc.innerHTML = `<span class="bc-cur">${E(labels[route] || 'EAM Academy')}</span>`;
     }
   }
@@ -705,7 +729,7 @@ function stageLinks(stage) {
 }
 function sqlCourse() {
   return H('SQL learning', 'Read, explain and test a query', 'Master EAM SQL from first principles: logical execution order, relational grain, composite keys, anti-patterns, and performance. Practice in the Synthetic Lab or jump to the Restored EAM 11.6 Lab (1,681 real tables).')
-    + '<div class="row footer-links">' + A('practice', 'Open SQL Exercises', 'button primary') + A('sql', 'Synthetic SQL Lab', 'button') + A('sql-real', 'Restored EAM 11.6 Lab (1,681 tables)', 'button') + A('technical', 'Technical library', 'button') + A('workshop/' + U('Database and SQL'), 'Join troubleshooting workshop', 'button') + '</div>'
+    + '<div class="row footer-links">' + A('sql-tutorial', 'SQL Tutorial (A–Z · 32 chapters)', 'button primary') + A('practice', 'Open SQL Exercises', 'button') + A('sql', 'Synthetic SQL Lab', 'button') + A('sql-real', 'Restored EAM 11.6 Lab (1,681 tables)', 'button') + A('technical', 'Technical library', 'button') + A('workshop/' + U('Database and SQL'), 'Join troubleshooting workshop', 'button') + '</div>'
     + `<section class="section"><h2>Logical SQL Execution Pipeline</h2><p class="muted">SQL is written top-to-bottom (<code>SELECT ... FROM ... WHERE ...</code>), but the engine executes it in the order below — which explains why <code>WHERE</code> cannot reference a <code>SELECT</code> alias and why <code>LEFT JOIN</code> filters in <code>WHERE</code> drop NULL rows.</p><div class="diagram"><span>1. FROM / JOIN</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>2. WHERE</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>3. GROUP BY</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>4. HAVING</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>5. SELECT</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>6. WINDOW (OVER)</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>7. ORDER BY / LIMIT</span></div></section>`
     + `<section class="section"><h2>EAM 11.6 Join Grain Cheat Sheet</h2>${table(['Pattern', 'When to use in EAM', 'Classic bug if done wrong'], [
       ['N:1 Lookup (INNER JOIN)', 'Work order → Equipment (EVT_OBJECT = OBJ_CODE)', 'Joining on description instead of key causes duplicates.'],
@@ -718,6 +742,144 @@ function sqlCourse() {
       '</h3><p class="mb-sm">' + E(stage.question) + '</p><p class="muted">' + E(stage.grain) + '</p>' + stageLinks(stage) + '</div>').join('') + '</div>'
     + '<div class="mt-md mb-md">' + A('exercise/30', 'Fix a query that counts an idle asset as an order', 'button') + '</div>'
     + '<h2>All SQL lessons (with grain, anti-patterns &amp; deep-dives)</h2>' + lessons.filter(l => l.type === 'technical').map(l => '<section class="list-item"><h3>' + lessonLink(l) + '</h3><p class="muted">' + E(sqlDeepDive[l.id]?.grain || sqlReading[l.id]?.[0] || l.concept) + '</p>' + (sqlDeepDive[l.id] ? `<p><small class="muted"><strong>Key pitfall:</strong> ${E(sqlDeepDive[l.id].pitfall)}</small></p>` : '') + '<div class="row">' + A('sql/' + l.id, 'Run in Synthetic Lab') + (sqlDeepDive[l.id]?.realTable ? A('sql-real/' + U(sqlDeepDive[l.id].realTable), 'Inspect ' + sqlDeepDive[l.id].realTable + ' in Real-Data Lab') : A('sql-real', 'Explore in Real-Data Lab')) + '</div></section>').join('');
+}
+
+function sqlTutorialPage(id) {
+  const tut = window.SQL_TUTORIAL;
+  if (!tut) return H('SQL Tutorial', 'Tutorial data unavailable', 'Ensure sql-tutorial.js is loaded.');
+  const tutDone = new Set(read('sqlTutorialDone', []));
+  const total = tut.chapters.length;
+  const doneCount = tut.chapters.filter(c => tutDone.has(c.id)).length;
+
+  // Overview / A-to-Z Index when no chapter ID is specified
+  if (!id) {
+    return H('SQL Tutorial · A to Z', 'Complete EAM SQL Reference & Tutorial', '32 in-depth chapters from SELECT basics and NULL 3-valued logic to composite joins, recursive CTEs, window functions, and EXPLAIN QUERY PLAN — with live-runnable Infor EAM 11.6 examples.')
+      + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong>${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
+      + `<div id="tutOverviewSections">`
+      + tut.sections.map(sec => {
+          const chaps = tut.chapters.filter(c => c.section === sec.id);
+          return `<section class="section tut-section"><h2>${E(sec.title)}</h2><p class="muted mb-sm">${E(sec.desc)}</p><div class="grid">${chaps.map((c, idx) => {
+            const isDone = tutDone.has(c.id);
+            return `<a class="tile tut-card${isDone ? ' is-done' : ''}" href="#sql-tutorial/${E(c.id)}" data-tut-search="${E((c.title + ' ' + c.summary + ' ' + c.level).toLowerCase())}"><div class="row between mb-sm"><span class="pill">${E(c.level)}</span>${isDone ? `<span class="pill ok">${ICON_CHECK} Done</span>` : ''}</div><h3>${E(c.title)}</h3><p>${E(c.summary)}</p></a>`;
+          }).join('')}</div></section>`;
+        }).join('')
+      + `</div>`;
+  }
+
+  const idx = tut.chapters.findIndex(c => c.id === id);
+  const chap = tut.chapters[idx >= 0 ? idx : 0];
+  const curIdx = idx >= 0 ? idx : 0;
+  const prev = curIdx > 0 ? tut.chapters[curIdx - 1] : null;
+  const next = curIdx < total - 1 ? tut.chapters[curIdx + 1] : null;
+  const sec = tut.sections.find(s => s.id === chap.section);
+  const isDone = tutDone.has(chap.id);
+
+  return H(`SQL Tutorial · ${sec ? sec.title : 'A to Z'}`, chap.title, chap.summary)
+    + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
+    + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
+    + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
+    + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
+    + `<section class="panel mb-md"><h2>Edge Cases &amp; Common Pitfalls</h2>${chap.pitfalls.map(pf => `<div class="note warn mb-sm"><div><strong>${E(pf.title)}:</strong> ${E(pf.detail)}</div></div>`).join('')}<div class="note ok"><div><strong>Key Takeaway:</strong> ${E(chap.keyTakeaway)}</div></div></section>`
+    + (chap.quiz ? `<section class="panel mb-md" id="tutQuizBox"><h2>Quick Knowledge Check</h2><p class="mb-sm"><strong>${E(chap.quiz.q)}</strong></p><div class="tut-quiz-opts">${chap.quiz.options.map((opt, oi) => `<button type="button" class="tut-quiz-opt" data-opt="${oi}">${E(opt)}</button>`).join('')}</div><div id="tutQuizFeedback" class="mt-sm" aria-live="polite"></div></section>` : '')
+    + `<div class="row between mt-md mb-md">${prev ? A('sql-tutorial/' + prev.id, '← ' + prev.title, 'button') : '<span></span>'}${next ? A('sql-tutorial/' + next.id, next.title + ' →', 'button primary') : A('practice', 'Practice 110 SQL Exercises →', 'button primary')}</div>`;
+}
+
+function wireSqlTutorial(id, curGen) {
+  const tut = window.SQL_TUTORIAL;
+  if (!tut) return;
+  if (!id) {
+    const filterEl = $('tutFilter');
+    if (filterEl) {
+      filterEl.oninput = () => {
+        const q = filterEl.value.trim().toLowerCase();
+        document.querySelectorAll('.tut-card').forEach(card => {
+          const match = !q || card.dataset.tutSearch.includes(q);
+          card.style.display = match ? '' : 'none';
+        });
+        document.querySelectorAll('.tut-section').forEach(sec => {
+          const anyVisible = Array.from(sec.querySelectorAll('.tut-card')).some(c => c.style.display !== 'none');
+          sec.style.display = anyVisible ? '' : 'none';
+        });
+      };
+    }
+    return;
+  }
+
+  const chap = tut.chapters.find(c => c.id === id) || tut.chapters[0];
+  const markBtn = $('tutMarkDone');
+  const markDone = (doneState) => {
+    const list = new Set(read('sqlTutorialDone', []));
+    if (doneState) list.add(chap.id); else list.delete(chap.id);
+    write('sqlTutorialDone', [...list]);
+    renderNav('sql-tutorial', chap.id);
+    const pill = $('tutDonePill');
+    if (pill) {
+      pill.className = doneState ? 'pill ok' : 'pill';
+      pill.innerHTML = doneState ? `${ICON_CHECK} Completed` : 'In progress';
+    }
+    if (markBtn) {
+      markBtn.className = doneState ? '' : 'primary';
+      markBtn.innerHTML = `${ICON_CHECK}<span>${doneState ? 'Completed' : 'Mark Complete'}</span>`;
+    }
+  };
+  if (markBtn) {
+    markBtn.onclick = () => {
+      const list = new Set(read('sqlTutorialDone', []));
+      markDone(!list.has(chap.id));
+    };
+  }
+
+  const sqlEl = $('tutSqlText');
+  const runBtn = $('tutRunSql');
+  const outEl = $('tutSqlResult');
+  const runInline = async () => {
+    if (!sqlEl || !outEl || !runBtn) return;
+    runBtn.disabled = true;
+    outEl.textContent = 'Running read-only query…';
+    try {
+      const v = await runTrainingQuery(sqlEl.value);
+      if (curGen !== generation) return;
+      outEl.innerHTML = `<div class="result-head"><span class="tabular"><strong>${v.rows.length} rows</strong>${v.truncated ? ' (truncated at 200)' : ''} · ${v.columns.length} columns</span></div>` + table(v.columns, v.rows);
+    } catch (e) {
+      if (curGen === generation) outEl.innerHTML = `<div class="note warn">Query error: ${E(e.message)}</div>`;
+    } finally {
+      if (runBtn) runBtn.disabled = false;
+    }
+  };
+  if (runBtn) runBtn.onclick = runInline;
+  if (sqlEl) {
+    sqlEl.onkeydown = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runInline(); }
+    };
+  }
+  if ($('tutResetSql') && sqlEl) {
+    $('tutResetSql').onclick = () => { sqlEl.value = chap.sql; };
+  }
+  if ($('tutOpenLab') && sqlEl) {
+    $('tutOpenLab').onclick = () => {
+      try { sessionStorage.setItem('eam_try_sql', sqlEl.value); } catch { }
+      location.hash = 'sql';
+    };
+  }
+
+  if (chap.quiz) {
+    document.querySelectorAll('.tut-quiz-opt').forEach(btn => {
+      btn.onclick = () => {
+        const chosen = Number(btn.dataset.opt);
+        const correct = chosen === chap.quiz.answerIdx;
+        document.querySelectorAll('.tut-quiz-opt').forEach(b => {
+          b.classList.remove('is-correct', 'is-wrong');
+          if (Number(b.dataset.opt) === chap.quiz.answerIdx) b.classList.add('is-correct');
+          else if (Number(b.dataset.opt) === chosen && !correct) b.classList.add('is-wrong');
+        });
+        const fb = $('tutQuizFeedback');
+        if (fb) {
+          fb.innerHTML = `<div class="note ${correct ? 'ok' : 'warn'}">${correct ? ICON_CHECK : ICON_ALERT} <span><strong>${correct ? 'Correct!' : 'Not quite.'}</strong> ${E(chap.quiz.explain)}</span></div>`;
+        }
+        if (correct) markDone(true);
+      };
+    });
+  }
 }
 
 function coveragePage(moduleName) {
@@ -1761,6 +1923,7 @@ async function route() {
       case 'workshops': case 'workshop': main.innerHTML = workshopPage(id); break;
       case 'pump': main.innerHTML = pumpPage(); break;
       case 'practice': case 'exercise': await showPractice(r, id, current); break;
+      case 'sql-tutorial': main.innerHTML = sqlTutorialPage(id); wireSqlTutorial(id, current); break;
       case 'sql-course': main.innerHTML = sqlCourse(); break;
       case 'coverage':
         main.innerHTML = coveragePage(id);
@@ -1930,6 +2093,14 @@ async function route() {
           $('sqlText').value = q.sql;
           $('sqlExpected').textContent = q.result;
           $('sqlResult').after(document.createRange().createContextualFragment(A('pump', 'Return to the pump case study')));
+        } else {
+          try {
+            const trySql = sessionStorage.getItem('eam_try_sql');
+            if (trySql) {
+              $('sqlText').value = trySql;
+              sessionStorage.removeItem('eam_try_sql');
+            }
+          } catch { }
         }
         $('sqlExample').onchange = e => {
           location.hash = e.target.value ? 'sql/' + U(e.target.value) : 'sql';

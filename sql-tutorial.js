@@ -1,0 +1,864 @@
+/**
+ * sql-tutorial.js — Comprehensive A-to-Z SQL Tutorial for EAM Academy
+ * Structured like W3Schools + GeeksforGeeks with EAM 11.6 (R5*) live-runnable examples,
+ * syntax templates, edge-case pitfalls, and interactive chapter quizzes.
+ */
+window.SQL_TUTORIAL = {
+  sections: [
+    { id: 'foundations', title: '1. SQL Foundations', desc: 'Relational model, execution order, filtering, NULLs & sorting' },
+    { id: 'aggregation', title: '2. Aggregation & Grouping', desc: 'Aggregate functions, GROUP BY, HAVING & conditional KPIs' },
+    { id: 'joins', title: '3. Joins & Relationships', desc: 'INNER, LEFT, SELF, composite keys, anti-joins & fan-out traps' },
+    { id: 'subqueries', title: '4. Subqueries, Set Ops & CTEs', desc: 'Correlated subqueries, UNION/EXCEPT, WITH & recursive trees' },
+    { id: 'functions', title: '5. Expressions, Strings & Dates', desc: 'CASE WHEN, text parsing, integer division & date math' },
+    { id: 'windows', title: '6. Window Functions', desc: 'OVER, PARTITION BY, ROW_NUMBER, LAG/LEAD & running totals' },
+    { id: 'internals', title: '7. DDL, Indexes & Performance', desc: 'Constraints, EXPLAIN QUERY PLAN & EAM query optimization' },
+  ],
+  chapters: [
+    // ── SECTION 1: FOUNDATIONS ──────────────────────────────────────────────
+    {
+      id: 'intro',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'SQL Introduction & Relational Model',
+      summary: 'What SQL is, how relational tables store EAM data, and the difference between DQL, DML, and DDL.',
+      explanation: [
+        'SQL (Structured Query Language) is the standard language for querying and managing relational databases. In a relational database like Infor/HxGN EAM (backed by Oracle, SQL Server, or SQLite in this lab), data is stored in tables composed of rows (records) and columns (attributes).',
+        'Every well-designed table has a Primary Key (PK) — one or more columns that uniquely identify each row (e.g., OBJ_CODE + OBJ_ORG in R5OBJECTS, or EVT_CODE in R5EVENTS). Foreign Keys (FK) link rows across tables (e.g., EVT_OBJECT references OBJ_CODE).',
+        'SQL statements fall into four main sub-languages: DQL (Data Query Language: SELECT), DML (Data Manipulation: INSERT, UPDATE, DELETE), DDL (Data Definition: CREATE, ALTER, DROP), and DCL (Data Control: GRANT, REVOKE). EAM Academy’s SQL Labs enforce read-only DQL (SELECT and WITH) for safety.'
+      ],
+      syntax: `-- Basic read-only query structure\nSELECT column1, column2\nFROM table_name\nWHERE condition;`,
+      exampleTitle: 'Inspect the first 5 equipment records in R5OBJECTS',
+      sql: `SELECT OBJ_CODE, OBJ_DESC, OBJ_OBTYPE, OBJ_CRITICALITY\nFROM R5OBJECTS\nLIMIT 5;`,
+      pitfalls: [
+        { title: 'SQL is case-insensitive for keywords, not always for string data', detail: "SELECT and select mean the same thing, but WHERE OBJ_STATUS = 'A' may not match 'a' depending on database collation." },
+        { title: 'Row order is never guaranteed without ORDER BY', detail: 'Even if rows appear in primary-key order today, database engines can return them in any order unless you specify ORDER BY.' }
+      ],
+      keyTakeaway: 'Think in sets and keys: know what each row represents (the grain) before writing a single SELECT.',
+      quiz: {
+        q: 'Which SQL sub-language does SELECT belong to?',
+        options: ['DDL (Data Definition Language)', 'DQL (Data Query Language)', 'DCL (Data Control Language)', 'TCL (Transaction Control Language)'],
+        answerIdx: 1,
+        explain: 'SELECT is Data Query Language (DQL), used to retrieve data without modifying stored records.'
+      }
+    },
+    {
+      id: 'execution-order',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'Logical Query Execution Order',
+      summary: 'Why SQL executes FROM → WHERE → GROUP BY → HAVING → SELECT → OVER → ORDER BY → LIMIT.',
+      explanation: [
+        'You write a SQL query starting with SELECT, but the database engine does NOT execute SELECT first. It starts with FROM and JOINs to assemble the working dataset, then filters rows with WHERE.',
+        'Next, GROUP BY collapses rows into groups, HAVING filters those groups, and only THEN does SELECT evaluate column expressions and assign column aliases.',
+        'Finally, window functions (OVER) run, ORDER BY sorts the output, and LIMIT/OFFSET slices the final rows. Understanding this pipeline instantly explains why a SELECT alias cannot be used in WHERE, but CAN be used in ORDER BY.'
+      ],
+      syntax: `-- Written order vs Execution order:\n-- 5. SELECT col AS alias\n-- 1. FROM table_a JOIN table_b ON ...\n-- 2. WHERE row_condition\n-- 3. GROUP BY group_col\n-- 4. HAVING group_condition\n-- 6. ORDER BY alias\n-- 7. LIMIT n;`,
+      exampleTitle: 'Alias defined in SELECT used in ORDER BY (step 5 before step 6)',
+      sql: `SELECT EVT_TYPE, COUNT(*) AS wo_count\nFROM R5EVENTS\nWHERE EVT_STATUS IS NOT NULL\nGROUP BY EVT_TYPE\nHAVING COUNT(*) >= 1\nORDER BY wo_count DESC;`,
+      pitfalls: [
+        { title: 'Using a SELECT alias inside WHERE', detail: 'WHERE executes at step 2, before SELECT (step 5). Write the full expression in WHERE, or wrap the query in a CTE.' },
+        { title: 'Filtering a LEFT JOIN right-table column in WHERE', detail: 'Because WHERE runs immediately after FROM/JOIN, WHERE right_col = "X" discards all NULL-padded unmatched rows, turning LEFT JOIN into INNER JOIN.' }
+      ],
+      keyTakeaway: 'Memorize FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT — it solves 80% of SQL debugging.',
+      quiz: {
+        q: 'Which clause executes FIRST in a SQL SELECT statement?',
+        options: ['SELECT', 'WHERE', 'FROM / JOIN', 'ORDER BY'],
+        answerIdx: 2,
+        explain: 'The engine must identify and join the source tables (FROM / JOIN) before it can filter, group, or project columns.'
+      }
+    },
+    {
+      id: 'select-distinct',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'SELECT, Column Aliases & DISTINCT',
+      summary: 'Projecting specific columns, renaming output with AS, and removing duplicate rows with DISTINCT.',
+      explanation: [
+        'SELECT specifies which columns or computed expressions appear in the result. Always list explicit columns in production queries instead of SELECT * to reduce I/O and prevent schema-change breakage.',
+        'Use AS to give a column a readable alias (e.g., EVT_DURATION * 24 AS duration_hours).',
+        'DISTINCT removes duplicate combinations across ALL selected columns. Note that SELECT DISTINCT a, b deduplicates pairs of (a, b), not just a.'
+      ],
+      syntax: `SELECT DISTINCT col1 AS alias1, col2\nFROM table_name;`,
+      exampleTitle: 'List unique work order types and statuses in R5EVENTS',
+      sql: `SELECT DISTINCT EVT_TYPE AS work_type, EVT_STATUS AS status_code\nFROM R5EVENTS\nORDER BY EVT_TYPE, EVT_STATUS;`,
+      pitfalls: [
+        { title: 'Thinking DISTINCT applies to only one column', detail: 'DISTINCT is a row-level modifier on the entire SELECT list. SELECT DISTINCT a, b keeps duplicate values of a as long as b differs.' },
+        { title: 'Using DISTINCT to hide a broken JOIN', detail: 'If a join duplicates rows because of a missing key, slapping DISTINCT on top masks the bug and hurts performance. Fix the join grain instead.' }
+      ],
+      keyTakeaway: 'Use explicit column lists and treat DISTINCT as a deliberate deduplication tool, never a band-aid for a bad join.',
+      quiz: {
+        q: 'What does SELECT DISTINCT EVT_TYPE, EVT_STATUS FROM R5EVENTS return?',
+        options: ['Only unique EVT_TYPE values', 'Unique combinations of (EVT_TYPE, EVT_STATUS)', 'Only rows where EVT_TYPE equals EVT_STATUS', 'A syntax error'],
+        answerIdx: 1,
+        explain: 'DISTINCT always applies to the complete tuple of columns listed in the SELECT clause.'
+      }
+    },
+    {
+      id: 'where-operators',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'WHERE & Comparison Operators',
+      summary: 'Filtering rows accurately with =, <>, !=, <, >, <=, and >=.',
+      explanation: [
+        'The WHERE clause filters rows before any grouping or projection occurs. Only rows for which the predicate evaluates to TRUE are kept (rows evaluating to FALSE or UNKNOWN are excluded).',
+        'Standard comparison operators are = (equal), <> or != (not equal), < (less than), > (greater than), <= (less than or equal), and >= (greater than or equal).',
+        'String literals must be wrapped in single quotes (\'A\'), while numbers are written bare (10). Double quotes are for identifiers like column or table names.'
+      ],
+      syntax: `SELECT col1, col2\nFROM table_name\nWHERE col1 = 'VALUE' AND col2 >= 5;`,
+      exampleTitle: 'Find work orders with duration greater than 2',
+      sql: `SELECT EVT_CODE, EVT_OBJECT, EVT_TYPE, EVT_DURATION\nFROM R5EVENTS\nWHERE EVT_DURATION > 2\nORDER BY EVT_DURATION DESC;`,
+      pitfalls: [
+        { title: 'Using = NULL instead of IS NULL', detail: 'In SQL, NULL = NULL evaluates to UNKNOWN (falsy in WHERE). Never compare to NULL with = or <>.' },
+        { title: 'Double quotes vs single quotes', detail: 'In ANSI SQL and SQLite, single quotes denote string literals (\'C\') and double quotes denote identifiers ("EVT_CODE").' }
+      ],
+      keyTakeaway: 'WHERE keeps only rows where the condition evaluates strictly to TRUE — never UNKNOWN or FALSE.',
+      quiz: {
+        q: 'Which operator is ANSI-standard for "not equal"?',
+        options: ['~=', '<>', '=/=', 'NOT =='],
+        answerIdx: 1,
+        explain: '<> is the ANSI SQL standard not-equal operator (most engines including SQLite also accept !=).'
+      }
+    },
+    {
+      id: 'logical-in-between',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'AND, OR, NOT, IN & BETWEEN',
+      summary: 'Combining multiple filter conditions safely with parentheses, IN lists, and inclusive BETWEEN ranges.',
+      explanation: [
+        'AND requires both conditions to be TRUE; OR requires at least one to be TRUE; NOT inverts a boolean result.',
+        'Operator precedence matters: NOT binds tightest, then AND, then OR. Mixing AND and OR without parentheses is one of the most common SQL logic bugs.',
+        'IN (v1, v2, ...) is shorthand for multiple OR equality checks. BETWEEN low AND high is INCLUSIVE on both endpoints (low <= x AND x <= high).'
+      ],
+      syntax: `SELECT *\nFROM table_name\nWHERE (col1 = 'A' OR col1 = 'B')\n  AND col2 BETWEEN 1 AND 10\n  AND col3 IN ('JOB', 'PPM');`,
+      exampleTitle: 'Filter work orders by type list and duration range',
+      sql: `SELECT EVT_CODE, EVT_TYPE, EVT_RSTATUS, EVT_DURATION\nFROM R5EVENTS\nWHERE EVT_TYPE IN ('JOB', 'PPM')\n  AND EVT_DURATION BETWEEN 1 AND 10\nORDER BY EVT_CODE;`,
+      pitfalls: [
+        { title: 'Omitting parentheses around OR with AND', detail: "WHERE type = 'JOB' OR type = 'PPM' AND status = 'C' is parsed as type = 'JOB' OR (type = 'PPM' AND status = 'C')!" },
+        { title: 'BETWEEN with timestamps', detail: "WHERE dt BETWEEN '2026-01-01' AND '2026-01-31' treats '2026-01-31' as midnight 00:00:00, missing afternoon rows on Jan 31. Prefer dt >= '2026-01-01' AND dt < '2026-02-01'." }
+      ],
+      keyTakeaway: 'Always wrap mixed OR conditions in parentheses, and remember BETWEEN is inclusive on both ends.',
+      quiz: {
+        q: 'In SQL, which operator has higher precedence when no parentheses are used?',
+        options: ['OR', 'AND', 'They have equal precedence (left-to-right)', 'Depends on column type'],
+        answerIdx: 1,
+        explain: 'AND has higher precedence than OR, so A OR B AND C is evaluated as A OR (B AND C).'
+      }
+    },
+    {
+      id: 'like-patterns',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'Pattern Matching (LIKE & Wildcards)',
+      summary: 'Searching text prefixes, substrings, and fixed-length codes with %, _, and ESCAPE.',
+      explanation: [
+        'LIKE matches string patterns using two wildcards: % (matches zero or more characters) and _ (matches exactly one character).',
+        'For example, \'PUMP%\' matches anything starting with PUMP, \'%SEAL%\' matches anything containing SEAL, and \'WO-____\' matches WO- followed by 4 characters.',
+        'If you need to search for a literal % or _ character (like EAM user codes with underscores), use the ESCAPE clause: LIKE \'R5\\_%\' ESCAPE \'\\\'.'
+      ],
+      syntax: `SELECT col1, col2\nFROM table_name\nWHERE col1 LIKE 'PREFIX%';`,
+      exampleTitle: 'Find equipment whose description mentions Pump or Motor',
+      sql: `SELECT OBJ_CODE, OBJ_DESC, OBJ_OBTYPE\nFROM R5OBJECTS\nWHERE OBJ_DESC LIKE '%Pump%' OR OBJ_DESC LIKE '%Motor%'\nORDER BY OBJ_CODE;`,
+      pitfalls: [
+        { title: 'Leading wildcard (%term) prevents index usage', detail: "LIKE 'PUMP%' can use a B-tree index range scan, whereas LIKE '%PUMP%' forces a full table scan on large tables." },
+        { title: 'Case sensitivity differs across databases', detail: 'SQLite LIKE is case-insensitive for ASCII letters by default (unless PRAGMA case_sensitive_like is ON); PostgreSQL LIKE is case-sensitive (use ILIKE).' }
+      ],
+      keyTakeaway: 'Prefer prefix patterns (term%) when possible so the database can still use an index.',
+      quiz: {
+        q: 'What does the underscore (_) wildcard match in a SQL LIKE pattern?',
+        options: ['Zero or more characters', 'One or more digits', 'Exactly one character', 'A whitespace character only'],
+        answerIdx: 2,
+        explain: 'In SQL LIKE, _ matches any single character, while % matches zero or more characters.'
+      }
+    },
+    {
+      id: 'null-handling',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'NULLs & 3-Valued Logic',
+      summary: 'Working with missing data using IS NULL, COALESCE, NULLIF, and avoiding 3-valued logic traps.',
+      explanation: [
+        'NULL represents a missing, unknown, or inapplicable value — it is NOT zero, NOT an empty string \'\', and NOT a space.',
+        'Because NULL means unknown, any comparison with NULL (=, <>, <, >) returns UNKNOWN rather than TRUE or FALSE. That is SQL’s 3-valued logic (TRUE, FALSE, UNKNOWN).',
+        'Use IS NULL or IS NOT NULL to test for NULLs. Use COALESCE(a, b, default) to return the first non-NULL expression, and NULLIF(a, b) to turn a sentinel value (like 0) into NULL to avoid division by zero.'
+      ],
+      syntax: `SELECT COALESCE(col1, 'N/A') AS safe_val,\n       num / NULLIF(denom, 0) AS safe_ratio\nFROM table_name\nWHERE col2 IS NOT NULL;`,
+      exampleTitle: 'Safely display EVT_PPM and compute hours per booked record',
+      sql: `SELECT EVT_CODE, COALESCE(EVT_PPM, 'Reactive (No PM)') AS pm_plan, EVT_DURATION\nFROM R5EVENTS\nORDER BY EVT_CODE\nLIMIT 10;`,
+      pitfalls: [
+        { title: 'NOT IN (subquery) returns 0 rows if subquery yields a single NULL', detail: "x NOT IN (1, NULL) expands to x <> 1 AND x <> NULL, which is UNKNOWN for every row! Always filter WHERE col IS NOT NULL or use NOT EXISTS." },
+        { title: 'Arithmetic with NULL yields NULL', detail: '100 + NULL evaluates to NULL. Wrap nullable numeric columns in COALESCE(col, 0) before adding.' }
+      ],
+      keyTakeaway: 'Use IS NULL / IS NOT NULL to test for NULLs, COALESCE to provide defaults, and NULLIF(x, 0) to guard division.',
+      quiz: {
+        q: 'What does 10 + NULL evaluate to in SQL?',
+        options: ['10', '0', 'NULL', 'A runtime error'],
+        answerIdx: 2,
+        explain: 'In SQL, arithmetic operations involving NULL propagate NULL.'
+      }
+    },
+    {
+      id: 'order-limit',
+      section: 'foundations',
+      level: 'Beginner',
+      title: 'ORDER BY, LIMIT & OFFSET',
+      summary: 'Sorting by multiple columns, controlling NULL placement, and paginating results.',
+      explanation: [
+        'ORDER BY sorts the final result set after SELECT. Each column can be sorted ASC (ascending, default) or DESC (descending).',
+        'You can sort by multiple columns: ORDER BY EVT_TYPE ASC, EVT_DURATION DESC sorts by type alphabetically, and within each type sorts longest duration first.',
+        'LIMIT n caps the number of returned rows; OFFSET k skips the first k rows (useful for pagination, though keyset pagination WHERE id > last_id is faster on large tables).'
+      ],
+      syntax: `SELECT col1, col2\nFROM table_name\nORDER BY col1 ASC, col2 DESC\nLIMIT 10 OFFSET 0;`,
+      exampleTitle: 'Top 5 costliest booked labor entries',
+      sql: `SELECT BOO_CODE, BOO_EVENT, BOO_TRADE, BOO_HOURS, BOO_COST\nFROM R5BOOKEDHOURS\nORDER BY BOO_COST DESC, BOO_CODE ASC\nLIMIT 5;`,
+      pitfalls: [
+        { title: 'Ties in ORDER BY with LIMIT cause non-deterministic pagination', detail: 'If multiple rows have the same BOO_COST, add a unique tie-breaker like BOO_CODE ASC so page 1 and page 2 never overlap or skip rows.' },
+        { title: 'High OFFSET values are slow', detail: 'OFFSET 100000 still forces the engine to sort and discard 100,000 rows before returning 10.' }
+      ],
+      keyTakeaway: 'Always include a unique tie-breaker column in ORDER BY when using LIMIT for pagination.',
+      quiz: {
+        q: 'What is the default sort direction of ORDER BY if neither ASC nor DESC is specified?',
+        options: ['DESC', 'ASC', 'Insertion order', 'Random'],
+        answerIdx: 1,
+        explain: 'ORDER BY defaults to ASC (ascending) for each column unless DESC is explicitly specified.'
+      }
+    },
+
+    // ── SECTION 2: AGGREGATION & GROUPING ──────────────────────────────────
+    {
+      id: 'aggregates',
+      section: 'aggregation',
+      level: 'Beginner',
+      title: 'Aggregate Functions (COUNT, SUM, AVG, MIN, MAX)',
+      summary: 'Summarizing multiple rows into single metrics and understanding COUNT(*) vs COUNT(col).',
+      explanation: [
+        'Aggregate functions collapse multiple rows into a single summary value: COUNT, SUM, AVG, MIN, and MAX.',
+        'Crucial distinction: COUNT(*) counts all rows in the group (including rows with NULLs). COUNT(col) counts only rows where col IS NOT NULL. COUNT(DISTINCT col) counts unique non-NULL values.',
+        'AVG(col) divides SUM(col) by COUNT(col) — meaning NULLs are ignored in the denominator, NOT treated as 0!'
+      ],
+      syntax: `SELECT COUNT(*) AS total_rows,\n       COUNT(col) AS non_null_rows,\n       SUM(num_col) AS total_sum,\n       ROUND(AVG(num_col), 2) AS avg_val\nFROM table_name;`,
+      exampleTitle: 'Compare COUNT(*) vs COUNT(EVT_PPM) on R5EVENTS',
+      sql: `SELECT COUNT(*) AS total_work_orders,\n       COUNT(EVT_PPM) AS pm_work_orders,\n       ROUND(AVG(EVT_DURATION), 2) AS avg_duration,\n       MAX(EVT_DURATION) AS max_duration\nFROM R5EVENTS;`,
+      pitfalls: [
+        { title: 'COUNT(*) on a LEFT JOIN counts unmatched NULL rows as 1', detail: 'When counting child records after a LEFT JOIN (e.g., work orders per asset), use COUNT(EVT_CODE), never COUNT(*), or idle assets show 1 instead of 0.' },
+        { title: 'AVG(col) ignores NULLs', detail: 'If 2 rows have 10 and NULL, AVG is 10, not 5. Use AVG(COALESCE(col, 0)) if NULL should count as zero.' }
+      ],
+      keyTakeaway: 'Use COUNT(*) to count rows and COUNT(col) to count non-NULL occurrences — especially after a LEFT JOIN.',
+      quiz: {
+        q: 'Given values [10, NULL, 20], what does AVG(val) return?',
+        options: ['10', '15', 'NULL', '30'],
+        answerIdx: 1,
+        explain: 'Aggregate functions ignore NULLs (except COUNT(*)), so AVG averages 10 and 20 → (10 + 20) / 2 = 15.'
+      }
+    },
+    {
+      id: 'group-by',
+      section: 'aggregation',
+      level: 'Beginner',
+      title: 'GROUP BY & Result Granularity',
+      summary: 'Collapsing rows by one or more dimensions and enforcing the non-aggregated column rule.',
+      explanation: [
+        'GROUP BY partitions rows into buckets that share identical values in the grouping columns, then runs aggregate functions once per bucket.',
+        'The golden rule of GROUP BY: every column in SELECT that is NOT inside an aggregate function (SUM, COUNT, etc.) MUST appear in the GROUP BY clause.',
+        'Before writing GROUP BY, state your target grain in plain English: e.g., "one row per trade" (GROUP BY BOO_TRADE) or "one row per work order + activity" (GROUP BY BOO_EVENT, BOO_ACT).'
+      ],
+      syntax: `SELECT group_col1, group_col2, SUM(metric) AS total\nFROM table_name\nGROUP BY group_col1, group_col2\nORDER BY total DESC;`,
+      exampleTitle: 'Total booked hours and labor cost by trade',
+      sql: `SELECT BOO_TRADE, COUNT(*) AS entries, SUM(BOO_HOURS) AS total_hours, ROUND(SUM(BOO_COST), 2) AS total_cost\nFROM R5BOOKEDHOURS\nGROUP BY BOO_TRADE\nORDER BY total_cost DESC;`,
+      pitfalls: [
+        { title: 'Selecting an ungrouped column', detail: 'Standard SQL rejects SELECT BOO_TRADE, BOO_PERSON, SUM(BOO_COST) GROUP BY BOO_TRADE. SQLite may silently pick an arbitrary row — always include every non-aggregated SELECT column in GROUP BY.' },
+        { title: 'NULLs form their own group', detail: 'All rows with NULL in the GROUP BY column are grouped together into a single NULL bucket.' }
+      ],
+      keyTakeaway: 'Every non-aggregated column in SELECT belongs in GROUP BY — define the output grain first.',
+      quiz: {
+        q: 'How do multiple NULL values in a GROUP BY column behave?',
+        options: ['They are excluded from results', 'Each NULL forms a separate group', 'All NULLs are grouped into one group', 'It throws a division-by-zero error'],
+        answerIdx: 2,
+        explain: 'Unlike = comparisons, GROUP BY treats all NULL values as equal and places them into a single NULL group.'
+      }
+    },
+    {
+      id: 'having',
+      section: 'aggregation',
+      level: 'Intermediate',
+      title: 'HAVING vs WHERE',
+      summary: 'Filtering individual rows before grouping (WHERE) vs filtering aggregated groups after grouping (HAVING).',
+      explanation: [
+        'WHERE filters individual rows BEFORE GROUP BY runs. It cannot reference aggregate functions like SUM() or COUNT().',
+        'HAVING filters groups AFTER GROUP BY and aggregates are computed. For example, "only trades with more than 100 total labor cost" must be in HAVING.',
+        'Performance tip: Always put non-aggregate filters (like EVT_TYPE = \'JOB\') in WHERE rather than HAVING so fewer rows enter the grouping step.'
+      ],
+      syntax: `SELECT group_col, SUM(metric) AS total\nFROM table_name\nWHERE row_filter = 'X'\nGROUP BY group_col\nHAVING SUM(metric) > 100;`,
+      exampleTitle: 'Assets with at least 2 work orders',
+      sql: `SELECT EVT_OBJECT, COUNT(*) AS wo_count\nFROM R5EVENTS\nWHERE EVT_OBJECT IS NOT NULL\nGROUP BY EVT_OBJECT\nHAVING COUNT(*) >= 2\nORDER BY wo_count DESC;`,
+      pitfalls: [
+        { title: 'Putting row-level filters in HAVING', detail: 'HAVING EVT_TYPE = "JOB" only works if EVT_TYPE is in GROUP BY, and it wastes work grouping rows that should have been discarded in WHERE.' },
+        { title: 'Putting aggregate functions in WHERE', detail: 'WHERE COUNT(*) > 2 is always a syntax error because aggregates do not exist yet at step 2.' }
+      ],
+      keyTakeaway: 'Filter rows early with WHERE; filter aggregated groups after grouping with HAVING.',
+      quiz: {
+        q: 'Which query correctly finds stores with total stock quantity under 20?',
+        options: [
+          'SELECT STO_STORE FROM R5STOCK WHERE SUM(STO_QTY) < 20 GROUP BY STO_STORE',
+          'SELECT STO_STORE FROM R5STOCK GROUP BY STO_STORE HAVING SUM(STO_QTY) < 20',
+          'SELECT STO_STORE FROM R5STOCK HAVING STO_QTY < 20',
+          'SELECT STO_STORE FROM R5STOCK ORDER BY SUM(STO_QTY) < 20'
+        ],
+        answerIdx: 1,
+        explain: 'Aggregate conditions like SUM(STO_QTY) < 20 must go in HAVING after GROUP BY.'
+      }
+    },
+    {
+      id: 'conditional-agg',
+      section: 'aggregation',
+      level: 'Intermediate',
+      title: 'Conditional Aggregation (Pivot KPIs)',
+      summary: 'Using CASE WHEN inside SUM() or COUNT() to compute multiple breakdown columns in one table scan.',
+      explanation: [
+        'Instead of running three separate queries to count Preventive (PPM), Breakdown (JOB), and Total work orders per asset, you can place a CASE WHEN expression inside SUM() or COUNT().',
+        'Pattern: SUM(CASE WHEN condition THEN 1 ELSE 0 END) or COUNT(CASE WHEN condition THEN 1 END). Remember that COUNT ignores NULLs, so omitting ELSE defaults to NULL and works cleanly.',
+        'This is the cleanest, fastest way to build cross-tab / pivot summaries in SQL.'
+      ],
+      syntax: `SELECT group_col,\n       COUNT(*) AS total,\n       SUM(CASE WHEN type = 'PPM' THEN 1 ELSE 0 END) AS ppm_count,\n       SUM(CASE WHEN type = 'JOB' THEN 1 ELSE 0 END) AS job_count\nFROM table_name\nGROUP BY group_col;`,
+      exampleTitle: 'Work order breakdown (JOB vs PPM vs Total) per asset',
+      sql: `SELECT EVT_OBJECT,\n       COUNT(*) AS total_wos,\n       SUM(CASE WHEN EVT_TYPE = 'JOB' THEN 1 ELSE 0 END) AS breakdown_wos,\n       SUM(CASE WHEN EVT_TYPE = 'PPM' THEN 1 ELSE 0 END) AS pm_wos\nFROM R5EVENTS\nGROUP BY EVT_OBJECT\nORDER BY total_wos DESC;`,
+      pitfalls: [
+        { title: 'Using COUNT(CASE WHEN cond THEN 1 ELSE 0 END)', detail: 'Watch out! COUNT(0) counts 0 as a non-NULL value! With COUNT, either omit ELSE (so it returns NULL) or use SUM(... ELSE 0 END).' }
+      ],
+      keyTakeaway: 'Use SUM(CASE WHEN ... THEN 1 ELSE 0 END) to pivot multiple KPIs in a single pass.',
+      quiz: {
+        q: 'Why does COUNT(CASE WHEN EVT_TYPE = \'PPM\' THEN 1 ELSE 0 END) return the total row count instead of just PPM rows?',
+        options: ['CASE cannot be used inside COUNT', '0 is non-NULL, so COUNT counts both 1 and 0', 'PPM is case-sensitive', 'COUNT requires DISTINCT'],
+        answerIdx: 1,
+        explain: 'COUNT(expr) counts every non-NULL value, including 0. Omit ELSE 0 or use SUM() instead.'
+      }
+    },
+
+    // ── SECTION 3: JOINS & RELATIONSHIPS ────────────────────────────────────
+    {
+      id: 'inner-join',
+      section: 'joins',
+      level: 'Beginner',
+      title: 'INNER JOIN (N:1 Lookups)',
+      summary: 'Combining matching rows across tables using explicit JOIN ... ON syntax.',
+      explanation: [
+        'INNER JOIN returns only rows that have matching key values in BOTH tables. In EAM, this is most commonly an N:1 lookup: many work orders (R5EVENTS) joining to one equipment record (R5OBJECTS).',
+        'Always use explicit ANSI JOIN ... ON syntax and table aliases (e, o) instead of comma-separated tables in FROM. Always qualify every column in multi-table queries.',
+        'Check cardinality before joining: if each EVT_OBJECT matches at most one OBJ_CODE, the row count stays <= R5EVENTS.'
+      ],
+      syntax: `SELECT a.col1, b.col2\nFROM table_a a\nINNER JOIN table_b b\n  ON a.fk_col = b.pk_col;`,
+      exampleTitle: 'Join work orders to equipment descriptions and criticality',
+      sql: `SELECT e.EVT_CODE, e.EVT_TYPE, e.EVT_OBJECT, o.OBJ_DESC, o.OBJ_CRITICALITY\nFROM R5EVENTS e\nINNER JOIN R5OBJECTS o\n  ON e.EVT_OBJECT = o.OBJ_CODE AND e.EVT_OBJECT_ORG = o.OBJ_ORG\nORDER BY e.EVT_CODE\nLIMIT 10;`,
+      pitfalls: [
+        { title: 'Joining on description instead of code + org', detail: 'Descriptions are not unique! In EAM, multi-org tables require both the code and org columns (e.g., EVT_OBJECT = OBJ_CODE AND EVT_OBJECT_ORG = OBJ_ORG).' }
+      ],
+      keyTakeaway: 'Always join on full primary/foreign keys (including _ORG in EAM) using explicit JOIN ... ON.',
+      quiz: {
+        q: 'What happens in an INNER JOIN when a row in the left table has no match in the right table?',
+        options: ['It appears with NULLs on the right', 'It is excluded from the result', 'It throws an error', 'It duplicates the previous row'],
+        answerIdx: 1,
+        explain: 'INNER JOIN keeps only rows where the ON condition matches in both tables.'
+      }
+    },
+    {
+      id: 'left-join',
+      section: 'joins',
+      level: 'Intermediate',
+      title: 'LEFT JOIN & Unmatched Rows',
+      summary: 'Preserving all rows from the left table and avoiding the WHERE filter trap.',
+      explanation: [
+        'LEFT JOIN (or LEFT OUTER JOIN) returns ALL rows from the left table, plus matching rows from the right table. When no match exists on the right, all right-table columns are NULL.',
+        'In EAM, use LEFT JOIN when reporting on all equipment — including assets that have zero work orders — or all parts including those with zero stock.',
+        'Critical rule: any filter on the right table MUST go in the ON clause, NOT in WHERE! Putting right_table.col = "X" in WHERE rejects all NULL-padded rows and silently converts your LEFT JOIN into an INNER JOIN.'
+      ],
+      syntax: `SELECT l.id, COUNT(r.id) AS child_count\nFROM left_table l\nLEFT JOIN right_table r\n  ON l.id = r.parent_id AND r.status = 'OPEN'\nGROUP BY l.id;`,
+      exampleTitle: 'All equipment and their work order counts (including 0-WO assets)',
+      sql: `SELECT o.OBJ_CODE, o.OBJ_DESC, COUNT(e.EVT_CODE) AS wo_count\nFROM R5OBJECTS o\nLEFT JOIN R5EVENTS e\n  ON o.OBJ_CODE = e.EVT_OBJECT AND o.OBJ_ORG = e.EVT_OBJECT_ORG\nGROUP BY o.OBJ_CODE, o.OBJ_DESC\nORDER BY wo_count ASC, o.OBJ_CODE;`,
+      pitfalls: [
+        { title: 'COUNT(*) instead of COUNT(right_pk)', detail: 'COUNT(*) returns 1 for an asset with zero work orders because the NULL-padded row still exists. Always count a non-null key from the right table: COUNT(e.EVT_CODE).' },
+        { title: 'Filtering the right table in WHERE', detail: "WHERE e.EVT_TYPE = 'JOB' drops assets with no work orders! Put AND e.EVT_TYPE = 'JOB' inside the LEFT JOIN's ON clause." }
+      ],
+      keyTakeaway: 'Put right-table filters in ON (not WHERE) and use COUNT(right_key) to preserve zero-count rows.',
+      quiz: {
+        q: 'Where should you place e.EVT_TYPE = \'PPM\' if you still want assets with zero PM work orders to appear?',
+        options: ['In the WHERE clause', 'In the LEFT JOIN ... ON clause', 'In the HAVING clause', 'In ORDER BY'],
+        answerIdx: 1,
+        explain: 'Placing the filter in ON restricts which right-table rows match while still preserving every left-table row.'
+      }
+    },
+    {
+      id: 'self-join',
+      section: 'joins',
+      level: 'Intermediate',
+      title: 'SELF JOIN (Hierarchies & Pairwise Comparisons)',
+      summary: 'Joining a table to itself using distinct aliases to resolve parent-child relationships.',
+      explanation: [
+        'A SELF JOIN joins a table to itself, giving the two references different aliases (e.g., parent and child).',
+        'In EAM, R5STRUCTURES stores parent-child equipment links (STC_PARENT → STC_CHILD). Joining R5STRUCTURES to R5OBJECTS twice (once for parent description, once for child description) lets you display readable asset hierarchies.',
+        'Self joins are also used to compare two rows in the same table, such as finding sequential meter readings or duplicate records.'
+      ],
+      syntax: `SELECT p.OBJ_CODE AS parent_code, p.OBJ_DESC AS parent_desc,\n       c.OBJ_CODE AS child_code, c.OBJ_DESC AS child_desc\nFROM R5STRUCTURES s\nJOIN R5OBJECTS p ON s.STC_PARENT = p.OBJ_CODE AND s.STC_PARENT_ORG = p.OBJ_ORG\nJOIN R5OBJECTS c ON s.STC_CHILD  = c.OBJ_CODE AND s.STC_CHILD_ORG  = c.OBJ_ORG;`,
+      exampleTitle: 'Resolve parent and child equipment names from R5STRUCTURES',
+      sql: `SELECT s.STC_PARENT, p.OBJ_DESC AS parent_desc, s.STC_CHILD, c.OBJ_DESC AS child_desc\nFROM R5STRUCTURES s\nJOIN R5OBJECTS p ON s.STC_PARENT = p.OBJ_CODE AND s.STC_PARENT_ORG = p.OBJ_ORG\nJOIN R5OBJECTS c ON s.STC_CHILD  = c.OBJ_CODE AND s.STC_CHILD_ORG  = c.OBJ_ORG\nORDER BY s.STC_PARENT, s.STC_CHILD;`,
+      pitfalls: [
+        { title: 'Forgetting to qualify columns with the alias', detail: 'When the same table appears twice, unqualified column names cause an "ambiguous column name" error.' }
+      ],
+      keyTakeaway: 'A self join is just a normal join with two distinct aliases for the same table.',
+      quiz: {
+        q: 'What is required whenever you join a table to itself?',
+        options: ['A FULL OUTER JOIN', 'Two distinct table aliases', 'A recursive CTE', 'A temporary table'],
+        answerIdx: 1,
+        explain: 'Distinct aliases let SQL tell the two instances of the same table apart.'
+      }
+    },
+    {
+      id: 'composite-joins',
+      section: 'joins',
+      level: 'Intermediate',
+      title: 'Composite Keys & Fan-Out Traps',
+      summary: 'Why omitting part of a composite key (or joining two 1:N tables) silently multiplies totals.',
+      explanation: [
+        'Many EAM tables have composite primary keys. For example, R5ACTIVITIES is keyed by (ACT_EVENT, ACT_ACT) — one work order can have activities 10, 20, 30.',
+        'If you join R5ACTIVITIES to R5BOOKEDHOURS using only ON a.ACT_EVENT = b.BOO_EVENT and omit AND a.ACT_ACT = b.BOO_ACT, every booked hour row matches EVERY activity on that work order, multiplying labor cost by 3×!',
+        'A similar fan-out happens when joining two independent 1:N child tables (like R5BOOKEDHOURS and R5ISSUES) directly to R5EVENTS before aggregating. Always pre-aggregate each child table in a CTE first.'
+      ],
+      syntax: `-- Safe composite key join\nSELECT a.ACT_EVENT, a.ACT_ACT, a.ACT_EST, COALESCE(SUM(b.BOO_HOURS), 0) AS actual_hrs\nFROM R5ACTIVITIES a\nLEFT JOIN R5BOOKEDHOURS b\n  ON a.ACT_EVENT = b.BOO_EVENT AND a.ACT_ACT = b.BOO_ACT\nGROUP BY a.ACT_EVENT, a.ACT_ACT, a.ACT_EST;`,
+      exampleTitle: 'Compare estimated vs booked hours per work order activity',
+      sql: `SELECT a.ACT_EVENT, a.ACT_ACT, a.ACT_TRADE, a.ACT_EST, COALESCE(SUM(b.BOO_HOURS), 0) AS booked_hours\nFROM R5ACTIVITIES a\nLEFT JOIN R5BOOKEDHOURS b\n  ON a.ACT_EVENT = b.BOO_EVENT AND a.ACT_ACT = b.BOO_ACT\nGROUP BY a.ACT_EVENT, a.ACT_ACT, a.ACT_TRADE, a.ACT_EST\nORDER BY a.ACT_EVENT, a.ACT_ACT;`,
+      pitfalls: [
+        { title: 'Joining two 1:N tables before summing', detail: 'If a work order has 3 labor rows and 4 material issue rows, joining them together creates 3 × 4 = 12 rows, inflating both SUM(BOO_COST) and SUM(ISS_QTY)!' }
+      ],
+      keyTakeaway: 'Verify the full composite key in every ON clause, and pre-aggregate 1:N branches before combining them.',
+      quiz: {
+        q: 'If a work order has 2 activities and 3 booked-hour rows, what happens if you join R5ACTIVITIES and R5BOOKEDHOURS only on EVENT (omitting ACT)?',
+        options: ['You get 3 rows', 'You get 2 × 3 = 6 rows (fan-out)', 'SQLite rejects the join', 'You get 0 rows'],
+        answerIdx: 1,
+        explain: 'Omitting the activity key produces a Cartesian product within each work order, doubling the booked hours.'
+      }
+    },
+    {
+      id: 'anti-joins',
+      section: 'joins',
+      level: 'Intermediate',
+      title: 'Anti-Joins (NOT EXISTS vs LEFT JOIN vs NOT IN)',
+      summary: 'Finding rows in Table A that have no matching row in Table B without falling into the NULL trap.',
+      explanation: [
+        'An anti-join answers "which parents have NO children?" — e.g., which parts in R5PARTS have no stock rows, or which equipment has no work orders.',
+        'There are three ways to write it: (1) NOT EXISTS (correlated subquery), (2) LEFT JOIN ... WHERE right_pk IS NULL, and (3) NOT IN (subquery).',
+        'NOT EXISTS is the safest and clearest pattern in all SQL dialects because it handles NULLs gracefully and short-circuits on the first match.'
+      ],
+      syntax: `-- Pattern 1: NOT EXISTS (recommended)\nSELECT p.PAR_CODE, p.PAR_DESC\nFROM R5PARTS p\nWHERE NOT EXISTS (\n  SELECT 1 FROM R5STOCK s WHERE s.STO_PART = p.PAR_CODE AND s.STO_PART_ORG = p.PAR_ORG\n);`,
+      exampleTitle: 'Find parts in R5PARTS with no inventory record in R5STOCK',
+      sql: `SELECT p.PAR_CODE, p.PAR_DESC, p.PAR_UOM\nFROM R5PARTS p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM R5STOCK s\n  WHERE s.STO_PART = p.PAR_CODE AND s.STO_PART_ORG = p.PAR_ORG\n)\nORDER BY p.PAR_CODE;`,
+      pitfalls: [
+        { title: 'NOT IN returns 0 rows if any subquery value is NULL', detail: 'Never use NOT IN (SELECT fk FROM ...) unless the column is guaranteed NOT NULL or explicitly filtered with IS NOT NULL.' }
+      ],
+      keyTakeaway: 'Prefer NOT EXISTS over NOT IN for anti-joins — it is immune to NULLs and expresses intent directly.',
+      quiz: {
+        q: 'Which anti-join pattern can silently return 0 rows if the subquery contains a single NULL?',
+        options: ['NOT EXISTS', 'LEFT JOIN ... WHERE right_key IS NULL', 'NOT IN', 'EXCEPT'],
+        answerIdx: 2,
+        explain: 'NOT IN evaluates x <> NULL as UNKNOWN for every row, causing the entire WHERE clause to fail.'
+      }
+    },
+    {
+      id: 'cross-join',
+      section: 'joins',
+      level: 'Intermediate',
+      title: 'CROSS JOIN & Cartesian Products',
+      summary: 'Understanding M × N Cartesian combinations — when they are useful and how to spot accidental ones.',
+      explanation: [
+        'CROSS JOIN pairs every row in Table A with every row in Table B (producing M × N rows). It has no ON clause.',
+        'Legitimate uses include generating a matrix of every Store × every Criticality tier, or every Date × every Shift before LEFT JOINing actual counts so zero-activity cells still appear.',
+        'Accidental Cartesian products occur when you write FROM a, b without a WHERE join condition, or join on a constant/wrong column.'
+      ],
+      syntax: `SELECT a.col, b.col\nFROM table_a a\nCROSS JOIN table_b b;`,
+      exampleTitle: 'Generate all Organization × Store combinations (sample)',
+      sql: `SELECT o.ORG_CODE, s.STR_CODE, s.STR_DESC\nFROM R5ORGANIZATION o\nCROSS JOIN R5STORES s\nORDER BY o.ORG_CODE, s.STR_CODE\nLIMIT 10;`,
+      pitfalls: [
+        { title: 'Accidental CROSS JOIN on large tables', detail: 'Joining two 10,000-row tables without a key produces 100,000,000 rows and stalls the database.' }
+      ],
+      keyTakeaway: 'Use CROSS JOIN only when you intentionally want every M × N pair; otherwise always specify an ON key.',
+      quiz: {
+        q: 'If Table A has 4 rows and Table B has 5 rows, how many rows does A CROSS JOIN B return?',
+        options: ['4', '5', '9', '20'],
+        answerIdx: 3,
+        explain: 'CROSS JOIN produces the Cartesian product: 4 × 5 = 20 rows.'
+      }
+    },
+
+    // ── SECTION 4: SUBQUERIES, SET OPS & CTES ──────────────────────────────
+    {
+      id: 'subqueries',
+      section: 'subqueries',
+      level: 'Intermediate',
+      title: 'Scalar, Inline & Correlated Subqueries',
+      summary: 'Nesting queries inside WHERE, SELECT, and FROM, and how correlated subqueries execute per row.',
+      explanation: [
+        'A subquery is a SELECT nested inside another query. A scalar subquery returns a single value (1 row, 1 column) and can be used anywhere an expression is valid, such as WHERE EVT_DURATION > (SELECT AVG(EVT_DURATION) FROM R5EVENTS).',
+        'A derived table (inline view) sits in the FROM clause: FROM (SELECT ...) sub.',
+        'A correlated subquery references a column from the outer query (like WHERE EXISTS (SELECT 1 FROM R5EVENTS e WHERE e.EVT_OBJECT = o.OBJ_CODE)). Conceptually it evaluates once per outer row, though optimizers often rewrite it into a semi-join.'
+      ],
+      syntax: `SELECT EVT_CODE, EVT_DURATION\nFROM R5EVENTS\nWHERE EVT_DURATION > (SELECT AVG(EVT_DURATION) FROM R5EVENTS);`,
+      exampleTitle: 'Work orders whose duration exceeds the overall average',
+      sql: `SELECT EVT_CODE, EVT_OBJECT, EVT_TYPE, EVT_DURATION\nFROM R5EVENTS\nWHERE EVT_DURATION > (SELECT AVG(EVT_DURATION) FROM R5EVENTS)\nORDER BY EVT_DURATION DESC;`,
+      pitfalls: [
+        { title: 'Scalar subquery returning more than 1 row', detail: 'Using = (SELECT ...) fails with a runtime error if the inner query returns 2 or more rows. Use IN (...) or add LIMIT 1 / aggregate.' }
+      ],
+      keyTakeaway: 'Scalar subqueries must return at most 1 row and 1 column; use IN or EXISTS when multiple rows are possible.',
+      quiz: {
+        q: 'What happens if a subquery used with = returns 3 rows?',
+        options: ['SQL picks the first row', 'SQL averages them', 'It raises a cardinality error', 'It acts like IN'],
+        answerIdx: 2,
+        explain: 'A scalar comparison (=, <, >) requires the subquery to return 0 or 1 row; multiple rows cause an error.'
+      }
+    },
+    {
+      id: 'set-ops',
+      section: 'subqueries',
+      level: 'Intermediate',
+      title: 'Set Operations (UNION, UNION ALL, INTERSECT, EXCEPT)',
+      summary: 'Stacking query results vertically and choosing UNION ALL vs UNION for speed.',
+      explanation: [
+        'Set operators combine the rows of two SELECT statements vertically. Both queries MUST return the same number of columns with compatible data types, and column names come from the FIRST SELECT.',
+        'UNION removes duplicate rows (requiring a sort/hash); UNION ALL keeps all rows and is much faster when you know sets are disjoint or want duplicates.',
+        'INTERSECT returns rows present in BOTH queries; EXCEPT (MINUS in Oracle) returns rows in the first query that are NOT in the second.'
+      ],
+      syntax: `SELECT code, 'Asset' AS kind FROM R5OBJECTS\nUNION ALL\nSELECT EVT_CODE, 'WorkOrder' FROM R5EVENTS;`,
+      exampleTitle: 'Combine work order codes and part codes into one unified catalog',
+      sql: `SELECT EVT_CODE AS item_code, 'Work Order' AS source_type FROM R5EVENTS\nUNION ALL\nSELECT PAR_CODE AS item_code, 'Part' AS source_type FROM R5PARTS\nORDER BY source_type, item_code\nLIMIT 12;`,
+      pitfalls: [
+        { title: 'Using UNION when UNION ALL is sufficient', detail: 'UNION forces an expensive deduplication pass across all columns. Default to UNION ALL unless deduplication is actually required.' },
+        { title: 'Putting ORDER BY on the first SELECT', detail: 'In standard SQL, ORDER BY belongs once at the very end of the combined query.' }
+      ],
+      keyTakeaway: 'Default to UNION ALL for speed unless you specifically need duplicate rows removed.',
+      quiz: {
+        q: 'Which set operator returns rows that appear in the first SELECT but NOT in the second SELECT?',
+        options: ['UNION ALL', 'INTERSECT', 'EXCEPT', 'CROSS JOIN'],
+        answerIdx: 2,
+        explain: 'EXCEPT (called MINUS in Oracle) returns the set difference: rows in A that are absent from B.'
+      }
+    },
+    {
+      id: 'cte',
+      section: 'subqueries',
+      level: 'Intermediate',
+      title: 'Common Table Expressions (WITH / CTEs)',
+      summary: 'Structuring multi-step queries cleanly and pre-aggregating 1:N tables before joining.',
+      explanation: [
+        'A Common Table Expression (CTE) is a named temporary result set defined with WITH name AS (...) at the top of your query. It exists only for that single statement.',
+        'CTEs make complex queries readable top-to-bottom (step 1 → step 2 → final SELECT) instead of nesting subqueries inside subqueries.',
+        'In EAM reporting, CTEs are essential for pre-aggregating independent child tables (e.g., labor cost per work order AND material cost per work order) to a 1:1 grain before joining them together.'
+      ],
+      syntax: `WITH labor AS (\n  SELECT BOO_EVENT, SUM(BOO_COST) AS labor_cost\n  FROM R5BOOKEDHOURS\n  GROUP BY BOO_EVENT\n)\nSELECT e.EVT_CODE, COALESCE(l.labor_cost, 0) AS labor_cost\nFROM R5EVENTS e\nLEFT JOIN labor l ON e.EVT_CODE = l.BOO_EVENT;`,
+      exampleTitle: 'Pre-aggregate labor and material costs per work order using two CTEs',
+      sql: `WITH labor AS (\n  SELECT BOO_EVENT, SUM(BOO_COST) AS labor_cost\n  FROM R5BOOKEDHOURS\n  GROUP BY BOO_EVENT\n),\nmaterials AS (\n  SELECT ISS_EVENT, SUM(ISS_QTY * ISS_PRICE) AS mat_cost\n  FROM R5ISSUES\n  GROUP BY ISS_EVENT\n)\nSELECT e.EVT_CODE,\n       ROUND(COALESCE(l.labor_cost, 0), 2) AS labor_cost,\n       ROUND(COALESCE(m.mat_cost, 0), 2) AS material_cost,\n       ROUND(COALESCE(l.labor_cost, 0) + COALESCE(m.mat_cost, 0), 2) AS total_cost\nFROM R5EVENTS e\nLEFT JOIN labor l ON e.EVT_CODE = l.BOO_EVENT\nLEFT JOIN materials m ON e.EVT_CODE = m.ISS_EVENT\nORDER BY total_cost DESC;`,
+      pitfalls: [
+        { title: 'Forgetting the comma between multiple CTEs', detail: 'Write WITH only once! Separate subsequent CTEs with a comma: WITH cte1 AS (...), cte2 AS (...) SELECT ...' }
+      ],
+      keyTakeaway: 'Use CTEs to pre-aggregate 1:N tables to a shared grain before joining — zero fan-out, high readability.',
+      quiz: {
+        q: 'How many WITH keywords are used when defining three CTEs in a single query?',
+        options: ['Three (one per CTE)', 'One at the start, with commas between CTEs', 'None if using SQLite', 'Two'],
+        answerIdx: 1,
+        explain: 'You write WITH once before the first CTE and separate additional CTEs with commas.'
+      }
+    },
+    {
+      id: 'recursive-cte',
+      section: 'subqueries',
+      level: 'Advanced',
+      title: 'Recursive CTEs (Hierarchy Traversal)',
+      summary: 'Walking arbitrary-depth equipment or location trees with WITH RECURSIVE.',
+      explanation: [
+        'A normal self-join only walks 1 level of a hierarchy (parent → child). When an asset tree has unknown depth (Plant → Line → Skid → Pump → Seal), you need a Recursive CTE.',
+        'A recursive CTE has two parts joined by UNION ALL: (1) an Anchor member (starting root nodes, depth = 0) and (2) a Recursive member that joins back to the CTE itself (depth + 1) until no new children are found.',
+        'Always include a depth guard (e.g., WHERE depth < 10) in real systems to protect against accidental cycles in hierarchy data.'
+      ],
+      syntax: `WITH RECURSIVE tree AS (\n  SELECT STC_PARENT, STC_CHILD, 1 AS lvl\n  FROM R5STRUCTURES WHERE STC_PARENT = 'ROOT'\n  UNION ALL\n  SELECT s.STC_PARENT, s.STC_CHILD, t.lvl + 1\n  FROM R5STRUCTURES s\n  JOIN tree t ON s.STC_PARENT = t.STC_CHILD\n  WHERE t.lvl < 10\n)\nSELECT * FROM tree;`,
+      exampleTitle: 'Traverse equipment hierarchy levels in R5STRUCTURES',
+      sql: `WITH RECURSIVE tree AS (\n  SELECT STC_PARENT AS root_parent, STC_PARENT, STC_CHILD, 1 AS depth\n  FROM R5STRUCTURES\n  UNION ALL\n  SELECT t.root_parent, s.STC_PARENT, s.STC_CHILD, t.depth + 1\n  FROM R5STRUCTURES s\n  JOIN tree t ON s.STC_PARENT = t.STC_CHILD\n  WHERE t.depth < 6\n)\nSELECT root_parent, STC_PARENT AS parent, STC_CHILD AS child, depth\nFROM tree\nORDER BY root_parent, depth, child\nLIMIT 15;`,
+      pitfalls: [
+        { title: 'Infinite loop on cyclic data', detail: 'If A → B → A exists in structure data, an unguarded recursive CTE runs forever. Add WHERE depth < max_depth.' }
+      ],
+      keyTakeaway: 'Recursive CTEs pair an anchor SELECT with a UNION ALL recursive step and a depth limit.',
+      quiz: {
+        q: 'Which two parts make up a recursive CTE?',
+        options: ['SELECT and ORDER BY', 'Anchor member and Recursive member joined by UNION ALL', 'GROUP BY and HAVING', 'INNER JOIN and CROSS JOIN'],
+        answerIdx: 1,
+        explain: 'The anchor seeds the starting rows, and the recursive member repeatedly joins to the CTE until empty.'
+      }
+    },
+
+    // ── SECTION 5: FUNCTIONS & EXPRESSIONS ──────────────────────────────────
+    {
+      id: 'case-when',
+      section: 'functions',
+      level: 'Beginner',
+      title: 'Conditional Logic (CASE WHEN)',
+      summary: 'Bucketing values, mapping status codes to labels, and writing safe conditional expressions.',
+      explanation: [
+        'CASE WHEN brings if / else-if / else logic into SQL expressions. It comes in two forms: Searched CASE (CASE WHEN cond1 THEN val1 WHEN cond2 THEN val2 ELSE default END) and Simple CASE (CASE col WHEN \'A\' THEN ... END).',
+        'Conditions are evaluated top-to-bottom and short-circuit on the FIRST matching WHEN branch.',
+        'If no WHEN matches and ELSE is omitted, CASE returns NULL.'
+      ],
+      syntax: `SELECT EVT_CODE,\n       CASE\n         WHEN EVT_DURATION >= 8 THEN 'Long (8h+)'\n         WHEN EVT_DURATION >= 2 THEN 'Medium'\n         ELSE 'Quick'\n       END AS duration_tier\nFROM R5EVENTS;`,
+      exampleTitle: 'Classify work orders by duration bucket and PM flag',
+      sql: `SELECT EVT_CODE, EVT_DURATION,\n       CASE\n         WHEN EVT_DURATION >= 8 THEN 'Long (8+)'\n         WHEN EVT_DURATION >= 3 THEN 'Medium (3-7)'\n         WHEN EVT_DURATION IS NULL THEN 'Unknown'\n         ELSE 'Short (<3)'\n       END AS duration_bucket\nFROM R5EVENTS\nORDER BY EVT_CODE\nLIMIT 12;`,
+      pitfalls: [
+        { title: 'Overlapping WHEN conditions in wrong order', detail: 'If WHEN x >= 3 comes before WHEN x >= 8, a value of 10 matches >= 3 first and never reaches >= 8. Order thresholds from most specific to least specific.' },
+        { title: 'Simple CASE col WHEN NULL never matches', detail: 'CASE col WHEN NULL tests col = NULL (which is UNKNOWN). Use searched CASE WHEN col IS NULL instead.' }
+      ],
+      keyTakeaway: 'CASE evaluates top-to-bottom and stops at the first true WHEN; use searched CASE for NULLs and ranges.',
+      quiz: {
+        q: 'What does a CASE expression return if no WHEN branch matches and there is no ELSE clause?',
+        options: ['0', 'Empty string', 'NULL', 'An error'],
+        answerIdx: 2,
+        explain: 'Without an ELSE clause, an unmatched CASE expression evaluates to NULL.'
+      }
+    },
+    {
+      id: 'string-funcs',
+      section: 'functions',
+      level: 'Beginner',
+      title: 'String Functions & Concatenation',
+      summary: 'Formatting labels, extracting substrings, trimming whitespace, and replacing text.',
+      explanation: [
+        'SQL provides built-in text functions for cleaning and formatting: UPPER(s), LOWER(s), TRIM(s), LENGTH(s), REPLACE(s, old, new), SUBSTR(s, start, len), and INSTR(s, sub).',
+        'In ANSI SQL and SQLite, string concatenation uses || (e.g., OBJ_CODE || \' — \' || OBJ_DESC). (SQL Server uses +, MySQL uses CONCAT()).',
+        'Remember that SQL SUBSTR is 1-indexed (the first character is position 1, not 0!).'
+      ],
+      syntax: `SELECT UPPER(TRIM(col)) AS clean_upper,\n       SUBSTR(col, 1, 4) AS prefix,\n       col1 || ' - ' || col2 AS combined\nFROM table_name;`,
+      exampleTitle: 'Format equipment display labels and extract prefix codes',
+      sql: `SELECT OBJ_CODE,\n       OBJ_CODE || ' · ' || UPPER(OBJ_DESC) AS formatted_label,\n       LENGTH(OBJ_DESC) AS desc_len,\n       SUBSTR(OBJ_CODE, 1, 3) AS code_prefix\nFROM R5OBJECTS\nLIMIT 8;`,
+      pitfalls: [
+        { title: 'Assuming 0-based indexing in SUBSTR', detail: 'SQL SUBSTR(str, 1, 3) starts at character 1. Passing 0 can shift your expected length by 1.' },
+        { title: 'Concatenating NULL with || turns the whole string NULL', detail: "In SQLite and PostgreSQL, 'A' || NULL is NULL. Wrap nullable columns in COALESCE(col, '')." }
+      ],
+      keyTakeaway: 'SQL string indexing is 1-based, and || propagates NULL unless wrapped in COALESCE.',
+      quiz: {
+        q: 'In SQL, what does SUBSTR(\'PUMP-101\', 1, 4) return?',
+        options: ['UMP-', 'PUMP', 'PUMP-', 'UMP'],
+        answerIdx: 1,
+        explain: 'SQL SUBSTR is 1-based: starting at position 1 for 4 characters yields \'PUMP\'.'
+      }
+    },
+    {
+      id: 'math-cast',
+      section: 'functions',
+      level: 'Intermediate',
+      title: 'Numeric Functions & Type Casting',
+      summary: 'Avoiding the integer division trap with CAST, ROUND, ABS, and floating-point literals.',
+      explanation: [
+        'A classic SQL gotcha (in SQLite, SQL Server, and PostgreSQL): dividing two integers performs INTEGER division, truncating the decimal! For example, 5 / 2 returns 2, not 2.5.',
+        'To get decimal division, multiply by 1.0 (e.g., 1.0 * num / denom) or explicitly convert with CAST(num AS REAL).',
+        'Use ROUND(x, 2) for display precision and ABS(x) for absolute differences.'
+      ],
+      syntax: `SELECT ROUND(CAST(numerator AS REAL) / NULLIF(denominator, 0), 2) AS ratio\nFROM table_name;`,
+      exampleTitle: 'Compute actual-to-estimated hour ratio per activity safely',
+      sql: `SELECT a.ACT_EVENT, a.ACT_ACT, a.ACT_EST,\n       COALESCE(SUM(b.BOO_HOURS), 0) AS actual_hrs,\n       ROUND(1.0 * COALESCE(SUM(b.BOO_HOURS), 0) / NULLIF(a.ACT_EST, 0), 2) AS ratio\nFROM R5ACTIVITIES a\nLEFT JOIN R5BOOKEDHOURS b ON a.ACT_EVENT = b.BOO_EVENT AND a.ACT_ACT = b.BOO_ACT\nGROUP BY a.ACT_EVENT, a.ACT_ACT, a.ACT_EST\nLIMIT 10;`,
+      pitfalls: [
+        { title: 'Integer division silently truncating percentages to 0', detail: 'COUNT(pm) / COUNT(*) is always 0 when pm < total! Always multiply by 1.0 or CAST to REAL/DECIMAL first.' }
+      ],
+      keyTakeaway: 'Multiply by 1.0 or CAST AS REAL before dividing integers, and guard the denominator with NULLIF(d, 0).',
+      quiz: {
+        q: 'What does SELECT 3 / 4 return in SQLite?',
+        options: ['0.75', '1', '0', '0.7'],
+        answerIdx: 2,
+        explain: 'Both 3 and 4 are integers, so integer division truncates 0.75 to 0.'
+      }
+    },
+    {
+      id: 'date-time',
+      section: 'functions',
+      level: 'Intermediate',
+      title: 'Date & Time Functions',
+      summary: 'Extracting year/month buckets with STRFTIME and computing date differences.',
+      explanation: [
+        'ISO-8601 strings (\'YYYY-MM-DD\' or \'YYYY-MM-DD HH:MM:SS\') sort chronologically and work cleanly across all SQL engines.',
+        'In SQLite, DATE(x), DATETIME(x), STRFTIME(\'%Y-%m\', x), and JULIANDAY(x) handle date extraction and arithmetic (e.g., JULIANDAY(d2) - JULIANDAY(d1) gives days elapsed).',
+        'For grouping by month, STRFTIME(\'%Y-%m\', REA_DATE) produces clean \'2026-03\' buckets.'
+      ],
+      syntax: `SELECT STRFTIME('%Y-%m', date_col) AS month_bucket,\n       COUNT(*) AS readings\nFROM table_name\nGROUP BY STRFTIME('%Y-%m', date_col)\nORDER BY month_bucket;`,
+      exampleTitle: 'Group meter readings by month using STRFTIME',
+      sql: `SELECT STRFTIME('%Y-%m', REA_DATE) AS reading_month,\n       COUNT(*) AS reading_count,\n       MIN(REA_READING) AS min_val,\n       MAX(REA_READING) AS max_val\nFROM R5READINGS\nGROUP BY STRFTIME('%Y-%m', REA_DATE)\nORDER BY reading_month;`,
+      pitfalls: [
+        { title: 'Wrapping indexed date columns in functions inside WHERE', detail: "WHERE STRFTIME('%Y', dt) = '2026' prevents index usage. Prefer a sargable range: WHERE dt >= '2026-01-01' AND dt < '2027-01-01'." }
+      ],
+      keyTakeaway: 'Store dates in ISO-8601 format and prefer half-open >= / < ranges in WHERE over function calls.',
+      quiz: {
+        q: 'Which WHERE predicate is index-friendly (SARGable) for finding all 2026 records?',
+        options: [
+          "WHERE STRFTIME('%Y', dt) = '2026'",
+          "WHERE dt LIKE '2026%'",
+          "WHERE dt >= '2026-01-01' AND dt < '2027-01-01'",
+          "WHERE SUBSTR(dt, 1, 4) = '2026'"
+        ],
+        answerIdx: 2,
+        explain: 'Comparing the raw column against half-open >= and < bounds lets the engine use a B-tree index range scan.'
+      }
+    },
+
+    // ── SECTION 6: WINDOW FUNCTIONS ─────────────────────────────────────────
+    {
+      id: 'window-basics',
+      section: 'windows',
+      level: 'Advanced',
+      title: 'Window Functions (OVER & PARTITION BY)',
+      summary: 'Computing group aggregates alongside individual detail rows without collapsing the table.',
+      explanation: [
+        'Unlike GROUP BY (which collapses multiple rows into one summary row), a Window Function computes an aggregate across a "window" of related rows and attaches the result to EACH detail row.',
+        'The OVER (...) clause turns any aggregate (SUM, COUNT, AVG, MIN, MAX) into a window function. OVER () uses the entire result set; OVER (PARTITION BY col) resets the calculation per group.',
+        'This lets you show both a work order’s booked cost AND its percentage of that work order’s total cost in a single query!'
+      ],
+      syntax: `SELECT col1, metric,\n       SUM(metric) OVER (PARTITION BY col1) AS group_total,\n       ROUND(100.0 * metric / SUM(metric) OVER (PARTITION BY col1), 1) AS pct_of_group\nFROM table_name;`,
+      exampleTitle: 'Each booked labor entry alongside its work order total cost',
+      sql: `SELECT BOO_CODE, BOO_EVENT, BOO_TRADE, BOO_COST,\n       SUM(BOO_COST) OVER (PARTITION BY BOO_EVENT) AS event_total_cost,\n       ROUND(100.0 * BOO_COST / NULLIF(SUM(BOO_COST) OVER (PARTITION BY BOO_EVENT), 0), 1) AS pct_of_wo\nFROM R5BOOKEDHOURS\nORDER BY BOO_EVENT, BOO_CODE\nLIMIT 12;`,
+      pitfalls: [
+        { title: 'Using a window function inside WHERE', detail: 'Window functions execute at step 6 (after SELECT/GROUP BY, before ORDER BY). Wrap the query in a CTE if you need to filter on a window result.' }
+      ],
+      keyTakeaway: 'GROUP BY collapses rows; OVER (PARTITION BY ...) keeps every row and adds group context.',
+      quiz: {
+        q: 'What does SUM(BOO_COST) OVER () (with empty parentheses) compute?',
+        options: ['A running total', 'The grand total across all rows in the result set', 'A syntax error', 'Sum per primary key'],
+        answerIdx: 1,
+        explain: 'An empty OVER () defines a single window spanning the entire query result.'
+      }
+    },
+    {
+      id: 'window-ranking',
+      section: 'windows',
+      level: 'Advanced',
+      title: 'Ranking (ROW_NUMBER, RANK, DENSE_RANK, NTILE)',
+      summary: 'Solving Top-N-per-group problems (latest reading per meter, top costliest WO per asset).',
+      explanation: [
+        'Ranking window functions assign an integer rank within each partition sorted by ORDER BY:',
+        '• ROW_NUMBER(): strictly unique 1, 2, 3, 4 (breaks ties arbitrarily unless tie-breaker is added).',
+        '• RANK(): ties get the same rank and leave gaps (1, 2, 2, 4).',
+        '• DENSE_RANK(): ties get the same rank with NO gaps (1, 2, 2, 3).',
+        '• NTILE(n): splits rows into n roughly equal buckets (e.g., quartiles with NTILE(4)).'
+      ],
+      syntax: `WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY grp ORDER BY sort_col DESC) AS rn\n  FROM table_name\n)\nSELECT * FROM ranked WHERE rn = 1;`,
+      exampleTitle: 'Find the most recent reading for each meter using ROW_NUMBER()',
+      sql: `WITH ranked AS (\n  SELECT REA_METER, REA_OBJECT, REA_DATE, REA_READING,\n         ROW_NUMBER() OVER (PARTITION BY REA_METER ORDER BY REA_DATE DESC, REA_CODE DESC) AS rn\n  FROM R5READINGS\n)\nSELECT REA_METER, REA_OBJECT, REA_DATE, REA_READING\nFROM ranked\nWHERE rn = 1\nORDER BY REA_METER;`,
+      pitfalls: [
+        { title: 'Filtering WHERE rn = 1 in the same SELECT', detail: 'You cannot filter on ROW_NUMBER() in WHERE. Put the window query in a CTE and filter rn = 1 in the outer SELECT.' }
+      ],
+      keyTakeaway: 'CTE + ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...) + WHERE rn = 1 is the universal Top-N-per-group pattern.',
+      quiz: {
+        q: 'For values [100, 90, 90, 80], what ranks does DENSE_RANK() assign?',
+        options: ['1, 2, 3, 4', '1, 2, 2, 4', '1, 2, 2, 3', '1, 1, 2, 3'],
+        answerIdx: 2,
+        explain: 'DENSE_RANK assigns equal values the same rank without skipping the next rank number.'
+      }
+    },
+    {
+      id: 'window-offset',
+      section: 'windows',
+      level: 'Advanced',
+      title: 'Offset & Frame Functions (LAG, LEAD & Running Totals)',
+      summary: 'Comparing consecutive rows (meter deltas) and computing cumulative sums with ROWS BETWEEN.',
+      explanation: [
+        'LAG(col, offset, default) looks backward by `offset` rows within the partition; LEAD(col, offset, default) looks forward.',
+        'In EAM, LAG(REA_READING) OVER (PARTITION BY REA_METER ORDER BY REA_DATE) lets you compute the exact meter delta between consecutive readings without a slow self-join.',
+        'When you add ORDER BY inside SUM(...) OVER (...), SQL computes a running total! Add ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW for explicit row-by-row framing (especially when duplicate sort keys exist).'
+      ],
+      syntax: `SELECT REA_METER, REA_DATE, REA_READING,\n       REA_READING - LAG(REA_READING) OVER (PARTITION BY REA_METER ORDER BY REA_DATE) AS delta\nFROM R5READINGS;`,
+      exampleTitle: 'Compute meter reading delta from previous reading per meter',
+      sql: `SELECT REA_METER, REA_DATE, REA_READING,\n       LAG(REA_READING) OVER (PARTITION BY REA_METER ORDER BY REA_DATE, REA_CODE) AS prev_reading,\n       REA_READING - LAG(REA_READING) OVER (PARTITION BY REA_METER ORDER BY REA_DATE, REA_CODE) AS reading_delta\nFROM R5READINGS\nORDER BY REA_METER, REA_DATE\nLIMIT 15;`,
+      pitfalls: [
+        { title: 'Omitting PARTITION BY in LAG()', detail: 'Without PARTITION BY REA_METER, the first reading of Meter B subtracts the last reading of Meter A!' }
+      ],
+      keyTakeaway: 'Always PARTITION BY the entity key in LAG/LEAD so consecutive-row math never crosses between different assets or meters.',
+      quiz: {
+        q: 'What does LAG(col) return for the very first row in a partition when no default is given?',
+        options: ['0', 'The last row of the previous partition', 'NULL', 'An error'],
+        answerIdx: 2,
+        explain: 'When there is no preceding row in the partition, LAG returns NULL (or the optional 3rd argument if provided).'
+      }
+    },
+
+    // ── SECTION 7: DDL, INDEXES & PERFORMANCE ───────────────────────────────
+    {
+      id: 'ddl-constraints',
+      section: 'internals',
+      level: 'Intermediate',
+      title: 'DDL & Integrity Constraints',
+      summary: 'How tables, PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, and CHECK enforce data quality.',
+      explanation: [
+        'DDL (Data Definition Language) defines database structure: CREATE TABLE, ALTER TABLE, DROP TABLE, and CREATE VIEW.',
+        'Constraints enforce business rules at the storage layer: NOT NULL forbids missing values, UNIQUE forbids duplicates, PRIMARY KEY combines NOT NULL + UNIQUE, FOREIGN KEY enforces referential integrity to a parent table, and CHECK validates custom predicates (e.g., CHECK (STO_QTY >= 0)).',
+        'Note: EAM Academy’s SQL Labs run in read-only mode, so DDL/DML statements are blocked in the live runner — focus on reading existing schema definitions in the Database Dictionary.'
+      ],
+      syntax: `CREATE TABLE R5STORES (\n  STR_CODE TEXT NOT NULL,\n  STR_ORG  TEXT NOT NULL,\n  STR_DESC TEXT,\n  PRIMARY KEY (STR_CODE, STR_ORG)\n);`,
+      exampleTitle: 'Inspect SQLite table schema metadata via sqlite_master (read-only)',
+      sql: `SELECT name, type\nFROM sqlite_master\nWHERE type IN ('table', 'index')\nORDER BY type, name\nLIMIT 15;`,
+      pitfalls: [
+        { title: 'Dropping or altering tables without checking dependent views/triggers', detail: 'In EAM, custom triggers and stored procedures depend on column names; renaming a column can break downstream integrations.' }
+      ],
+      keyTakeaway: 'Constraints are your last line of defense for data integrity — composite primary keys define the exact grain of each table.',
+      quiz: {
+        q: 'Which two constraints are implied by a PRIMARY KEY?',
+        options: ['CHECK and DEFAULT', 'NOT NULL and UNIQUE', 'FOREIGN KEY and INDEX', 'AUTO_INCREMENT and TEXT'],
+        answerIdx: 1,
+        explain: 'A PRIMARY KEY uniquely identifies every row (UNIQUE) and cannot be missing (NOT NULL).'
+      }
+    },
+    {
+      id: 'views-indexes',
+      section: 'internals',
+      level: 'Advanced',
+      title: 'Views, Indexes & EXPLAIN QUERY PLAN',
+      summary: 'How B-tree indexes speed up lookups and how to read query execution plans.',
+      explanation: [
+        'A View is a saved SELECT query stored in the database catalog. Views simplify complex joins for downstream reports, though standard views still execute the underlying query each time they are read.',
+        'A B-tree Index is a sorted lookup structure on one or more columns. With a composite index on (EVT_OBJECT, EVT_STATUS), queries filtering by EVT_OBJECT alone OR (EVT_OBJECT AND EVT_STATUS) are fast — but filtering by EVT_STATUS alone cannot use the index efficiently (leftmost prefix rule).',
+        'Prefix any SELECT with EXPLAIN QUERY PLAN in SQLite to see whether the engine uses SEARCH (index) or SCAN (full table scan).'
+      ],
+      syntax: `EXPLAIN QUERY PLAN\nSELECT EVT_CODE, EVT_STATUS\nFROM R5EVENTS\nWHERE EVT_OBJECT = 'PUMP-01';`,
+      exampleTitle: 'Inspect the query plan for a join between R5EVENTS and R5OBJECTS',
+      sql: `EXPLAIN QUERY PLAN\nSELECT e.EVT_CODE, o.OBJ_DESC\nFROM R5EVENTS e\nJOIN R5OBJECTS o ON e.EVT_OBJECT = o.OBJ_CODE AND e.EVT_OBJECT_ORG = o.OBJ_ORG\nWHERE e.EVT_TYPE = 'JOB';`,
+      pitfalls: [
+        { title: 'Over-indexing write-heavy tables', detail: 'Every index speeds up SELECTs but slows down INSERT/UPDATE/DELETE because every index must be updated too.' }
+      ],
+      keyTakeaway: 'Use EXPLAIN QUERY PLAN to verify index usage, and remember composite indexes follow the leftmost-prefix rule.',
+      quiz: {
+        q: 'Given an index on (A, B, C), which WHERE clause CANNOT use the index efficiently via leftmost prefix?',
+        options: ['WHERE A = 1', 'WHERE A = 1 AND B = 2', 'WHERE B = 2 AND C = 3', 'WHERE A = 1 AND B = 2 AND C = 3'],
+        answerIdx: 2,
+        explain: 'B-tree composite indexes are sorted by A first; skipping A means the engine cannot jump straight to B.'
+      }
+    },
+    {
+      id: 'performance',
+      section: 'internals',
+      level: 'Advanced',
+      title: 'SQL Performance & EAM Anti-Patterns',
+      summary: 'Ten practical rules for writing fast, accurate production queries on large EAM databases.',
+      explanation: [
+        '1. Never wrap indexed columns in functions in WHERE (use date >= X AND date < Y instead of YEAR(date) = 2026).',
+        '2. Avoid SELECT * in production reports — fetch only needed columns to allow covering-index scans and reduce network/memory overhead.',
+        '3. Pre-aggregate 1:N child tables in CTEs before joining them together; never rely on DISTINCT to fix a fan-out join.',
+        '4. Prefer EXISTS / NOT EXISTS over IN / NOT IN for correlated existence checks, and prefer UNION ALL over UNION when sets don’t need deduplication.'
+      ],
+      syntax: `-- SARGable, explicit-column, pre-aggregated pattern\nWITH agg AS (\n  SELECT BOO_EVENT, SUM(BOO_COST) AS cost\n  FROM R5BOOKEDHOURS\n  GROUP BY BOO_EVENT\n)\nSELECT e.EVT_CODE, e.EVT_OBJECT, COALESCE(a.cost, 0) AS labor_cost\nFROM R5EVENTS e\nLEFT JOIN agg a ON e.EVT_CODE = a.BOO_EVENT\nWHERE e.EVT_TYPE = 'JOB';`,
+      exampleTitle: 'Clean, SARGable, grain-safe EAM work order cost summary',
+      sql: `WITH labor AS (\n  SELECT BOO_EVENT, SUM(BOO_HOURS) AS hrs, SUM(BOO_COST) AS cost\n  FROM R5BOOKEDHOURS\n  GROUP BY BOO_EVENT\n)\nSELECT e.EVT_CODE, o.OBJ_DESC, e.EVT_TYPE,\n       COALESCE(l.hrs, 0) AS labor_hrs,\n       ROUND(COALESCE(l.cost, 0), 2) AS labor_cost\nFROM R5EVENTS e\nJOIN R5OBJECTS o ON e.EVT_OBJECT = o.OBJ_CODE AND e.EVT_OBJECT_ORG = o.OBJ_ORG\nLEFT JOIN labor l ON e.EVT_CODE = l.BOO_EVENT\nORDER BY labor_cost DESC, e.EVT_CODE\nLIMIT 10;`,
+      pitfalls: [
+        { title: 'Leading wildcards (%code%) on million-row tables', detail: "LIKE '%PUMP%' forces a full scan. Whenever possible, filter by org/status/date first or use a prefix pattern." }
+      ],
+      keyTakeaway: 'Correctness (grain) comes first; SARGable predicates, pre-aggregated CTEs, and explicit columns make it fast.',
+      quiz: {
+        q: 'Which is the best way to combine labor hours and material costs per work order without inflating totals?',
+        options: [
+          'Join R5EVENTS, R5BOOKEDHOURS, and R5ISSUES directly, then use SELECT DISTINCT',
+          'Pre-aggregate R5BOOKEDHOURS and R5ISSUES in separate CTEs, then LEFT JOIN both to R5EVENTS',
+          'Use CROSS JOIN',
+          'Put SUM() in the WHERE clause'
+        ],
+        answerIdx: 1,
+        explain: 'Pre-aggregating each 1:N child table to the work-order grain before joining prevents Cartesian fan-out.'
+      }
+    }
+  ]
+};
