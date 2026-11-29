@@ -111,11 +111,42 @@ function profileWelcomeScreen() {
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
     + `<div class="profile-welcome-panel">`
     + `<div class="profile-welcome-logo"><span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2.5"></rect><path d="M5.5 6h5M5.5 8.2h3.5M5.5 10.4h5"></path></svg></span><span class="brand-text">EAM <b>Academy</b> <small class="muted">Field Manual</small></span></div>`
+    + `<div class="welcome-ist-wrap"><div class="welcome-ist-clock" id="welcomeIstClock" aria-label="Current India Standard Time"></div></div>`
     + `<h1 id="welcomeHeading">Who's learning today?</h1>`
     + `<p class="muted">Choose your profile to enter EAM Academy with your own progress, notes, quizzes, and SQL practice.</p>`
     + `<div class="profile-grid">${cards}</div><label class="welcome-theme">Theme ${document.querySelector('[data-appearance]').outerHTML}</label>`
     + `</div>`
     + `</section>`;
+}
+
+let istClockTimer = null;
+function stopWelcomeIstClock() {
+  if (istClockTimer) { clearInterval(istClockTimer); istClockTimer = null; }
+}
+function startWelcomeIstClock() {
+  stopWelcomeIstClock();
+  const timeFmt = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true
+  });
+  const dateFmt = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+  const renderTick = () => {
+    const el = document.getElementById('welcomeIstClock');
+    if (!el) { stopWelcomeIstClock(); return; }
+    const now = new Date();
+    el.innerHTML = `<span class="ist-badge">IST</span><span class="ist-time">${E(timeFmt.format(now))}</span><span class="ist-sep" aria-hidden="true">·</span><span class="ist-date">${E(dateFmt.format(now))}</span>`;
+  };
+  renderTick();
+  istClockTimer = setInterval(renderTick, 1000);
 }
 
 const roles = {
@@ -1892,11 +1923,13 @@ async function route() {
   let id = '';
   try { id = pos < 0 ? '' : decodeURIComponent(hash.slice(pos + 1)); } catch { }
   renderProfileMenu();
+  stopWelcomeIstClock();
   if (window.EAMProfiles && (!window.EAMProfiles.getActiveProfileId() || r === 'profiles')) {
     document.body.dataset.view = 'profiles';
     renderNav('home', '');
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
+    startWelcomeIstClock();
     main.querySelector('[data-appearance]').value=document.querySelector('[data-appearance]').value;
     const active = window.EAMProfiles.getActiveProfileId();
     const selected = [...main.querySelectorAll('[data-select-profile]')].find(btn => btn.dataset.selectProfile === active);

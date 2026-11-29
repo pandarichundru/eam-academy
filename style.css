@@ -3187,7 +3187,47 @@ header.site-header nav:not(.is-open) a:hover,header.site-header nav:not(.is-open
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 12px;
+}
+.welcome-ist-wrap {
+  display: flex;
+  justify-content: center;
   margin-bottom: 16px;
+}
+.welcome-ist-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-sidebar);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.welcome-ist-clock .ist-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
+}
+.welcome-ist-clock .ist-time {
+  font-weight: 600;
+  color: var(--text);
+}
+.welcome-ist-clock .ist-sep,
+.welcome-ist-clock .ist-date {
+  color: var(--text-muted);
+  font-size: 12.5px;
 }
 .profile-grid {
   display: grid;
