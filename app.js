@@ -1364,6 +1364,159 @@ function focusCompactResults() {
   setSqlMobileTab('results');
   (document.querySelector('.sql-mobile-tabs') || document.querySelector('.sql-results-pane'))?.scrollIntoView({ block: 'start' });
 }
+function wireSqlCompletion(editor, tables) {
+  const popup = document.createElement('div');
+  popup.id = 'sqlSuggestions';
+  popup.className = 'sql-suggestions';
+  popup.setAttribute('role', 'listbox');
+  popup.setAttribute('aria-label', 'Schema suggestions');
+  popup.hidden = true;
+  editor.closest('.editor-shell').append(popup);
+  editor.setAttribute('aria-autocomplete', 'list');
+  editor.setAttribute('aria-controls', popup.id);
+  const index = [];
+  for (const t of tables) {
+    const owner = t.table || t.name;
+    index.push({name:owner, kind:'Table', owner});
+    for (const c of t.columns) index.push({name:c.name, kind:'Column', owner});
+  }
+  let start, end, active, matches = [];
+  function close() {
+    popup.hidden = true;
+    editor.removeAttribute('aria-activedescendant');
+  }
+  function highlight(i) {
+    active = i;
+    [...popup.children].forEach((node,j) => node.setAttribute('aria-selected', String(j === i)));
+    editor.setAttribute('aria-activedescendant', popup.children[i].id);
+    const option = popup.children[i];
+    if (option.offsetTop < popup.scrollTop) popup.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > popup.scrollTop + popup.clientHeight) {
+      popup.scrollTop = option.offsetTop + option.offsetHeight - popup.clientHeight;
+    }
+  }
+  function choose(i) {
+    const name = matches[i].name;
+    const insert = /^[a-z_]\w*$/i.test(name) ? name : '"' + name.replaceAll('"','""') + '"';
+    editor.setRangeText(insert, start, end, 'end');
+    editor.dispatchEvent(new Event('input', {bubbles:true}));
+    close();
+  }
+  function suggest() {
+    close();
+    if (document.activeElement !== editor || editor.selectionStart !== editor.selectionEnd) return;
+    const before = editor.value.slice(0, editor.selectionStart);
+    // Remove completed literals and comments, and ignore an unfinished one at the caret.
+    const code = before.replace(/'(?:''|[^'])*'|"(?:""|[^"])*"|\x60[^\x60]*\x60|\[[^\]]*\]|\/\*[\s\S]*?\*\/|--[^\n]*(?=\n)/g, ' ');
+    if (/'|"|\x60|\[|\/\*|--/.test(code)) return;
+    const token = code.match(/(?:\b([\w$]+)\.)?([a-z_][\w$]*|(?<=\.))$/i);
+    if (!token) return;
+    const qualifier = token[1]?.toUpperCase(), prefix = token[2].toUpperCase();
+    let owner = qualifier;
+    if (qualifier) {
+      for (const clause of editor.value.matchAll(/\b(?:from|join)\s+([\w$]+)\s+(?:as\s+)?([\w$]+)/gi)) {
+        if (clause[2].toUpperCase() === qualifier) owner = clause[1].toUpperCase();
+      }
+    }
+    const tableOnly = !owner && /\b(?:FROM|JOIN)\s+$/i.test(code.slice(0,-prefix.length));
+    matches = [];
+    for (const item of index) {
+      if (owner && (item.kind !== 'Column' || item.owner.toUpperCase() !== owner)) continue;
+      if (tableOnly && item.kind !== 'Table') continue;
+      if (item.name.toUpperCase().startsWith(prefix)) matches.push(item);
+      if (matches.length === 12) break;
+    }
+    if (!matches.length) return;
+    start = editor.selectionStart - prefix.length;
+    end = editor.selectionEnd + (editor.value.slice(editor.selectionEnd).match(/^[\w$]*/)[0].length);
+    popup.innerHTML = matches.map((item,i) => '<div role="option" id="sqlOption' + i + '" data-option="' + i + '"><code>' +
+      E(item.name) + '</code> <small>' + E(item.kind === 'Table' ? 'Table' : item.owner) + '</small></div>').join('');
+    popup.hidden = false;
+    highlight(0);
+  }
+  editor.addEventListener('input', event => { if (!event.isComposing) suggest(); });
+  editor.addEventListener('click', close);
+  editor.addEventListener('blur', close);
+  editor.addEventListener('keydown', event => {
+    if (popup.hidden || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) { close(); return; }
+    if (!['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)) {
+      if (['Tab','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(event.key)) close();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') close();
+    else if (event.key === 'Enter') choose(active);
+    else highlight((active + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
+  });
+  popup.addEventListener('pointerdown', event => event.preventDefault());
+  popup.onclick = event => {
+    const option = event.target.closest('[data-option]');
+    if (option) choose(Number(option.dataset.option));
+  };
+  suggest();
+}
+
+function wireResultGrid(host, result) {
+  const grid = host.querySelector('table');
+  if (!grid?.tBodies[0]?.rows.length) return;
+  const status = host.querySelector('#resultState');
+  const help = document.createElement('p');
+  help.id = 'sqlGridHelp';
+  help.className = 'muted';
+  help.textContent = 'Arrow keys move between cells. Ctrl/Cmd+C copies a cell. Add Shift to copy the row as tab-separated values.';
+  grid.parentElement.before(help);
+  grid.setAttribute('role','grid');
+  grid.setAttribute('aria-label','Query results');
+  grid.setAttribute('aria-describedby',help.id);
+  let current = grid.tBodies[0].rows[0].cells[0];
+  current.tabIndex = 0;
+  for (const cell of grid.querySelectorAll('tbody td')) {
+    cell.setAttribute('role','gridcell');
+    if (cell !== current) cell.tabIndex = -1;
+  }
+  grid.onfocusin = event => {
+    if (!event.target.matches('td')) return;
+    current.tabIndex = -1;
+    current = event.target;
+    current.tabIndex = 0;
+  };
+  async function copy(cell, wholeRow) {
+    const row = result.rows[cell.parentElement.sectionRowIndex];
+    const value = v => String(v ?? 'NULL');
+    const text = wholeRow ? row.map(v => {
+      const s = value(v);
+      return /[\t\n\r"]/.test(s) ? '"' + s.replaceAll('"','""') + '"' : s;
+    }).join('\t') : value(row[cell.cellIndex]);
+    try { await navigator.clipboard.writeText(text); status.textContent = wholeRow ? 'Row copied' : 'Cell copied'; }
+    catch { status.textContent = 'Clipboard unavailable'; }
+  }
+  grid.ondblclick = event => {
+    const cell = event.target.closest('td');
+    if (cell) copy(cell,false);
+  };
+  grid.onkeydown = event => {
+    const cell = event.target.closest('td');
+    if (!cell || event.altKey) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
+      event.preventDefault(); copy(cell,event.shiftKey); return;
+    }
+    let r = cell.parentElement.sectionRowIndex, c = cell.cellIndex;
+    switch (event.key) {
+      case 'ArrowDown': r++; break;
+      case 'ArrowUp': r--; break;
+      case 'ArrowLeft': c--; break;
+      case 'ArrowRight': c++; break;
+      case 'Home': c = 0; if (event.ctrlKey || event.metaKey) r = 0; break;
+      case 'End': c = result.columns.length-1; if (event.ctrlKey || event.metaKey) r = result.rows.length-1; break;
+      default: return;
+    }
+    event.preventDefault();
+    grid.tBodies[0].rows[r]?.cells[c]?.focus();
+  };
+}
+
 function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, onCheck }) {
   const formatBtn = $('formatSQL'), fmtMsg = $('sqlFormatMsg'), sqlEl = $('sqlText');
   const starter = sqlEl.defaultValue;
@@ -1429,11 +1582,7 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
           try{await navigator.clipboard.writeText([row(v.columns),row(v.columns.map(()=> '---')),...v.rows.map(row)].join('\n'));$('resultState').textContent='Copied';}
           catch{$('resultState').textContent='Clipboard unavailable';}
         };
-        $('sqlResult').querySelector('.scroll')?.addEventListener('dblclick',async event=>{
-          const cell=event.target.closest('td');if(!cell)return;
-          const value=v.rows[cell.parentElement.sectionRowIndex][cell.cellIndex];
-          try{await navigator.clipboard.writeText(String(value??'NULL'));$('resultState').textContent='Cell copied';}catch{$('resultState').textContent='Clipboard unavailable';}
-        });
+        wireResultGrid($('sqlResult'), v);
         sqlEl.oninput=()=>{if($('resultState'))$('resultState').textContent=sqlEl.value===q?'':'Showing the previous query';};
         sqlEl.oninput();
       } catch (e) {
@@ -1812,6 +1961,7 @@ async function route() {
         });
         api('/api/schema').then(v => {
           if (current !== generation) return;
+          wireSqlCompletion($('sqlText'), v.tables);
           $('sqlSchema').innerHTML = v.tables.map(t => {
             const pk = t.columns.filter(c => c.pk).sort((a, b) => a.pk - b.pk).map(c => c.name);
             const purpose = crosswalk.find(row => row[0] === t.name)?.[2] || '';
@@ -1927,6 +2077,7 @@ async function route() {
         Promise.all([loadRealManifest(), loadRealExercises()]).then(([manifest, exData]) => {
           if (current !== generation) return;
           realManifest = manifest;
+          wireSqlCompletion($('sqlText'), manifest.tables);
           realExercises = exData.exercises || [];
           const tot = manifest.totals;
           $('realBackupSummary').innerHTML = `<div class="row between"><div><strong>Backup:</strong> <code>${E(manifest.backup.file)}</code> · <code>${E(manifest.backup.sha256.slice(0, 16))}…</code> · <strong>${tot.tables.toLocaleString()}</strong> tables (${tot.populated_tables} populated) · <strong>${tot.source_rows.toLocaleString()}</strong> source rows · <strong>${tot.exported_rows.toLocaleString()}</strong> exported (${tot.truncated_tables} capped at 5,000)</div></div>`

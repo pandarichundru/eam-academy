@@ -176,3 +176,9 @@ body.db-reference{font-family:var(--font-sans);background:var(--layer-00);color:
 .lesson-companion>[hidden]{display:none}.lesson-companion .study-figure{padding:.65rem}
 @media(min-width:1500px){.lesson-layout:has(.lesson-companion){grid-template-columns:minmax(0,1fr) clamp(21rem,25vw,28rem)}}
 }
+
+.editor-shell:has(.sql-suggestions) {position:relative;overflow:visible}
+.sql-suggestions:not([hidden]) {display:block;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:12rem;overflow:auto;background:var(--bg-elevated);color:var(--text);border:1px solid var(--border);border-radius:.45rem}
+.sql-suggestions [role="option"] {padding:.3rem .7rem;cursor:pointer}
+.sql-suggestions [aria-selected="true"] {background:var(--bg-active);box-shadow:inset 3px 0 currentColor}
+#sqlResult [role="gridcell"]:focus {outline:2px solid currentColor;outline-offset:-2px;background:var(--bg-active)}
