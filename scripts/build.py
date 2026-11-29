@@ -624,6 +624,7 @@ def copy_assets():
         'style.css',
         'app.js',
         'field-guide.js',
+        'sql-tutorial.js',
         'profiles.js',
         'learning-tools.js',
         'challenges.js',
