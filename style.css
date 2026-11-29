@@ -2704,25 +2704,67 @@ footer {
     background: var(--bg);
     border-bottom: 1px solid var(--border);
     box-shadow: var(--shadow-float);
-    padding: var(--s-3) var(--s-4) var(--s-4);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    padding: 14px var(--s-4) 18px;
+    flex-direction: column;
+    gap: 14px;
     z-index: 32;
-    max-height: calc(100vh - var(--header-h) - 64px);
+    max-height: calc(100dvh - var(--header-h) - 68px);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   header nav#topnav.is-open {
-    display: grid;
+    display: flex;
     animation: detailsReveal var(--dur-dropdown) var(--ease-entrance);
   }
+  header nav#topnav .nav-group {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 4px;
+  }
+  header nav#topnav .nav-group-btn {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 2px 4px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    justify-content: flex-start;
+    pointer-events: none;
+  }
+  header nav#topnav .nav-dropdown {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
   header nav#topnav a {
-    height: 42px;
-    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 10px 14px;
     border: 1px solid var(--border);
     border-radius: var(--r-md);
     background: var(--bg-sidebar);
-    color: var(--text-secondary);
+    color: var(--text);
     font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    white-space: normal;
     justify-content: flex-start;
   }
   header nav#topnav a[aria-current="page"] {
@@ -2733,6 +2775,7 @@ footer {
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
     position: fixed;
     left: 0;
     right: 0;
@@ -2742,7 +2785,7 @@ footer {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-top: 1px solid var(--border);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-bottom-nav a,
   .mobile-bottom-nav button {
@@ -2751,9 +2794,9 @@ footer {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-height: 48px;
+    min-height: 46px;
     height: auto;
-    padding: 4px 2px;
+    padding: 6px 4px;
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
@@ -2762,6 +2805,7 @@ footer {
     font-weight: 500;
     line-height: 1.1;
     text-decoration: none;
+    white-space: nowrap;
   }
   .mobile-bottom-nav a:hover,
   .mobile-bottom-nav button:hover {
@@ -3401,19 +3445,17 @@ code, .taglink, .col-dict-table td { overflow-wrap: anywhere; }
   .sql-workspace[data-mobile-tab="results"] #checkSQL,
   .sql-workspace[data-mobile-tab="results"] #formatSQL,
   .sql-workspace[data-mobile-tab="results"] #sqlExpected { display: none; }
-  #topnav.is-open .nav-group { display: block; width: 100%; }
-  #topnav.is-open .nav-dropdown { position: static; box-shadow: none; border: 0; padding-left: 12px; display: block !important; }
-  .mobile-bottom-nav { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .mobile-bottom-nav a, .mobile-bottom-nav button { min-height: 44px; }
   .footer-sep { display: none; }
 }
 @media (max-width: 500px) {
-  header.site-header { padding: 0 12px; gap: 8px; }
-  #mobileNavBtn { padding: 6px 10px; }
+  header.site-header { padding: 0 12px; gap: 6px; }
+  #mobileNavBtn { padding: 0 10px; min-height: 36px; height: 36px; font-size: 13px; }
+  .profile-trigger { padding: 3px 6px; min-height: 36px; }
+  .profile-name-label { display: none; }
   .profile-grid { grid-template-columns: 1fr; }
   .profile-card { flex-direction: row; justify-content: flex-start; text-align: left; padding: 12px 14px; }
   .profile-card-text { align-items: flex-start; }
-  .appearance-select { padding: 4px 8px; font-size: 12px; max-width: none; }
+  .appearance-select { padding: 4px 6px; font-size: 12px; min-height: 34px; max-width: 82px; }
   .brand { font-size: 14px; }
   .brand small { display: none; }
   #realBackupSummary { padding: 10px 12px; font-size: 12px; }
