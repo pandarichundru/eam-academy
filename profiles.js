@@ -16,7 +16,7 @@
   const PROFILE_KEYS = [
     'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
-    'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
+    'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
     'resumeTask', 'workspaceDrafts', 'readingPositions'
   ];
 
@@ -36,7 +36,8 @@
 
   function getActiveProfileId() {
     try {
-      return validProfileId(localStorage.getItem(ACTIVE_KEY) || '');
+      try { localStorage.removeItem(ACTIVE_KEY); } catch {}
+      return validProfileId(sessionStorage.getItem(ACTIVE_KEY) || '');
     } catch {
       return '';
     }
@@ -44,8 +45,9 @@
 
   function setActiveProfileId(id) {
     try {
-      if (validProfileId(id)) localStorage.setItem(ACTIVE_KEY, id);
-      else localStorage.removeItem(ACTIVE_KEY);
+      try { localStorage.removeItem(ACTIVE_KEY); } catch {}
+      if (validProfileId(id)) sessionStorage.setItem(ACTIVE_KEY, id);
+      else sessionStorage.removeItem(ACTIVE_KEY);
     } catch {}
   }
 
