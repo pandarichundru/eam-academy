@@ -692,17 +692,6 @@ def main():
     build_robots()
     build_404()
     copy_assets()
-    import os
-    from urllib.parse import urlsplit
-    endpoint = os.environ.get('ACADEMY_PIN_ENDPOINT', '').strip()
-    if endpoint:
-        url = urlsplit(endpoint)
-        if url.scheme != 'https' or not url.hostname or url.username or url.password or url.path != '/verify' or url.query or url.fragment:
-            raise ValueError('ACADEMY_PIN_ENDPOINT must be an HTTPS /verify URL.')
-        for page in [DIST / 'index.html', *(DIST / 'learn').glob('*/index.html')]:
-            html = page.read_text(encoding='utf-8')
-            write(page, html.replace('<head>', '<head>\n  <meta name="academy-pin-endpoint" content="' + e(endpoint) + '">', 1))
-
 
     # Summary
     dist_files = list(DIST.rglob('*'))

@@ -24,8 +24,6 @@ jobs:
 
       # Static build: generates /dist with pre-rendered HTML per lesson
       - name: Build static site
-        env:
-          ACADEMY_PIN_ENDPOINT: ${{ vars.ACADEMY_PIN_ENDPOINT }}
         run: python3 scripts/build.py
 
       # Inject build hash into service worker + style link
