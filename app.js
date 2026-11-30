@@ -100,13 +100,9 @@ document.addEventListener('click', ev => {
 
 function profileWelcomeScreen() {
   const cards = window.EAMProfiles.LEARNERS.map(p => {
-    const s = window.EAMProfiles.getProfileSummary(p.id, lessons.length);
-    const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}`
-      : 'Ready to start';
     return `<button type="button" class="profile-card" data-select-profile="${E(p.id)}">`
       + `<span class="profile-avatar lg" aria-hidden="true">${E(p.initials)}</span>`
-      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>${E(meta)}</small></span>`
+      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>🔒 PIN required</small></span>`
       + `</button>`;
   }).join('');
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
@@ -1962,19 +1958,6 @@ async function route() {
     renderNav('home', '');
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
-    if (!window.EAMProfiles.hasPinSetup()) {
-      const setup = document.createElement('div');
-      setup.innerHTML = '<label>Set up PINs on this browser <input type="file" accept=".json,application/json"></label><p role="status"></p>';
-      main.querySelector('.profile-grid').replaceWith(setup);
-      setup.querySelector('input').onchange = async event => {
-        try {
-          await window.EAMProfiles.installPinSetup(event.target.files[0]);
-          route();
-        } catch (error) { setup.querySelector('[role=status]').textContent = error.message; }
-      };
-      setup.querySelector('input').focus();
-      return;
-    }
     startWelcomeIstClock();
     main.querySelector('[data-appearance]').value=document.querySelector('[data-appearance]').value;
     const active = window.EAMProfiles.getActiveProfileId();
@@ -2001,7 +1984,7 @@ async function route() {
             if (!dialog.open || !btn.isConnected) return;
             dialog.close();
             enterProfile();
-          } catch { dialog.querySelector('[role=status]').textContent = 'Unable to unlock this profile on this browser.'; }
+          } catch (error) { dialog.querySelector('[role=status]').textContent = error.message; }
           finally { submit.disabled = false; }
         };
         function enterProfile() {

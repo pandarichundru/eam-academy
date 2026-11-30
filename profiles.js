@@ -52,22 +52,25 @@
   }
 
   const setupKey = 'eam3:pinSetup:v1';
-  const setupFingerprint = '3abf24a9a3acd5cf037d940d1dfb57867bf5f9e0677ba84020d135c95601ce99';
   function hex(buffer) {
     return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
-  }
-  async function installPinSetup(file) {
-    if (!file || file.size > 4096) throw Error('Choose the supplied Academy setup file.');
-    const bytes = await file.arrayBuffer();
-    if (hex(await crypto.subtle.digest('SHA-256', bytes)) !== setupFingerprint) {
-      throw Error('This file does not match the Academy setup.');
-    }
-    localStorage.setItem(setupKey, new TextDecoder().decode(bytes));
   }
   async function unlockProfile(id, pin) {
     if (!validProfileId(id) || !/^\d{4}$/.test(pin)) return false;
     const record = JSON.parse(localStorage.getItem(setupKey) || '{}')[id];
-    if (!record) return false;
+    if (!record) {
+      const endpoint = document.querySelector('meta[name="academy-pin-endpoint"]')?.content;
+      if (!endpoint) throw Error('PIN sign-in is awaiting site configuration.');
+      let response;
+      try {
+        response = await fetch(endpoint, {method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, pin})});
+      } catch { throw Error('PIN verification is offline. Please try again later.'); }
+      if (response.status === 401) return false;
+      if (response.status === 429) throw Error('Too many attempts. Try again in a minute.');
+      if (response.status !== 204) throw Error('PIN verification is unavailable. Please try again later.');
+      return true;
+    }
     const salt = Uint8Array.from(record.salt.match(/../g), pair => parseInt(pair, 16));
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
     const check = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:600000}, key, 256);
@@ -219,8 +222,6 @@
     LEARNERS,
     PROFILE_KEYS,
     getActiveProfileId,
-    installPinSetup,
-    hasPinSetup: () => Boolean(localStorage.getItem(setupKey)),
     unlockProfile,
     setActiveProfileId,
     getActiveProfile,
