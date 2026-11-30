@@ -312,6 +312,8 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
   header.site-header .nav-group-btn,header.site-header #topnav>a{background:transparent;color:#f3faf8}
   header.site-header .nav-group-btn:is(:hover,:focus-visible,.is-active,[aria-expanded=true]),header.site-header #topnav>a:is(:hover,[aria-current=page]){background:#29485c;color:white}
  }
+ header.site-header .profile-dropdown{background:var(--layer-floating);color:var(--text-primary)}
+ header.site-header .profile-drop-head strong{color:var(--text-primary)}
  header.site-header #topnav .nav-dropdown{background:var(--layer-floating);color:var(--text-primary)}
  header.site-header #topnav .nav-dropdown a{color:var(--text-primary);background:var(--layer-floating)}
  header.site-header #topnav .nav-dropdown a:is(:hover,:focus-visible){color:var(--text-primary);background:var(--layer-03)}
