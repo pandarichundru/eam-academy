@@ -154,7 +154,7 @@ function openTaskSearch(initial = '') {
         else {
           dialog.close();
           if(item.kind==='Command' && item.route==='theme'){
-            const select=document.querySelector('[data-appearance]');select.value=document.documentElement.dataset.theme==='dark'?'light':'dark';select.dispatchEvent(new Event('change',{bubbles:true}));
+            document.querySelector('[data-appearance]').click();
           }else if(item.route==='database')location.href='data/database-reference.html';
           else if(item.route==='format')$('formatSQL')?.click();
           else if(item.route==='sidebar')$('menu')?.click();

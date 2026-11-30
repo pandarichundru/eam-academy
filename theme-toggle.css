@@ -1,0 +1,17 @@
+button.theme-toggle {
+  display:inline-grid; place-items:center; flex:0 0 44px; width:44px; height:44px;
+  padding:0; border-radius:50%; border:1px solid var(--border-strong,#9aa9ab);
+  background:var(--layer-01,var(--bg,#fff)); color:var(--interactive,#086b63); cursor:pointer;
+}
+[data-theme=dark] button.theme-toggle { color:#96e0d0; background:#203331 }
+button.theme-toggle:hover { border-color:currentColor }
+button.theme-toggle:focus-visible { outline:3px solid #349b90; outline-offset:2px }
+.theme-toggle svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.theme-toggle svg > g { transform-origin:12px 12px }
+.theme-toggle .moon,[data-theme=dark] .theme-toggle .sun { opacity:0; transform:rotate(-45deg) scale(.6) }
+[data-theme=dark] .theme-toggle .moon { opacity:1; transform:none }
+.dbshell nav .theme-toggle { margin-inline-start:auto }
+@media(prefers-reduced-motion:no-preference) {
+  .theme-toggle svg > g { transition:opacity 160ms ease,transform 230ms ease-out }
+  button.theme-toggle { transition:background-color 180ms,color 180ms,border-color 180ms }
+}

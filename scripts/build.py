@@ -644,7 +644,7 @@ def copy_assets():
         'introduction.json',
         'lesson-diagrams.json',
         'lesson-notes.json', 'lesson-records.json', 'lesson-visuals.js',
-        'study.css', 'appearance.js', 'pump-scene.css', 'pump-scene.js',
+        'study.css', 'theme-toggle.css', 'appearance.js', 'pump-scene.css', 'pump-scene.js',
         'enrichment.json',
         'quizzes.json',
         'challenges.json',

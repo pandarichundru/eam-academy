@@ -114,7 +114,7 @@ function profileWelcomeScreen() {
     + `<div class="welcome-ist-wrap"><div class="welcome-ist-clock" id="welcomeIstClock" aria-label="Current India Standard Time"></div></div>`
     + `<h1 id="welcomeHeading">Who's learning today?</h1>`
     + `<p class="muted">Choose your profile to enter EAM Academy with your own progress, notes, quizzes, and SQL practice.</p>`
-    + `<div class="profile-grid">${cards}</div><label class="welcome-theme">Theme ${document.querySelector('[data-appearance]').outerHTML}</label>`
+    + `<div class="profile-grid">${cards}</div><div class="welcome-theme">${document.querySelector('[data-appearance]').outerHTML}</div>`
     + `</div>`
     + `</section>`;
 }
@@ -1990,7 +1990,6 @@ async function route() {
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
     startWelcomeIstClock();
-    main.querySelector('[data-appearance]').value=document.querySelector('[data-appearance]').value;
     const active = window.EAMProfiles.getActiveProfileId();
     const selected = [...main.querySelectorAll('[data-select-profile]')].find(btn => btn.dataset.selectProfile === active);
     (selected || main.querySelector('[data-select-profile]'))?.focus({preventScroll:true});

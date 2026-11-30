@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Formatter — Offline Workbench</title>
   <link rel="stylesheet" href="style.css">
-</head>
+<link rel="stylesheet" href="../theme-toggle.css"><script src="../appearance.js"></script></head>
 <body>
   <div class="app-shell">
     <header class="topbar">
@@ -37,7 +37,7 @@
         <button id="btnSample" type="button" title="Load sample SQL">Sample</button>
         <button id="btnCopy" type="button" title="Copy SQL to clipboard">Copy</button>
         <button id="btnClear" type="button" title="Clear editor">Clear</button>
-        <button id="btnTheme" type="button" aria-label="Toggle dark/light theme" title="Toggle theme">Dark mode</button>
+        <button type="button" class="theme-toggle" data-appearance aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><g class="moon"><path d="M20 15a8.7 8.7 0 0 1-11-11A9 9 0 1 0 20 15Z"/></g></svg></button>
       </div>
     </header>
 
@@ -114,7 +114,7 @@
 
     <footer class="statusbar">
       <span id="cursorStats">Line 1, Col 1 · 0 chars</span>
-      <span>Client-side only · No storage · No network requests</span>
+      <span>Client-side only · SQL stays in this browser</span>
     </footer>
   </div>
 

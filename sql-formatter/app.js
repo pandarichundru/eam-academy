@@ -11,7 +11,6 @@
   const btnSample = document.getElementById('btnSample');
   const btnCopy = document.getElementById('btnCopy');
   const btnClear = document.getElementById('btnClear');
-  const btnTheme = document.getElementById('btnTheme');
   const optDialect = document.getElementById('optDialect');
   const optIndent = document.getElementById('optIndent');
   const optCase = document.getElementById('optCase');
@@ -23,13 +22,6 @@
   const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
   shortcutHint.textContent = isMac ? '⌘⇧F' : 'Ctrl+Shift+F';
 
-  // In-memory theme only (no localStorage or cookies)
-  let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  function applyTheme() {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    btnTheme.textContent = dark ? 'Light mode' : 'Dark mode';
-  }
-  applyTheme();
 
   function getOptions() {
     return {
@@ -182,10 +174,6 @@
   });
   btnCopy.addEventListener('click', doCopy);
   btnClear.addEventListener('click', doClear);
-  btnTheme.addEventListener('click', () => {
-    dark = !dark;
-    applyTheme();
-  });
   optDialect.addEventListener('change', () => renderEditor(true));
   optIndent.addEventListener('change', () => {
     input.style.tabSize = optIndent.value === '4' ? '4' : '2';
