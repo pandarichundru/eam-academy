@@ -235,7 +235,7 @@ def build_home(lessons, groups):
         <li><strong>Functional curriculum</strong> — asset registration, work orders, PM schedules, inventory, purchasing, inspections, administration and integration</li>
         <li><strong>SQL Lab</strong> — write and run read-only SQLite queries against a 28-table training database, right in the browser</li>
         <li><strong>110 SQL exercises</strong> — graded against two independent datasets at four difficulty levels</li>
-        <li><strong>Technical Library</strong> — 1,681 R5 table definitions, triggers, stored procedures and an interactive ER diagram</li>
+        <li><strong>Technical Library</strong> — 1,713 R5 table definitions, triggers, stored procedures and an interactive ER diagram</li>
         <li><strong>Workshops</strong> — 12 business-decision scenarios linking lessons to real outcomes</li>
       </ul>
     </section>
