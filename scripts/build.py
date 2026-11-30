@@ -622,6 +622,8 @@ def copy_assets():
     # Static files that need to be served from dist
     static_files = [
         'style.css',
+        'tokens.css',
+        'styleguide.html',
         'app.js',
         'field-guide.js',
         'asset-lifecycle.html',
