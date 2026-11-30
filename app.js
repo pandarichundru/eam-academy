@@ -447,7 +447,7 @@ function renderNav(route, id) {
         + A('sql-real', 'Run query · Restored 11.6 (1,713)', route === 'sql-real' ? 'active' : '')
         + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
         + '<hr><div class="eyebrow">Schema &amp; Crosswalk</div>'
-        + A('tables', 'Database Dictionary (1,681)', '')
+        + A('tables', 'Database Dictionary (1,713)', '')
         + A('er/R5EVENTS', 'Visual ER Explorer', '')
         + A('crosswalk', 'R5 & U5 Crosswalk', '');
     }
@@ -459,7 +459,7 @@ function renderNav(route, id) {
       + A('procedures', `Stored Procedures (${c.procedure ?? 1629})`, route === 'procedures' ? 'active' : '')
       + A('codes', 'Views, Functions & DDL', route === 'codes' || route === 'code' ? 'active' : '')
       + '<hr><div class="eyebrow">Database &amp; Reference</div>'
-      + A('tables', 'Database Dictionary (1,681)', route === 'tables' || route === 'table' ? 'active' : '')
+      + A('tables', 'Database Dictionary (1,713)', route === 'tables' || route === 'table' ? 'active' : '')
       + A('er/R5EVENTS', 'Visual ER Explorer', route === 'er' ? 'active' : '')
       + A('crosswalk', 'R5 & U5 Crosswalk', route === 'crosswalk' ? 'active' : '')
       + A('reference', 'Learning References', route === 'reference' || route === 'doc' ? 'active' : '')
@@ -724,7 +724,7 @@ const sqlDeepDive = {
     ],
     columns: [
       ['sqlite_master (SQLite)', 'Stores exact CREATE TABLE / INDEX DDL in SQLite training & real-data labs.'],
-      ['INFORMATION_SCHEMA / sys.tables (SQL Server)', 'Enterprise catalog views used in 116_van.bak to inventory 1,681 tables and 34,711 columns.']
+      ['INFORMATION_SCHEMA / sys.tables (SQL Server)', 'Enterprise catalog views used in 116_van.bak to inventory 1,713 tables and 34,711 columns.']
     ],
     antiPattern: {
       bad: 'Writing multi-table joins from memory without checking PK/FK definitions.',
@@ -1047,7 +1047,7 @@ function reference() {
       ['topics', 'Infor guided topic index', '844 legacy topic links; not additional authored lessons.'],
       ['glossary', 'Glossary', 'Definitions of frequently used EAM terms.'],
       ['fields', 'Field dictionary', 'Search source-derived field descriptions.'],
-      ['tables', 'Database dictionary', '1,681 indexed R5 tables and 47 structured key-table exports.'],
+      ['tables', 'Database dictionary', '1,713 indexed R5 tables and 47 structured key-table exports.'],
     ])
     + `<h2>Official web references</h2><div class="panel"><p>${ext('https://docs.hexagonppm.com/r/en-US/HxGN-EAM-Help/1306526', 'HxGN EAM Help 12.0.1')}</p><p>${ext('https://docs.hexagonppm.com/r/en-US/EAM-System-Overview/1352149', 'HxGN EAM System Overview 12.0.1')}</p><p>${ext('https://docs.hexagonppm.com/r/en-US/HxGN-EAM-Release-Notes-for-12.2.1/12.2.1/1283632', 'Documentation updates and restricted technical references 12.2.1')}</p><p>${ext('https://docs.hexagonppm.com/r/en-US/HxGN-EAM-Configuration-Guide-for-Infor-ION/1275260', 'HxGN EAM Configuration Guide for Infor ION 12.0')}</p><p>Legacy: Infor EAM 11.6 User Guide (supplied local archive), not a claim of current product functionality.</p></div>`
     + `<h2>Evidence coverage</h2><div class="metrics">${metric(1149, 'HxGN archived pages')}${metric(974, 'Infor archived pages')}${metric(lessons.filter(l => l.source.infor).length, 'Legacy topic links')}${metric(lessons.filter(l => l.source.evidence.fields.length).length, 'Lessons with field extracts')}</div>`;
@@ -1146,7 +1146,7 @@ function technical() {
       ['procedures', `Stored Procedures — Full (${c.procedure ?? 1629})`, 'All 1,629 recovered SQL Server stored procedures plus procedure directory.'],
       ['crosswalk', 'Training-to-R5 crosswalk', 'Look up the closest R5 table for a training database example.'],
       ['codes', 'SQL object explorer', 'Views (304), Functions (947), Tables/Indexes (11), Flex SQL (8), Install Parameters (97), Classes & Categories.'],
-      ['tables', 'Database dictionary', 'All 1,681 EAM 11.6 tables with 34,711 columns, meanings, primary/foreign keys, indexes & triggers.'],
+      ['tables', 'Database dictionary', 'All 1,713 EAM 11.6 tables with 34,711 columns, meanings, primary/foreign keys, indexes & triggers.'],
       ['er/R5EVENTS', 'Visual ER relationship explorer', 'Interactive SVG parent/child diagram around any R5 key table.'],
       ['sql', 'SQL lab & Self-Check', 'Read-only synthetic training database, 28 tables, click-to-insert schema, R5 crosswalk.'],
       ['sql-real', 'Restored EAM 11.6 SQL Lab (1,713 tables)', 'Read-only real-data SQL lab across 7 table families (r5, u5, udf, cor, tx, datalake, other) and 55 verified exercises.'],
