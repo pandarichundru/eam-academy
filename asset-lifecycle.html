@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EAM Academy – The Asset Lifecycle</title>
+<style>
+:root{--bg:#f6f1e7;--ink:#10252f;--mut:#5b6b72;--card:#fffdf8;--line:#d9d0bd;--acc:#1f7a63;--hot:#f2a23a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a21;--ink:#eef3f1;--mut:#9db0b6;--card:#132630;--line:#27414c;--acc:#3cc4a0;--hot:#f6b45a}}
+:root[data-theme="dark"]{--bg:#0c1a21;--ink:#eef3f1;--mut:#9db0b6;--card:#132630;--line:#27414c;--acc:#3cc4a0;--hot:#f6b45a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 40px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:8px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);max-width:560px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:28px;align-items:center}
+.chipnav{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr;gap:14px}.lbl{display:none}.card{min-height:0;padding:18px}.card h2{font-size:22px}.chipnav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.chipnav button{flex:none;font-size:13px;padding:8px 13px;background:transparent;color:var(--mut);border:1px solid var(--line)}.chipnav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.ctrl button{flex:1}}
+svg{width:100%;height:auto;display:block}
+.ring{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:3 7}
+.prog{fill:none;stroke:var(--acc);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .9s ease}
+.node{cursor:pointer}
+.node circle{fill:var(--card);stroke:var(--line);stroke-width:2;transition:all .4s}
+.node text{font-size:14px;fill:var(--mut);font-weight:600;transition:fill .3s}
+.node.on circle{fill:var(--acc);stroke:var(--acc);transform-box:fill-box;transform-origin:center;animation:pop .6s ease}
+.node.on text{fill:var(--ink)}
+.node .n{text-anchor:middle;fill:var(--mut);font-size:13px;font-weight:700}
+.node.on .n{fill:#fff}
+@keyframes pop{50%{transform:scale(1.3)}}
+.pulse{fill:var(--hot);filter:drop-shadow(0 0 6px var(--hot))}
+.hub1{font-size:14px;fill:var(--mut);text-anchor:middle;letter-spacing:.1em}
+.hub2{font-size:26px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;min-height:290px;animation:in .5s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.tag{display:inline-block;background:var(--hot);color:#1b1305;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px}
+.card h2{font-size:26px;margin:12px 0 6px}
+.card p{color:var(--mut);margin:0 0 14px;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{border:1px solid var(--line);border-radius:10px;padding:6px 11px;font-size:13px}
+.ctrl{display:flex;gap:8px;margin-top:16px;align-items:center}
+button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:9px 15px;font-weight:600;cursor:pointer;font:inherit;font-weight:600}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.src{margin-top:26px;font-size:12px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">EAM Academy · Learn</div>
+  <h1>The full asset lifecycle</h1>
+  <p class="sub">From the day an asset is bought to the day it is retired — and how every record in EAM connects the loop.</p>
+  <div class="grid">
+    <svg id="svg" viewBox="0 0 560 440" role="img" aria-label="Circular asset lifecycle diagram">
+      <circle class="ring" cx="280" cy="220" r="150"/>
+      <circle class="prog" id="prog" cx="280" cy="220" r="150" transform="rotate(-90 280 220)"/>
+      <text class="hub1" x="280" y="212">ASSET</text>
+      <text class="hub2" x="280" y="242">Lifecycle</text>
+      <g id="nodes"></g>
+      <circle class="pulse" id="dot" r="8" cx="280" cy="70"/>
+    </svg>
+    <div class="chipnav" id="chipnav"></div>
+    <div>
+      <div class="card" id="card"></div>
+      <div class="ctrl">
+        <button class="g" id="prev">← Prev</button>
+        <button id="play">Pause</button>
+        <button class="g" id="next">Next →</button>
+      </div>
+    </div>
+  </div>
+  <div class="src">Stages follow Hexagon’s HxGN EAM capability set: asset structure, work management, inventory, mobile, budgeting, depreciation and disposal. Check your tenant’s release notes for version-specific features.</div>
+</div>
+<script>
+var S=[
+{n:"Plan",t:"Plan & budget",d:"Decide what to buy and what it will cost over its whole life, not just the purchase price.",c:["Asset budgeting","Capital planning","Requisitions"]},
+{n:"Acquire",t:"Procure & receive",d:"Raise purchase orders, choose suppliers, and receive equipment and spares into stores.",c:["Purchase orders","Suppliers","Receiving"]},
+{n:"Register",t:"Commission & register",d:"Place the asset in the structure so every future cost lands in the right spot.",c:["Site","System","Position","Asset"]},
+{n:"Operate",t:"Operate & monitor",d:"Capture meter readings, inspections and condition data while the asset runs.",c:["Meters","Inspections","Barcode / RFID"]},
+{n:"Maintain",t:"Maintain & repair",d:"Preventive and corrective work flows through planning, execution and close-out.",c:["PM schedules","Work orders","Parts & labor","Mobile work"]},
+{n:"Analyze",t:"Analyze & improve",d:"History feeds reliability analysis, moving you from reactive toward predictive maintenance.",c:["Failure history","KPIs","Asset performance"]},
+{n:"Retire",t:"Depreciate & dispose",d:"Track book value, decide repair vs. replace, then retire the asset and close its record.",c:["Depreciation","Replace decision","Disposal"]}
+];
+var i=0,playing=true,timer,N=S.length,R=150,CX=280,CY=220,C=2*Math.PI*R;
+var g=document.getElementById("nodes"),NS="http://www.w3.org/2000/svg",nav=document.getElementById("chipnav");
+S.forEach(function(s,k){
+ var a=-Math.PI/2+k*2*Math.PI/N,co=Math.cos(a),si=Math.sin(a),x=CX+R*co,y=CY+R*si;
+ var e=document.createElementNS(NS,"g");e.setAttribute("class","node");
+ var anc=co>0.3?"start":co<-0.3?"end":"middle";
+ var lx=x+(co>0.3?30:co<-0.3?-30:0),ly=y+4+(Math.abs(co)<=0.3?(si<0?-32:40):0);
+ e.innerHTML='<circle cx="'+x+'" cy="'+y+'" r="18"/><text class="n" x="'+x+'" y="'+(y+5)+'">'+(k+1)+'</text><text class="lbl" text-anchor="'+anc+'" x="'+lx+'" y="'+ly+'">'+s.n+'</text>';
+ e.onclick=function(){go(k,true)};g.appendChild(e);
+ var b=document.createElement("button");b.textContent=(k+1)+" · "+s.n;b.onclick=function(){go(k,true)};nav.appendChild(b);
+});
+var svg=document.getElementById("svg"),mq=window.matchMedia("(max-width:760px)");
+function vb(){svg.setAttribute("viewBox",mq.matches?"110 40 340 360":"0 0 560 440")}
+vb();(mq.addEventListener?mq.addEventListener("change",vb):mq.addListener(vb));
+var prog=document.getElementById("prog"),dot=document.getElementById("dot");
+prog.style.strokeDasharray=C;
+function pos(k){var a=-Math.PI/2+k*2*Math.PI/N;dot.setAttribute("cx",CX+R*Math.cos(a));dot.setAttribute("cy",CY+R*Math.sin(a))}
+function go(k,user){
+ i=(k+N)%N;
+ [].forEach.call(g.children,function(n,j){n.classList.toggle("on",j<=i)});
+ prog.style.strokeDashoffset=C*(1-(i+1)/N);
+ pos(i);
+ [].forEach.call(nav.children,function(n,j){n.classList.toggle("on",j===i)});
+ var on=nav.children[i];if(on&&nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:on.offsetLeft-20,behavior:"smooth"});
+ var s=S[i],c=document.getElementById("card");
+ c.style.animation="none";c.offsetHeight;c.style.animation="";
+ c.innerHTML='<span class="tag">Stage '+(i+1)+' of '+N+'</span><h2>'+s.t+'</h2><p>'+s.d+'</p><div class="chips">'+s.c.map(function(x){return"<span>"+x+"</span>"}).join("")+'</div>';
+ if(user)restart();
+}
+function restart(){clearInterval(timer);if(playing)timer=setInterval(function(){go(i+1)},3400)}
+document.getElementById("next").onclick=function(){go(i+1,true)};
+document.getElementById("prev").onclick=function(){go(i-1,true)};
+document.getElementById("play").onclick=function(){playing=!playing;this.textContent=playing?"Pause":"Play";restart()};
+go(0);restart();
+</script>
+</body>
+</html>
