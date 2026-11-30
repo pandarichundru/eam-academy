@@ -146,10 +146,18 @@ function openTaskSearch(initial = '') {
         const start=term?name.toLowerCase().indexOf(term):-1;
         return start<0?E(name):E(name.slice(0,start))+'<mark>'+E(name.slice(start,start+term.length))+'</mark>'+E(name.slice(start+term.length));
       }
-      results.innerHTML = hits.slice(0,12).map((x,i) => '<button type="button" data-hit="' + i + '"><small>' + E(x.kind) + '</small> ' + highlight(x.name) + (x.field ? ' · ' + E(x.field[0].name) : '') + '</button>').join('') + A('search/' + U(input.value.trim()), 'Search all documentation');
+      const sections = new Map();
+      hits.slice(0,12).forEach((item, i) => {
+        const label = ['Lesson','Quiz','Bookmark','Note'].includes(item.kind) ? 'Learning'
+          : ['Exercise','SQL example'].includes(item.kind) ? 'SQL'
+          : item.kind === 'Command' ? 'Commands' : 'Library';
+        if (!sections.has(label)) sections.set(label, []);
+        sections.get(label).push('<button type="button" data-hit="' + i + '"><small>' + E(item.kind) + '</small> ' + highlight(item.name) + (item.field ? ' · ' + E(item.field[0].name) : '') + '</button>');
+      });
+      results.innerHTML = [...sections].map(([label, buttons]) => '<section class="search-group"><h3>' + label + '</h3>' + buttons.join('') + '</section>').join('') + A('search/' + U(input.value.trim()), 'Search all documentation');
       results.querySelector('a').onclick = () => dialog.close();
-      results.querySelectorAll('button').forEach((btn,i) => btn.onclick = () => {
-        const item = hits[i];
+      results.querySelectorAll('[data-hit]').forEach(btn => btn.onclick = () => {
+        const item = hits[Number(btn.dataset.hit)];
         if (item.field) inspectField(...item.field, btn);
         else {
           dialog.close();
