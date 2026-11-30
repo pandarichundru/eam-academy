@@ -479,7 +479,7 @@ function renderNav(route, id) {
   const bc = $('subbarBreadcrumb');
   if (bc) {
     const sep = ' <span class="sep">/</span> ';
-    if (route === 'home') bc.innerHTML = `HxGN EAM${sep}Infor EAM`;
+    if (route === 'home') bc.innerHTML = `EAM Academy${sep}Home`;
     else if (route === 'lesson' && selected) bc.innerHTML = `${A('learn', 'Curriculum')}${sep}${A('module/' + U(selected.module), selected.module)}${sep}<span class="bc-cur">${E(selected.id)}</span>`;
     else if (route === 'module' && id) bc.innerHTML = `${A('learn', 'Curriculum')}${sep}<span class="bc-cur">${E(id)}</span>`;
     else if (route === 'er') bc.innerHTML = `${A('technical', 'Library')}${sep}ER Explorer${id ? sep + `<span class="bc-cur">${E(id)}</span>` : ''}`;
