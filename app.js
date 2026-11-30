@@ -436,7 +436,7 @@ function renderNav(route, id) {
         }).join('')
         + '<hr><div class="eyebrow">Practice &amp; Labs</div>'
         + A('sql', 'Synthetic SQL Lab (28)', '')
-        + A('sql-real', 'Restored 11.6 Lab (1,681)', '')
+        + A('sql-real', 'Restored 11.6 Lab (1,713)', '')
         + A('practice', 'SQL Exercises (110)', '');
     } else {
       $('side').innerHTML = '<div class="eyebrow">SQL Workspace</div>'
@@ -444,7 +444,7 @@ function renderNav(route, id) {
         + A('sql-course', 'Learn SQL (10 lessons)', route === 'sql-course' ? 'active' : '')
         + A('practice', 'Solve an exercise (110)', route === 'practice' || route === 'exercise' ? 'active' : '')
         + A('sql', 'Run query · Synthetic DB (28)', route === 'sql' ? 'active' : '')
-        + A('sql-real', 'Run query · Restored 11.6 (1,681)', route === 'sql-real' ? 'active' : '')
+        + A('sql-real', 'Run query · Restored 11.6 (1,713)', route === 'sql-real' ? 'active' : '')
         + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
         + '<hr><div class="eyebrow">Schema &amp; Crosswalk</div>'
         + A('tables', 'Database Dictionary (1,681)', '')
