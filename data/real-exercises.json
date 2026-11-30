@@ -14,7 +14,7 @@
       "verify": "Returns the default organization row from the restored vanilla database.",
       "ordered": true,
       "expected_cols": 4,
-      "expected_rows": 1
+      "expected_rows": 2
     },
     {
       "id": "real-r5-02",
