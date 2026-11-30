@@ -971,6 +971,7 @@ function lessonPage(id) {
     + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}</div><div class="row lesson-actions"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button><button data-mark="${id}" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button><button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button></div></div>`
     + '<progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress>'
     + lessonVisual(l)
+    + (id === 'L129' ? groupingWalkthrough() : '')
     + (workshops.some(w => w.module === l.module) ? '<p class="mt-md">' + A('workshop/' + U(l.module), 'Open module workshop') + '</p>' : '')
     + sqlStages.filter(stage => [stage.sql, stage.functional].includes(id)).map(stage => '<section class="section"><h2>' + E(stage.title) + '</h2>' + stageLinks(stage) + '</section>').join('')
     + (inPath ? '<p class="muted">' + A('path/' + U(activePath), activePath) + ' · Lesson ' + (i + 1) + ' of ' + sequence.length + '</p>' : '')
@@ -1495,7 +1496,34 @@ function historyMarkup() {
   return sqlHist.length ? `<details><summary>Recent query history (${sqlHist.length})</summary>${sqlHist.map((q, idx) => `<div class="list-item"><button type="button" data-load-sql="${idx}">Load</button> <code class="ml-sm">${E(q.slice(0, 120))}</code></div>`).join('')}</details>` : '';
 }
 // Report identifiers were checked against the EAM 11.6 vanilla backup.
+function groupingWalkthrough() {
+  const work = [
+    ['101', 'PUMP-01'], ['102', 'FAN-02'], ['103', 'PUMP-01'],
+    ['104', 'PUMP-01'], ['105', 'FAN-02'], ['106', 'PUMP-01']
+  ];
+  const groups = ['PUMP-01', 'FAN-02'].map(asset => [asset, work.filter(row => row[1] === asset).map(row => row[0])]);
+  function sampleTable(headers, rows) {
+    const body = rows.map(row => '<tr>' + row.map(value => {
+      const assetClass = value === 'PUMP-01' ? 'sample-pump' : value === 'FAN-02' ? 'sample-fan' : '';
+      return '<td>' + (assetClass ? '<strong class="' + assetClass + '">' + E(value) + '</strong>' : E(value)) + '</td>';
+    }).join('') + '</tr>').join('');
+    return '<div class="scroll"><table><thead><tr>' + headers.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+  const steps = [
+    ['Work orders', 'FROM R5EVENTS', 'Each row represents one work order.', sampleTable(['Work order', 'Asset'], work)],
+    ['Group by asset', 'GROUP BY EVT_OBJECT', 'Orders for the same asset now belong to one group.', sampleTable(['Asset', 'Work orders in group'], groups.map(([asset, orders]) => [asset, orders.join(', ')]))],
+    ['Count orders', 'COUNT(*)', 'Each group returns one row. Counting its members gives the work-order total.', sampleTable(['Asset', 'Work orders'], groups.map(([asset, orders]) => [asset, orders.length]))]
+  ];
+  return '<section class="section grouping-guide"><h2>Which assets have the most work orders?</h2><p>Teaching sample · Six assigned work orders at one site.</p><div aria-live="polite">'
+    + steps.map(([title, clause, caption, result], i) => `<div data-group-step="${i}" ${i ? 'hidden' : ''}><h3>${i+1} of 3 · ${title}</h3><code>${clause}</code><p>${caption}</p>${result}</div>`).join('')
+    + '</div><div class="row"><button data-group-move="-1" disabled>Previous</button><button data-group-move="1">Next</button></div>'
+    + '<details><summary>Predict what a seventh order for PUMP-01 would change</summary><p>PUMP-01 rises from four to five orders. The report still has two rows.</p></details>'
+    + A('sql/asset-work-counts', 'Open this example in the synthetic lab', 'button primary') + '</section>';
+}
 const vanillaReports = [
+  { id: 'asset-work-counts', title: 'Work-order counts by asset',
+    sql: 'SELECT EVT_OBJECT_ORG, EVT_OBJECT, COUNT(*) AS work_orders\nFROM R5EVENTS\nWHERE EVT_OBJECT IS NOT NULL\nGROUP BY EVT_OBJECT_ORG, EVT_OBJECT\nORDER BY work_orders DESC, EVT_OBJECT_ORG, EVT_OBJECT;',
+    verify: 'Full synthetic training database. Count assigned work orders per asset and organization, highest count first.' },
   {
     "id": "van-status",
     "title": "Work orders by organization and status",
@@ -1799,6 +1827,7 @@ function sqlPage(id) {
     + `<div class="row mb-md">${A('sql', 'Synthetic Training Lab (28 tables)', 'chip active button')}${A('sql-real', 'Restored EAM 11.6 Lab (1,681 tables · Real Backup)', 'chip button')}<span class="pill ok">Active dataset: Synthetic Training DB</span></div>`
     + sqlMobileTabsHtml()
     + `<div class="sql-workspace" data-mobile-tab="query"><div class="panel sql-main-pane"><div class="sql-toolbar"><label for="sqlExample">Choose a report or lesson query</label><select id="sqlExample"><option value="">Custom query</option><optgroup label="EAM 11.6 vanilla reports">${vanillaReports.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup><optgroup label="Lesson queries">${lessons.filter(x => x.type === 'technical').map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup></select></div>`
+    + (id === 'asset-work-counts' ? '<p>Run the example on the full training database. Asset codes are grouped within their organization.</p><div class="row">' + A('lesson/L129','Return to grouping lesson') + A('exercise/35','Practice · Open and closed counts') + '</div>' : '')
     + sqlEditorMarkup('SQLite · Read-only', l?.sql || 'SELECT * FROM R5EVENTS ORDER BY EVT_CODE;', Boolean(l), 'SELECT / CTE · max 200 displayed rows')
     + `<p id="sqlExpected" class="note">${E(l?.verify || 'Select a lesson for an expected result.')}</p><div class="sql-results-pane"><div id="sqlCheckMsg"></div><div id="sqlResult"></div></div></div>`
     + '<aside class="panel sql-browser"><h2>Training schema</h2><input type="search" id="findSchema" aria-label="Filter tables and columns" placeholder="Table or column"><div id="sqlSchema">Loading schema…</div></aside></div>'
@@ -2447,6 +2476,17 @@ async function route() {
 }
 
 $('main').addEventListener('click', e => {
+  const move = e.target.closest('[data-group-move]');
+  if (move) {
+    const guide = move.closest('.grouping-guide');
+    const panels = [...guide.querySelectorAll('[data-group-step]')];
+    const next = panels.findIndex(panel => !panel.hidden) + Number(move.dataset.groupMove);
+    panels.forEach((panel, i) => { panel.hidden = i !== next; });
+    guide.querySelector('[data-group-move="-1"]').disabled = next === 0;
+    guide.querySelector('[data-group-move="1"]').disabled = next === panels.length - 1;
+    if (move.disabled) guide.querySelector('[data-group-move]:not(:disabled)').focus();
+    return;
+  }
   const pathStart = e.target.closest('[data-start-path]');
   if (pathStart) write('activePath', pathStart.dataset.startPath);
   const b = e.target.closest('button[data-mark],button[data-done]');

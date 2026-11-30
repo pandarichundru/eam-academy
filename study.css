@@ -292,3 +292,11 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
   .sql-results-pane .result-head {flex-wrap:wrap}
 }
 @media(max-width:640px){.lesson-content .lesson-nav a{width:100%;justify-content:space-between}}
+
+.grouping-guide [data-group-step] {padding:clamp(16px,3vw,32px);border:1px solid var(--border);border-radius:20px;background:var(--bg-elevated)}
+.grouping-guide [data-group-step] h3 {margin-top:0}
+.grouping-guide .row {margin-block:16px}
+.grouping-guide button,.grouping-guide .button {min-height:44px}
+.grouping-guide :is(.sample-pump,.sample-fan){display:inline-block;padding:2px 8px;border-radius:8px;color:var(--text)}
+.grouping-guide .sample-pump{background:var(--bg-secondary);border-inline-start:4px solid var(--lab-accent)}
+.grouping-guide .sample-fan{background:var(--bg-secondary);border-inline-start:4px double #b47b35}
