@@ -306,8 +306,26 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
 }
 @layer views {
  header.site-header{background:#142e42;color:#f3faf8}
- header.site-header :is(.brand,.brand b,.brand small),header.site-header nav:not(.is-open) a{color:#f3faf8}
- header.site-header nav:not(.is-open) a:is(:hover,[aria-current=page]){background:#29485c}
+ header.site-header :is(.brand,.brand b,.brand small){color:#f3faf8}
+ @media(min-width:821px){
+  header.site-header #topnav{overflow:visible}
+  header.site-header .nav-group-btn,header.site-header #topnav>a{background:transparent;color:#f3faf8}
+  header.site-header .nav-group-btn:is(:hover,:focus-visible,.is-active,[aria-expanded=true]),header.site-header #topnav>a:is(:hover,[aria-current=page]){background:#29485c;color:white}
+ }
+ header.site-header #topnav .nav-dropdown{background:var(--layer-floating);color:var(--text-primary)}
+ header.site-header #topnav .nav-dropdown a{color:var(--text-primary);background:var(--layer-floating)}
+ header.site-header #topnav .nav-dropdown a:is(:hover,:focus-visible){color:var(--text-primary);background:var(--layer-03)}
+ header.site-header #topnav .nav-dropdown a[aria-current=page]{color:var(--btn-primary-text);background:var(--btn-primary-bg)}
+ .appearance-select{color:var(--text-primary);background-color:var(--layer-01)}
+ @media(max-width:820px){
+  .appearance-select{display:inline-block;min-height:44px;width:auto;max-width:none;flex:0 0 auto;margin:0;padding:.4rem;font-size:16px}
+  .dbshell nav{flex-wrap:wrap;align-items:center}
+ }
+ @media(max-width:500px){
+  body header.site-header,body[data-view=home] header.site-header{padding-inline:8px;gap:4px}
+  header.site-header #mobileNavBtn{height:44px;min-width:44px;padding:8px}
+  header.site-header #mobileNavBtn span{display:none}
+ }
  body[data-view=lesson] main h1,.dbshell article h1,body[data-view=module] main h1{font-size:clamp(2rem,3.6vw,2.75rem);line-height:1.12;letter-spacing:-.035em}
  .lesson-content>section>p,.lesson-content .steps,.decision p,.dbshell article p{font-size:clamp(1.0625rem,1.15vw,1.125rem);line-height:1.7;max-width:70ch}
  .lesson-row,.decision{border-inline-start:3px solid var(--lab-edge);padding-inline-start:1rem}
