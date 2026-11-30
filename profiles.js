@@ -12,7 +12,7 @@
     { id: 'bhargavi', name: 'Bhargavi', initials: 'BG', role: 'EAM Learner' },
   ];
 
-  const ACTIVE_KEY = 'eam3:pinSession:v1';
+  const ACTIVE_KEY = 'eam3:activeProfile';
   const PROFILE_KEYS = [
     'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
@@ -49,32 +49,6 @@
       if (validProfileId(id)) sessionStorage.setItem(ACTIVE_KEY, id);
       else sessionStorage.removeItem(ACTIVE_KEY);
     } catch {}
-  }
-
-  const setupKey = 'eam3:pinSetup:v1';
-  function hex(buffer) {
-    return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
-  }
-  async function unlockProfile(id, pin) {
-    if (!validProfileId(id) || !/^\d{4}$/.test(pin)) return false;
-    const record = JSON.parse(localStorage.getItem(setupKey) || '{}')[id];
-    if (!record) {
-      const endpoint = document.querySelector('meta[name="academy-pin-endpoint"]')?.content;
-      if (!endpoint) throw Error('PIN sign-in is awaiting site configuration.');
-      let response;
-      try {
-        response = await fetch(endpoint, {method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
-          headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, pin})});
-      } catch { throw Error('PIN verification is offline. Please try again later.'); }
-      if (response.status === 401) return false;
-      if (response.status === 429) throw Error('Too many attempts. Try again in a minute.');
-      if (response.status !== 204) throw Error('PIN verification is unavailable. Please try again later.');
-      return true;
-    }
-    const salt = Uint8Array.from(record.salt.match(/../g), pair => parseInt(pair, 16));
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
-    const check = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:600000}, key, 256);
-    return hex(check) === record.check;
   }
 
   function getActiveProfile() {
@@ -222,7 +196,6 @@
     LEARNERS,
     PROFILE_KEYS,
     getActiveProfileId,
-    unlockProfile,
     setActiveProfileId,
     getActiveProfile,
     readFor,

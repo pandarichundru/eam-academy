@@ -73,7 +73,6 @@ function renderProfileMenu() {
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDropOpen(false); btn.focus(); }
   };
   $('menuSwitchProfile').onclick = () => {
-    window.EAMProfiles.setActiveProfileId('');
     setDropOpen(false);
     location.hash = 'profiles';
   };
@@ -100,9 +99,13 @@ document.addEventListener('click', ev => {
 
 function profileWelcomeScreen() {
   const cards = window.EAMProfiles.LEARNERS.map(p => {
+    const s = window.EAMProfiles.getProfileSummary(p.id, lessons.length);
+    const meta = s.completed > 0
+      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}`
+      : 'Ready to start';
     return `<button type="button" class="profile-card" data-select-profile="${E(p.id)}">`
       + `<span class="profile-avatar lg" aria-hidden="true">${E(p.initials)}</span>`
-      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>🔒 PIN required</small></span>`
+      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>${E(meta)}</small></span>`
       + `</button>`;
   }).join('');
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
@@ -1966,35 +1969,12 @@ async function route() {
     main.querySelectorAll('[data-select-profile]').forEach(btn => {
       btn.onclick = async () => {
         const pid = btn.dataset.selectProfile;
-        const dialog = learningDialog('Unlock ' + btn.querySelector('strong').textContent,
-          '<form><label>Four-digit PIN<input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label><p role="status"></p><button type="submit">Unlock</button></form>', btn, 'profile-pin-dialog');
-        const form = dialog.querySelector('form'), input = form.querySelector('input');
-        input.focus();
-        form.onsubmit = async event => {
-          event.preventDefault();
-          const submit = form.querySelector('button');
-          if (submit.disabled) return;
-          submit.disabled = true;
-          try {
-            if (!await window.EAMProfiles.unlockProfile(pid, input.value)) {
-              dialog.querySelector('[role=status]').textContent = 'Incorrect PIN. Try again.';
-              input.select();
-              return;
-            }
-            if (!dialog.open || !btn.isConnected) return;
-            dialog.close();
-            enterProfile();
-          } catch (error) { dialog.querySelector('[role=status]').textContent = error.message; }
-          finally { submit.disabled = false; }
-        };
-        function enterProfile() {
-          window.EAMProfiles.setActiveProfileId(pid);
-          reloadProfileState();
-          renderProfileMenu();
-          window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
-          if (r === 'profiles') location.hash = 'home';
-          else route();
-        }
+        window.EAMProfiles.setActiveProfileId(pid);
+        reloadProfileState();
+        renderProfileMenu();
+        window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
+        if (r === 'profiles') location.hash = 'home';
+        else route();
       };
     });
     return;
