@@ -34,7 +34,7 @@ function renderProfileMenu() {
   const p = window.EAMProfiles.getActiveProfile();
   if (!p) { host.innerHTML = ''; return; }
   const syncLabel = window.EAMProfiles.getSyncStatus();
-  host.innerHTML = `<button type="button" class="profile-trigger" id="profileMenuBtn" aria-label="Learner profile: ${E(p.name)}" aria-expanded="false" aria-haspopup="menu">`
+  host.innerHTML = `<button type="button" class="profile-trigger" data-learner="${E(p.id)}" id="profileMenuBtn" aria-label="Learner profile: ${E(p.name)}" aria-expanded="false" aria-haspopup="menu">`
     + `<span class="profile-avatar" aria-hidden="true">${E(p.initials)}</span>`
     + `<span class="profile-name-label">${E(p.name)}</span>`
     + `</button>`
@@ -100,22 +100,21 @@ document.addEventListener('click', ev => {
 function profileWelcomeScreen() {
   const cards = window.EAMProfiles.LEARNERS.map(p => {
     const s = window.EAMProfiles.getProfileSummary(p.id, lessons.length);
-    const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}`
-      : 'Ready to start';
-    return `<button type="button" class="profile-card" data-select-profile="${E(p.id)}">`
+    const last = lessons.find(lesson => lesson.id === s.lastLessonId);
+    return `<button type="button" class="profile-card" data-learner="${E(p.id)}" data-select-profile="${E(p.id)}">`
       + `<span class="profile-avatar lg" aria-hidden="true">${E(p.initials)}</span>`
-      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>${E(meta)}</small></span>`
-      + `</button>`;
+      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>${last ? 'Continue · ' + E(last.title) : 'Start with Introduction to EAM'}</small>`
+      + (s.streak ? `<small>${s.streak}-day streak</small>` : '') + '</span>'
+      + progressRing(s.completed, lessons.length) + '</button>';
   }).join('');
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
     + `<div class="profile-welcome-panel">`
-    + `<div class="profile-welcome-logo"><span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2.5"></rect><path d="M5.5 6h5M5.5 8.2h3.5M5.5 10.4h5"></path></svg></span><span class="brand-text">EAM <b>Academy</b> <small class="muted">Field Manual</small></span></div>`
-    + `<div class="welcome-ist-wrap"><div class="welcome-ist-clock" id="welcomeIstClock" aria-label="Current India Standard Time"></div></div>`
-    + `<h1 id="welcomeHeading">Who's learning today?</h1>`
-    + `<p class="muted">Choose your profile to enter EAM Academy with your own progress, notes, quizzes, and SQL practice.</p>`
+    + `<div class="entry-intro"><div class="profile-welcome-logo"><span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2.5"></rect><path d="M5.5 6h5M5.5 8.2h3.5M5.5 10.4h5"></path></svg></span><span class="brand-text">EAM <b>Academy</b> <small class="muted">Field Guide</small></span></div>`
+    + `<h1 id="welcomeHeading" tabindex="-1">Learn enterprise asset management.</h1><p>Follow a work order, explore its records, and practice the SQL behind it.</p>`
+    + `<dl class="entry-facts"><div><dt>Lessons</dt><dd>${lessons.length}</dd></div><div><dt>SQL exercises</dt><dd>110</dd></div><div><dt>Tables</dt><dd>1,681</dd></div></dl></div>`
+    + `<div class="entry-picker"><div class="welcome-ist-wrap"><div class="welcome-ist-clock" id="welcomeIstClock" aria-label="Current India Standard Time"></div></div><h2>Who's learning today?</h2>`
     + `<div class="profile-grid">${cards}</div><label class="welcome-theme">Theme ${document.querySelector('[data-appearance]').outerHTML}</label>`
-    + `</div>`
+    + `</div></div>`
     + `</section>`;
 }
 
@@ -129,7 +128,6 @@ function startWelcomeIstClock() {
     timeZone: 'Asia/Kolkata',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
     hour12: true
   });
   const dateFmt = new Intl.DateTimeFormat('en-IN', {
@@ -146,7 +144,7 @@ function startWelcomeIstClock() {
     el.innerHTML = `<span class="ist-badge">IST</span><span class="ist-time">${E(timeFmt.format(now))}</span><span class="ist-sep" aria-hidden="true">·</span><span class="ist-date">${E(dateFmt.format(now))}</span>`;
   };
   renderTick();
-  istClockTimer = setInterval(renderTick, 1000);
+  istClockTimer = setInterval(renderTick, 60000);
 }
 
 const roles = {
@@ -1963,9 +1961,7 @@ async function route() {
     main.innerHTML = profileWelcomeScreen();
     startWelcomeIstClock();
     main.querySelector('[data-appearance]').value=document.querySelector('[data-appearance]').value;
-    const active = window.EAMProfiles.getActiveProfileId();
-    const selected = [...main.querySelectorAll('[data-select-profile]')].find(btn => btn.dataset.selectProfile === active);
-    (selected || main.querySelector('[data-select-profile]'))?.focus({preventScroll:true});
+    $('welcomeHeading').focus({preventScroll:true});
     main.querySelectorAll('[data-select-profile]').forEach(btn => {
       btn.onclick = async () => {
         const pid = btn.dataset.selectProfile;
