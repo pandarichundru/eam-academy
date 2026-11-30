@@ -811,6 +811,7 @@ main#main.view-enter {
    ========================================================================== */
 
 body[data-view="home"] .layout {
+  max-width: none;
   display: block;
 }
 
@@ -820,9 +821,21 @@ body[data-view="home"] #menu {
 }
 
 body[data-view="home"] main#main {
+  max-width: none;
+  padding: 0 0 var(--s-16);
+}
+
+.home-content {
   max-width: 1180px;
-  margin: 0 auto;
-  padding-top: clamp(32px, 5vw, 56px);
+  margin-inline: auto;
+  padding: var(--s-5) clamp(16px, 4vw, 48px);
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
 }
 
 .front {
@@ -2632,13 +2645,6 @@ footer {
   border: 1px solid var(--border);
   background: var(--bg-secondary);
   color: var(--text-secondary);
-}
-
-@media (max-width: 1180px) and (min-width: 821px) {
-  header nav {
-    -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
-    mask-image: linear-gradient(to right, #000 92%, transparent);
-  }
 }
 
 /* ==========================================================================

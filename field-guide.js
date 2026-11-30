@@ -63,12 +63,12 @@ function fieldHome() {
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Inspect triggers, stored procedures, Visual ER explorer, and R5/U5 crosswalk.']
   ];
   return '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="The full asset lifecycle" onload="fitLifecycleFrame(this)"></iframe>'
-    + '<div class="hero-links">' + A(resumeLink(task), task.label, 'button primary') + A('pump', 'Explore the pump case study') + '</div>'
+    + '<div class="home-content"><div class="hero-links">' + A(resumeLink(task), task.label, 'button primary') + A('pump', 'Explore the pump case study') + '</div>'
     + '<h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
     + '</div>'
     + learningDashboard()
-    + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div>';
+    + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
 }
 let outlineObserver;
 function attachLessonContents() {
