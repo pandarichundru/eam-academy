@@ -73,6 +73,7 @@ function renderProfileMenu() {
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDropOpen(false); btn.focus(); }
   };
   $('menuSwitchProfile').onclick = () => {
+    window.EAMProfiles.setActiveProfileId('');
     setDropOpen(false);
     location.hash = 'profiles';
   };
@@ -1961,6 +1962,19 @@ async function route() {
     renderNav('home', '');
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
+    if (!window.EAMProfiles.hasPinSetup()) {
+      const setup = document.createElement('div');
+      setup.innerHTML = '<label>Set up PINs on this browser <input type="file" accept=".json,application/json"></label><p role="status"></p>';
+      main.querySelector('.profile-grid').replaceWith(setup);
+      setup.querySelector('input').onchange = async event => {
+        try {
+          await window.EAMProfiles.installPinSetup(event.target.files[0]);
+          route();
+        } catch (error) { setup.querySelector('[role=status]').textContent = error.message; }
+      };
+      setup.querySelector('input').focus();
+      return;
+    }
     startWelcomeIstClock();
     main.querySelector('[data-appearance]').value=document.querySelector('[data-appearance]').value;
     const active = window.EAMProfiles.getActiveProfileId();
@@ -1969,12 +1983,35 @@ async function route() {
     main.querySelectorAll('[data-select-profile]').forEach(btn => {
       btn.onclick = async () => {
         const pid = btn.dataset.selectProfile;
-        window.EAMProfiles.setActiveProfileId(pid);
-        reloadProfileState();
-        renderProfileMenu();
-        window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
-        if (r === 'profiles') location.hash = 'home';
-        else route();
+        const dialog = learningDialog('Unlock ' + btn.querySelector('strong').textContent,
+          '<form><label>Four-digit PIN<input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label><p role="status"></p><button type="submit">Unlock</button></form>', btn, 'profile-pin-dialog');
+        const form = dialog.querySelector('form'), input = form.querySelector('input');
+        input.focus();
+        form.onsubmit = async event => {
+          event.preventDefault();
+          const submit = form.querySelector('button');
+          if (submit.disabled) return;
+          submit.disabled = true;
+          try {
+            if (!await window.EAMProfiles.unlockProfile(pid, input.value)) {
+              dialog.querySelector('[role=status]').textContent = 'Incorrect PIN. Try again.';
+              input.select();
+              return;
+            }
+            if (!dialog.open || !btn.isConnected) return;
+            dialog.close();
+            enterProfile();
+          } catch { dialog.querySelector('[role=status]').textContent = 'Unable to unlock this profile on this browser.'; }
+          finally { submit.disabled = false; }
+        };
+        function enterProfile() {
+          window.EAMProfiles.setActiveProfileId(pid);
+          reloadProfileState();
+          renderProfileMenu();
+          window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
+          if (r === 'profiles') location.hash = 'home';
+          else route();
+        }
       };
     });
     return;

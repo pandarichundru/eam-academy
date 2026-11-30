@@ -12,7 +12,7 @@
     { id: 'bhargavi', name: 'Bhargavi', initials: 'BG', role: 'EAM Learner' },
   ];
 
-  const ACTIVE_KEY = 'eam3:activeProfile';
+  const ACTIVE_KEY = 'eam3:pinSession:v1';
   const PROFILE_KEYS = [
     'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
@@ -49,6 +49,29 @@
       if (validProfileId(id)) sessionStorage.setItem(ACTIVE_KEY, id);
       else sessionStorage.removeItem(ACTIVE_KEY);
     } catch {}
+  }
+
+  const setupKey = 'eam3:pinSetup:v1';
+  const setupFingerprint = '3abf24a9a3acd5cf037d940d1dfb57867bf5f9e0677ba84020d135c95601ce99';
+  function hex(buffer) {
+    return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  async function installPinSetup(file) {
+    if (!file || file.size > 4096) throw Error('Choose the supplied Academy setup file.');
+    const bytes = await file.arrayBuffer();
+    if (hex(await crypto.subtle.digest('SHA-256', bytes)) !== setupFingerprint) {
+      throw Error('This file does not match the Academy setup.');
+    }
+    localStorage.setItem(setupKey, new TextDecoder().decode(bytes));
+  }
+  async function unlockProfile(id, pin) {
+    if (!validProfileId(id) || !/^\d{4}$/.test(pin)) return false;
+    const record = JSON.parse(localStorage.getItem(setupKey) || '{}')[id];
+    if (!record) return false;
+    const salt = Uint8Array.from(record.salt.match(/../g), pair => parseInt(pair, 16));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const check = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:600000}, key, 256);
+    return hex(check) === record.check;
   }
 
   function getActiveProfile() {
@@ -196,6 +219,9 @@
     LEARNERS,
     PROFILE_KEYS,
     getActiveProfileId,
+    installPinSetup,
+    hasPinSetup: () => Boolean(localStorage.getItem(setupKey)),
+    unlockProfile,
     setActiveProfileId,
     getActiveProfile,
     readFor,
