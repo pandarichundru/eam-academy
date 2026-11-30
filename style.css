@@ -2767,6 +2767,9 @@ footer {
     white-space: normal;
     justify-content: flex-start;
   }
+  header nav#topnav a:hover {
+    background-color: var(--bg-hover);
+  }
   header nav#topnav a[aria-current="page"] {
     background: var(--btn-primary-bg);
     border-color: var(--btn-primary-bg);
@@ -2806,6 +2809,9 @@ footer {
     line-height: 1.1;
     text-decoration: none;
     white-space: nowrap;
+    transition:
+      background-color var(--dur-hover) var(--ease-standard),
+      color var(--dur-hover) var(--ease-standard);
   }
   .mobile-bottom-nav a:hover,
   .mobile-bottom-nav button:hover {
