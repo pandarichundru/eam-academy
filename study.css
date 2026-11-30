@@ -296,3 +296,22 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
 .grouping-guide :is(.sample-pump,.sample-fan){display:inline-block;padding:2px 8px;border-radius:8px;color:var(--text)}
 .grouping-guide .sample-pump{background:var(--bg-secondary);border-inline-start:4px solid var(--lab-accent)}
 .grouping-guide .sample-fan{background:var(--bg-secondary);border-inline-start:4px double #b47b35}
+
+body[data-view="profiles"] .profile-welcome-shell {width:min(100%,68rem)}
+.profile-welcome-panel {display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(24px,5vw,80px);align-items:center;text-align:start}
+.entry-intro h1 {font-size:var(--fs-display);letter-spacing:-.055em;line-height:1.05}
+.entry-intro p,.profile-card-text small {color:var(--text-muted)}
+.entry-facts {display:flex;flex-wrap:wrap;gap:24px}
+.entry-facts div {display:flex;flex-direction:column-reverse}
+.entry-facts dd {margin:0;font-weight:650;font-size:var(--fs-h2)}
+.entry-picker .profile-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.entry-picker .profile-card {display:flex;flex-direction:row;max-width:none;text-align:start;height:auto;white-space:normal;padding:16px;min-width:0}
+.profile-card-text {flex:1;min-width:0}
+[data-learner="sainath"] {--learner:var(--learner-sainath)}
+[data-learner="bhavana"] {--learner:var(--learner-bhavana)}
+[data-learner="bhargavi"] {--learner:var(--learner-bhargavi)}
+[data-learner] .profile-avatar {background:var(--learner);color:var(--avatar-ink);flex-shrink:0}
+[data-learner] .ring-fill {stroke:var(--learner)}
+.entry-picker .profile-card:is(:hover,:focus-visible) {border-color:var(--learner)}
+.entry-picker .welcome-ist-wrap {text-align:end}
+@media(max-width:760px){.profile-welcome-panel{grid-template-columns:minmax(0,1fr);padding:16px}.entry-picker .welcome-ist-wrap{display:none}.entry-intro h1{font-size:var(--fs-h1)}}
