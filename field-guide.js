@@ -41,7 +41,7 @@ function learningDashboard() {
   return '<section class="panel"><div class="dashboard-head"><div><h2>' + (profile ? E(profile.name) + '’s progress' : 'Your progress') + '</h2><p class="muted mb-sm">' + E(syncLabel) + ' · ' + pct + '% curriculum complete.</p></div>' + progressRing(count, lessons.length) + '</div><div class="metrics">' +
     metric(count + '/' + lessons.length, 'Lessons complete') + metric(solved + '/110', 'Synthetic SQL') +
     metric(realSolved + '/55', 'Real 11.6 SQL') + metric(streak, 'Day streak') + metric(correct, 'Quizzes passed') + '</div>' + progress(count, lessons.length) +
-    (recentItems.length ? '<div class="recent-lessons"><span class="muted">Recently visited</span>' + recentItems.map(l => lessonLink(l)).join('') + '</div>' : '') +
+    (recentItems.length ? '<div class="recent-lessons"><span class="muted">Recently visited</span>' + recentItems.map(l => lessonLink(l)).join('') + '</div>' : '<p class="recent-lessons muted">Recently visited · No lessons yet</p>') +
     '<div class="badge-row"><span class="muted">Milestones</span>' + badges.map(([label, earned]) => '<span class="badge-pill' + (earned ? ' is-earned' : '') + '">' + (earned ? ICON_CHECK : '') + '<span>' + E(label) + '</span></span>').join('') + '</div>' +
     '<details><summary>Completion by module</summary>' + Object.entries(groups).map(([name, items]) => {
       const n = items.filter(l => done.includes(l.id)).length;
@@ -49,24 +49,24 @@ function learningDashboard() {
     }).join('') + '</details>' + A('progress','Open My Learning & exports') + '</section>';
 }
 function fitLifecycleFrame(frame) {
+  frame.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
   const body = frame.contentDocument.body;
   const resize = () => { frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 'px'; };
   new frame.contentWindow.ResizeObserver(resize).observe(body);
   resize();
 }
 function fieldHome() {
-  const task = nextLearningTask();
   const entryTiles = [
-    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Step-by-step functional & technical modules with diagrams and source evidence.'],
-    ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query real exported EAM 11.6 tables across 7 families and 55 graded exercises.'],
-    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice core joins and reporting with instant grading on training data.'],
-    ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Inspect triggers, stored procedures, Visual ER explorer, and R5/U5 crosswalk.']
+    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with diagrams and sources.'],
+    ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises.'],
+    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
+    ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="The full asset lifecycle" onload="fitLifecycleFrame(this)"></iframe>'
-    + '<div class="home-content"><div class="hero-links">' + A(resumeLink(task), task.label, 'button primary') + A('pump', 'Explore the pump case study') + '</div>'
-    + '<h2>Choose where to work</h2><div class="grid home-tiles">'
+  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A('sql','Resume synthetic SQL Lab','button primary') + A('pump','Explore the pump case study') + '</div></section>'
+    + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
+    + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
-    + '</div>'
+    + '</div></section>'
     + learningDashboard()
     + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
 }
