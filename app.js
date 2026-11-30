@@ -989,7 +989,7 @@ function lessonPage(id) {
     + `${l.type === 'functional' ? `<section class="section"><h2>Documentation reading</h2><p class="muted">Selected local source text for verification. The extract is partial; use the linked full pages for exact field requirements, notes, and remaining steps.</p><details open><summary>HxGN source context · p. ${s.hex.page}</summary><p>${E(ev.intro)}</p>${ev.steps.length ? `<h3>Selected numbered instructions</h3><ul class="steps">${ev.steps.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : '<p>No numbered instructions extracted at this heading. See full pages for nested procedures.</p>'}</details></section>` : ''}`
     + `<section class="section"><h2>Knowledge check</h2>${quizBlock(lQuizzes)}<p><strong>Written scenario prompt:</strong> Explain how you would address this scenario: ${E(l.scenario)} What evidence would demonstrate success?</p><details><summary>Review answer guidance</summary><p>${E(l.concept)}</p><p>${E(l.verify)}</p></details><div class="notes-card"><div class="row between mb-sm"><label for="lessonNotes"><strong>Your revision notes</strong></label><small class="save-state" id="noteSaveState">Saved in browser</small></div><textarea id="lessonNotes" data-note="${id}" placeholder="Record important terms and questions…">${E(notes[id] || '')}</textarea></div></section>`
     + `<section class="section"><h2>Related lessons</h2><div class="related-grid">${related.map(x => `<a class="related-card" href="#lesson/${E(x.id)}"><span class="pill tabular">${E(x.id)}</span><strong>${E(x.title)}</strong><small>${E(x.level)}</small></a>`).join('')}</div></section>`
-    + `<div class="row between lesson-nav">${i ? `<a class="button" href="#lesson/${E(sequence[i - 1].id)}">${ICON_ARROW_LEFT}<span>Previous lesson</span></a>` : '<span></span>'}${i < sequence.length - 1 ? `<a class="button primary" href="#lesson/${E(sequence[i + 1].id)}"><span>Next lesson</span>${ICON_ARROW_RIGHT}</a>` : ''}</div></article><aside class="rail" aria-label="Lesson references">${l.reference ? '<h2>Further reading</h2>' + lessonLink(lessons.find(item => item.id === l.reference)) : sourcePanel(l)}</aside></div>`;
+    + `<div class="row between lesson-nav">${i ? `<a class="button" href="#lesson/${E(sequence[i - 1].id)}">${ICON_ARROW_LEFT}<span><small>Previous lesson</small>${E(sequence[i - 1].title)}</span></a>` : ''}${i < sequence.length - 1 ? `<a class="button primary" href="#lesson/${E(sequence[i + 1].id)}"><span><small>Next lesson</small>${E(sequence[i + 1].title)}</span>${ICON_ARROW_RIGHT}</a>` : ''}</div></article><aside class="rail" aria-label="Lesson references">${l.reference ? '<h2>Further reading</h2>' + lessonLink(lessons.find(item => item.id === l.reference)) : sourcePanel(l)}</aside></div>`;
 }
 
 function paths() {
@@ -1543,7 +1543,10 @@ function wireSqlMobileTabs() {
   if (!document.querySelector('.sql-workspace')) return;
   setSqlMobileTab('query');
   document.querySelectorAll('[data-sql-tab]').forEach(btn => {
-    btn.onclick = () => setSqlMobileTab(btn.dataset.sqlTab);
+    btn.onclick = () => {
+      if (btn.dataset.sqlTab === 'results') focusCompactResults();
+      else setSqlMobileTab(btn.dataset.sqlTab);
+    };
   });
 }
 function sqlEditorMarkup(engineLabel, sqlText, hasCheck, noteHint) {
@@ -1555,7 +1558,7 @@ function sqlEditorMarkup(engineLabel, sqlText, hasCheck, noteHint) {
 function focusCompactResults() {
   if (!isCompactSqlLayout()) return;
   setSqlMobileTab('results');
-  (document.querySelector('.sql-mobile-tabs') || document.querySelector('.sql-results-pane'))?.scrollIntoView({ block: 'start' });
+  document.querySelector('.sql-results-pane')?.scrollIntoView({ block: 'start' });
 }
 function wireSqlCompletion(editor, tables) {
   const popup = document.createElement('div');
