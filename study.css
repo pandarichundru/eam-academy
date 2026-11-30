@@ -315,3 +315,9 @@ body[data-view="profiles"] .profile-welcome-shell {width:min(100%,68rem)}
 .entry-picker .profile-card:is(:hover,:focus-visible) {border-color:var(--learner)}
 .entry-picker .welcome-ist-wrap {text-align:end}
 @media(max-width:760px){.profile-welcome-panel{grid-template-columns:minmax(0,1fr);padding:16px}.entry-picker .welcome-ist-wrap{display:none}.entry-intro h1{font-size:var(--fs-h1)}}
+
+.home-content .entry-progress {display:block;margin-top:12px;font-weight:600;color:var(--link)}
+.weekly-activity ul {list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.weekly-activity li {text-align:center;background:var(--bg-sidebar);padding:8px 0;border-radius:8px}
+.weekly-activity small {display:block;color:var(--text-muted)}
+@media(max-width:480px){.weekly-activity li{font-size:.75rem}.weekly-activity small{font-size:.7rem}}

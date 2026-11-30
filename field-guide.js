@@ -37,12 +37,20 @@ function learningDashboard() {
     ['SQL explorer', solved + realSolved >= 5],
     ['Streak builder', streak >= 3]
   ];
+  const week = Array.from({length:7}, (_, i) => {
+    const day = new Date(); day.setDate(day.getDate() - 6 + i);
+    const active = days.has(activityDay(day));
+    return `<li><time datetime="${activityDay(day)}">${day.toLocaleDateString('en', {weekday:'short'})}</time><small>${active ? 'Active' : '—'}</small></li>`;
+  }).join('');
+  const bookmarks = lessons.filter(item => marks.includes(item.id));
   const syncLabel = window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local progress';
   return '<section class="panel"><div class="dashboard-head"><div><h2>' + (profile ? E(profile.name) + '’s progress' : 'Your progress') + '</h2><p class="muted mb-sm">' + E(syncLabel) + ' · ' + pct + '% curriculum complete.</p></div>' + progressRing(count, lessons.length) + '</div>' +
     (recentItems.length ? '<div class="recent-lessons"><strong>Recently visited</strong>' + recentItems.map(l => lessonLink(l)).join('') + '</div>' : '<p class="recent-lessons muted">Recently visited · No lessons yet</p>') + '<div class="metrics">' +
     metric(count + '/' + lessons.length, 'Lessons complete') + metric(solved + '/110', 'Synthetic SQL') +
     metric(realSolved + '/55', 'Real 11.6 SQL') + metric(streak, 'Day streak') + metric(correct, 'Quizzes passed') + '</div>' + progress(count, lessons.length) +
 
+    '<div class="weekly-activity"><h3>Last seven days</h3><ul>' + week + '</ul></div>' +
+    (bookmarks.length ? '<div class="recent-lessons"><strong>Bookmarks</strong>' + bookmarks.slice(0,3).map(lessonLink).join('') + '</div>' : '') +
     '<div class="badge-row"><span class="muted">Milestones</span>' + badges.map(([label, earned]) => '<span class="badge-pill' + (earned ? ' is-earned' : '') + '">' + (earned ? ICON_CHECK : '') + '<span>' + E(label) + '</span></span>').join('') + '</div>' +
     '<details><summary>Completion by module</summary>' + Object.entries(groups).map(([name, items]) => {
       const n = items.filter(l => done.includes(l.id)).length;
@@ -57,16 +65,27 @@ function fitLifecycleFrame(frame) {
   resize();
 }
 function fieldHome() {
+  const profile = window.EAMProfiles.getActiveProfile();
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', hour:'2-digit', hourCycle:'h23'}).format(new Date()));
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const last = lessons.find(item => item.id === read('lastLesson', ''));
+  const start = last || lessons.find(item => item.id === 'INTRO01') || lessons[0];
+  const hints = {
+    learn: done.length + ' completed',
+    'sql-real': read('realSolved', []).length + ' of 55 exercises solved',
+    sql: read('practiceSolved', []).length + ' of 110 challenges solved',
+    technical: 'Explore the object index'
+  };
   const entryTiles = [
     ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with diagrams and sources.'],
     ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises.'],
     ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A('sql','Resume synthetic SQL Lab','button primary') + A('pump','Explore the pump case study') + '</div></section>'
+  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">' + E(greeting + ', ' + profile.name) + '</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A('lesson/' + start.id, last ? 'Resume · ' + last.title : 'Start with Introduction to EAM', 'button primary') + A('pump','Explore the pump case study') + '</div></section>'
     + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
     + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
-    + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
+    + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p><small class="entry-progress">${E(hints[r])}</small></a>`).join('')
     + '</div></section>'
     + learningDashboard()
     + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
