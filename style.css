@@ -3510,3 +3510,9 @@ code, .taglink, .col-dict-table td { overflow-wrap: anywhere; }
 }
 
 }
+
+.asset-lifecycle-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}

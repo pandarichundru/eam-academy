@@ -1,5 +1,6 @@
 const files = [
   "academy.svg",
+  "asset-lifecycle.html",
   "social-preview.png",
   "app.js",
   "data/fonts/Geist-Variable.woff2",
@@ -71,7 +72,7 @@ const files = [
   "workshops.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '4';
+const version = prefix + '5';
 const cacheName = version + ':learner-workspace-v1';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(file => new Request(file, {cache:'reload'})))).then(() => self.skipWaiting()));

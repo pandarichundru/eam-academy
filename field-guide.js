@@ -48,17 +48,22 @@ function learningDashboard() {
       return '<p>' + A('module/' + U(name),name) + ' · ' + n + '/' + items.length + '</p>' + progress(n,items.length);
     }).join('') + '</details>' + A('progress','Open My Learning & exports') + '</section>';
 }
+function fitLifecycleFrame(frame) {
+  const body = frame.contentDocument.body;
+  const resize = () => { frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 'px'; };
+  new frame.contentWindow.ResizeObserver(resize).observe(body);
+  resize();
+}
 function fieldHome() {
-  const profile = window.EAMProfiles?.getActiveProfile();
   const task = nextLearningTask();
-  const eyebrow = profile ? `Welcome back, ${E(profile.name)}` : 'Enterprise asset management';
   const entryTiles = [
     ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Step-by-step functional & technical modules with diagrams and source evidence.'],
     ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query real exported EAM 11.6 tables across 7 families and 55 graded exercises.'],
     ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice core joins and reporting with instant grading on training data.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Inspect triggers, stored procedures, Visual ER explorer, and R5/U5 crosswalk.']
   ];
-  return '<div class="front academy-hero"><div class="front-copy"><div class="eyebrow">' + eyebrow + '</div><h1>Learn EAM in practice.</h1><p>Swap the pump in the north pump room. Then open its history to see which unit owns the seal repair.</p><div class="hero-links">' + A(resumeLink(task), task.label, 'button primary') + A('pump', 'Explore the pump case study') + '</div></div>' + pumpScene('home') + '</div>'
+  return '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="The full asset lifecycle" onload="fitLifecycleFrame(this)"></iframe>'
+    + '<div class="hero-links">' + A(resumeLink(task), task.label, 'button primary') + A('pump', 'Explore the pump case study') + '</div>'
     + '<h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
     + '</div>'
