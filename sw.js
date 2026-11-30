@@ -7,6 +7,8 @@ const files = [
   "data/fonts/GeistMono-Variable.woff2",
   "data/search-catalog.json",
   "study.css",
+  "tokens.css",
+  "styleguide.html",
   "pump-scene.css",
   "appearance.js",
   "lesson-visuals.js",
