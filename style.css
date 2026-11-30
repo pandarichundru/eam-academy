@@ -3447,16 +3447,8 @@ code, .taglink, .col-dict-table td { overflow-wrap: anywhere; }
   .profile-avatar.lg { width: 40px; height: 40px; font-size: 14px; }
   .sql-mobile-tabs { display: flex; }
   .sql-workspace[data-mobile-tab="query"] .sql-browser,
-  .sql-workspace[data-mobile-tab="query"] .sql-results-pane { display: none; }
+  .sql-workspace[data-mobile-tab="results"] .sql-browser { display: none; }
   .sql-workspace[data-mobile-tab="schema"] .sql-main-pane { display: none; }
-  .sql-workspace[data-mobile-tab="results"] .sql-browser,
-  .sql-workspace[data-mobile-tab="results"] .sql-toolbar,
-  .sql-workspace[data-mobile-tab="results"] .sql-query-only,
-  .sql-workspace[data-mobile-tab="results"] .editor-shell,
-  .sql-workspace[data-mobile-tab="results"] #runSQL,
-  .sql-workspace[data-mobile-tab="results"] #checkSQL,
-  .sql-workspace[data-mobile-tab="results"] #formatSQL,
-  .sql-workspace[data-mobile-tab="results"] #sqlExpected { display: none; }
   .footer-sep { display: none; }
 }
 @media (max-width: 500px) {

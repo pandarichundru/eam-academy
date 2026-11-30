@@ -38,10 +38,11 @@ function learningDashboard() {
     ['Streak builder', streak >= 3]
   ];
   const syncLabel = window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local progress';
-  return '<section class="panel"><div class="dashboard-head"><div><h2>' + (profile ? E(profile.name) + '’s progress' : 'Your progress') + '</h2><p class="muted mb-sm">' + E(syncLabel) + ' · ' + pct + '% curriculum complete.</p></div>' + progressRing(count, lessons.length) + '</div><div class="metrics">' +
+  return '<section class="panel"><div class="dashboard-head"><div><h2>' + (profile ? E(profile.name) + '’s progress' : 'Your progress') + '</h2><p class="muted mb-sm">' + E(syncLabel) + ' · ' + pct + '% curriculum complete.</p></div>' + progressRing(count, lessons.length) + '</div>' +
+    (recentItems.length ? '<div class="recent-lessons"><strong>Recently visited</strong>' + recentItems.map(l => lessonLink(l)).join('') + '</div>' : '<p class="recent-lessons muted">Recently visited · No lessons yet</p>') + '<div class="metrics">' +
     metric(count + '/' + lessons.length, 'Lessons complete') + metric(solved + '/110', 'Synthetic SQL') +
     metric(realSolved + '/55', 'Real 11.6 SQL') + metric(streak, 'Day streak') + metric(correct, 'Quizzes passed') + '</div>' + progress(count, lessons.length) +
-    (recentItems.length ? '<div class="recent-lessons"><span class="muted">Recently visited</span>' + recentItems.map(l => lessonLink(l)).join('') + '</div>' : '<p class="recent-lessons muted">Recently visited · No lessons yet</p>') +
+
     '<div class="badge-row"><span class="muted">Milestones</span>' + badges.map(([label, earned]) => '<span class="badge-pill' + (earned ? ' is-earned' : '') + '">' + (earned ? ICON_CHECK : '') + '<span>' + E(label) + '</span></span>').join('') + '</div>' +
     '<details><summary>Completion by module</summary>' + Object.entries(groups).map(([name, items]) => {
       const n = items.filter(l => done.includes(l.id)).length;
