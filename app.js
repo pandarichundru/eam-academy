@@ -924,12 +924,27 @@ function coveragePage(moduleName) {
     }).join('') + '</tbody></table></div>';
 }
 
+const moduleOutcomes = {
+  'Introduction to EAM':'Trace the records an organization uses to manage an asset throughout its life.',
+  'Fundamentals':'Find records, interpret statuses and work within the right organization.',
+  'Equipment management':'Choose the equipment record and hierarchy that represent a physical asset.',
+  'Materials and inventory':'Follow stock through stores, issues and returns and reconcile on-hand quantities.',
+  'Purchasing management':'Trace a request through purchasing and receipt.',
+  'Work management':'Connect a work order to its activities, assigned resources and actual labor.',
+  'Preventive maintenance':'Connect a maintenance schedule to generated work and its activities.',
+  'Inspection, safety and calibration':'Identify the checks, measurements and approvals associated with an asset.',
+  'Specialized modules':'Choose the specialist workflow that fits an asset or service scenario.',
+  'Administration':'Trace organization, security and configuration choices to their effect on users.',
+  'Customization and integration':'Follow a customization or interface from its inputs to its observable effects.',
+  'Database and SQL':'Choose the correct row grain, join keys and aggregation for an EAM report.',
+  'Implementation and troubleshooting':'Trace a configuration or data issue to a reproducible check.'
+};
 function modulePage(m) {
   const ls = groups[m];
   if (!ls) return H('Not found', 'Module not found');
   const comp = ls.filter(l => done.includes(l.id)).length;
-  return H('Curriculum', m, `${ls.length} lessons · written walkthroughs and source references`)
-    + `<div class="panel"><div class="row between mb-sm"><strong class="tabular">${comp} of ${ls.length} completed</strong>${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Continue', 'button primary')}</div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => `<div class="lesson-row"><div class="row between"><div class="lesson-row-title"><span class="pill tabular">${E(l.id)}</span>${lessonLink(l)}</div><span class="pill">${E(l.level)}</span></div><p class="muted">${E(l.concept)}</p></div>`).join('')}</div></div>`;
+  return H('Curriculum', m, moduleOutcomes[m] || ls[0].concept)
+    + `<div class="panel"><div class="row between mb-sm"><strong class="tabular">${comp} of ${ls.length} completed</strong>${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Study ' + (ls.find(l => !done.includes(l.id)) || ls[0]).title, 'button primary')}</div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => `<div class="lesson-row"><div class="row between"><div class="lesson-row-title"><span class="pill tabular">${E(l.id)}</span>${lessonLink(l)}</div><span class="pill">${E(l.level)}</span></div><p class="muted">${E(l.concept)}</p></div>`).join('')}</div></div>`;
 }
 
 function sourcePanel(l) {
@@ -970,6 +985,7 @@ function lessonPage(id) {
   return `<div class="lesson-layout"><article class="lesson-content">${H(l.module, l.title, `${l.id} · ${l.level} · ${l.type === 'technical' ? 'Technical SQL lesson' : l.type === 'consulting' ? 'Consultant guidance' : 'Written functional tutorial'}`)}`
     + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}</div><div class="row lesson-actions"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button><button data-mark="${id}" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button><button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button></div></div>`
     + '<progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress>'
+    + (['L068','L130','L152'].includes(id)?laborLifecycle():'')
     + lessonVisual(l)
     + (id === 'L129' ? groupingWalkthrough() : '')
     + (workshops.some(w => w.module === l.module) ? '<p class="mt-md">' + A('workshop/' + U(l.module), 'Open module workshop') + '</p>' : '')
@@ -1078,8 +1094,11 @@ async function doSearch(q, offset = 0) {
     $('sourceResults').innerHTML = offset ? $('sourceResults').innerHTML + h : h || '<p>No matching source pages.</p>';
     $('moreResults').innerHTML = j.more ? `<button id="loadMore">Load more results</button>` : '';
     if (!offset && q.trim() && !source && !mod) {
-      const code = await api('/api/code/search?q=' + U(q));
+      const [code, bank] = await Promise.all([api('/api/code/search?q=' + U(q)),getPractice()]);
       if (token !== searchToken || !$('lessonResults')) return;
+      const queryTerms=q.trim().toLowerCase().split(/\s+/);
+      const exercises=bank.exercises.filter(x=>queryTerms.every(t=>[x.title,x.level,x.prompt,...x.tables].join(' ').toLowerCase().includes(t)));
+      if(exercises.length)$('lessonResults').insertAdjacentHTML('beforeend','<h2>SQL exercises</h2>'+exercises.slice(0,10).map(x=>'<p>'+A('exercise/'+x.id,x.title)+' · '+E(x.level)+'</p>').join(''));
       if (code.items.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL library</h2>' +
         code.items.slice(0, 10).map(item => '<p>' + A('code/' + item.id, item.name) + '</p>').join(''));
     }
@@ -1581,7 +1600,7 @@ function sqlEditorMarkup(engineLabel, sqlText, hasCheck, noteHint) {
   return `<p class="mt-md mb-sm sql-query-only"><label for="sqlText">SQL statement</label></p>`
     + `<div class="editor-shell"><div class="editor-head"><span>${E(engineLabel)}</span><span class="editor-hint"><kbd>⌘↵</kbd> Run · <kbd>⌘⇧F</kbd> Format</span></div><div class="sql-lines"><pre aria-hidden="true" id="lineNums"></pre><textarea id="sqlText" wrap="off" spellcheck="false">${E(sqlText)}</textarea></div></div>`
     + `<div class="row mt-sm sql-query-only"><button id="runSQL" class="primary">${ICON_PLAY}<span>Run read-only query</span></button><button id="checkSQL" class="${hasCheck ? '' : 'is-hidden'}">${ICON_CHECK}<span>Check my output</span></button><button type="button" id="formatSQL">${ICON_FORMAT}<span>Format SQL</span></button><button id="starterSQL">Reset starter</button><button id="clearSQL">Clear</button><small>${E(noteHint)}</small></div>`
-    + `<div id="sqlFormatMsg" class="mt-sm sql-query-only" aria-live="polite"></div>`;
+    + `<details id="sqlPreview" class="sql-query-only"><summary>Read highlighted SQL</summary><pre><code></code></pre></details><div id="sqlFormatMsg" class="mt-sm sql-query-only" aria-live="polite"></div>`;
 }
 function focusCompactResults() {
   if (!isCompactSqlLayout()) return;
@@ -1745,12 +1764,16 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
   const formatBtn = $('formatSQL'), fmtMsg = $('sqlFormatMsg'), sqlEl = $('sqlText');
   const starter = sqlEl.defaultValue;
   const syncLines = () => {
+    sqlEl.style.height=Math.min(20,Math.max(7,sqlEl.value.split('\n').length+2))*1.4+'em';
     $('lineNums').textContent = sqlEl.value.split('\n').map((_,i)=>i+1).join('\n');
     $('lineNums').scrollTop = sqlEl.scrollTop;
   };
   for (const [id,value] of [['starterSQL',starter],['clearSQL','']]) $(id).onclick=()=>{
     sqlEl.value=value;sqlEl.dispatchEvent(new Event('input',{bubbles:true}));sqlEl.focus();
   };
+  const preview=$('sqlPreview');
+  const updatePreview=()=>{if(preview.open)preview.querySelector('code').innerHTML=highlightSQL(sqlEl.value);};
+  preview.ontoggle=updatePreview;sqlEl.addEventListener('input',updatePreview);
   sqlEl.addEventListener('input',syncLines);
   sqlEl.addEventListener('scroll',()=>{$('lineNums').scrollTop=sqlEl.scrollTop;});
   queueMicrotask(()=>{if(sqlEl.isConnected)syncLines();});
@@ -1795,7 +1818,10 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
         write('sqlhist', sqlHist);
         $('queryHistory').innerHTML = historyMarkup();
         const extra = formatResultMeta ? formatResultMeta(v) : '';
-        $('sqlResult').innerHTML = `<div class="result-head"><span class="tabular"><strong>${v.rows.length} rows</strong>${v.truncated ? ' (truncated at 200)' : ''} · ${v.columns.length} columns · ${Math.round(performance.now()-started)} ms${extra}</span><button id="saveCsv">${ICON_DOWNLOAD}<span>Export CSV</span></button><button id="saveJson">Export JSON</button><button id="copyMd">Copy Markdown</button><small id="resultState" role="status"></small></div>` + (v.rows.length?table(v.columns, v.rows):'<p>No matching rows.</p>');
+        $('sqlResult').innerHTML = `<div class="result-head"><span class="tabular"><strong>${v.rows.length} rows</strong>${v.truncated ? ' (truncated at 200)' : ''} · ${v.columns.length} columns · ${Math.round(performance.now()-started)} ms${extra}</span><button id="wideResult" aria-pressed="false">Widen results</button><button id="saveCsv">${ICON_DOWNLOAD}<span>Export CSV</span></button><button id="saveJson">Export JSON</button><button id="copyMd">Copy Markdown</button><small id="resultState" role="status"></small></div>` + (v.rows.length?table(v.columns, v.rows):'<p>No matching rows.</p>');
+        const workspace=sqlEl.closest('.sql-workspace'),wide=$('wideResult');
+        function labelWidth(){const on=workspace.classList.contains('wide-results');wide.textContent=on?'Restore schema pane':'Widen results';wide.setAttribute('aria-pressed',String(on));}
+        labelWidth();wide.onclick=()=>{workspace.classList.toggle('wide-results');labelWidth();};
         $('saveCsv').onclick = () => downloadCsv(v);
         $('saveJson').onclick=()=>{
           const url=URL.createObjectURL(new Blob([JSON.stringify({columns:v.columns,rows:v.rows},null,2)],{type:'application/json'}));
@@ -1901,7 +1927,8 @@ function progressPage() {
   const solved = read('practiceSolved', []);
   const realSolved = read('realSolved', []);
   const drafts = read('practiceDrafts', {});
-  const draftIds = Object.keys(drafts).filter(id => drafts[id]?.trim());
+  const draftIds = Object.keys(drafts).filter(id => drafts[id]?.trim() && !solved.includes(Number(id)));
+  let dbKeys=[]; try { dbKeys=JSON.parse(localStorage.getItem('eam3:dbBookmarks')||'[]'); } catch {}
   const recentIds = read('recentLessons', []);
   const recentItems = (Array.isArray(recentIds) ? recentIds : []).map(id => lessons.find(l => l.id === id)).filter(Boolean).slice(0, 5);
   const task = nextLearningTask();
@@ -1918,6 +1945,7 @@ function progressPage() {
     + `<section class="panel"><h3>Saved SQL exercises (${solved.length}/110 synthetic · ${realSolved.length}/55 real)</h3><p class="muted">${draftIds.length} in-progress draft(s)</p>${draftIds.length ? `<div class="row">${draftIds.slice(0, 8).map(id => A('exercise/' + id, 'Exercise #' + id, 'taglink')).join('')}</div>` : '<p class="muted">No saved drafts yet.</p>'}<div class="row mt-sm">${A('practice', 'Browse 110 SQL exercises', 'button')}${A('sql-real', 'Real-Data SQL Lab (55)', 'button')}</div></section>`
     + `</div>`
     + `<h2>Bookmarks (${marks.length})</h2>${lessons.filter(l => marks.includes(l.id)).map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') || '<p class="muted">No bookmarks yet.</p>'}`
+    + (Array.isArray(dbKeys)&&dbKeys.length?'<section class="panel"><h2>Database bookmarks on this device</h2>'+dbKeys.filter(k=>typeof k==='string').map(k=>'<div class="list-item"><a href="data/database-reference.html#'+U(k)+'">'+E(k)+'</a></div>').join('')+'</section>':'')
     + `<h2>Revision notes</h2>${lessons.filter(l => notes[l.id]).map(l => `<div class="list-item">${lessonLink(l)}<p>${E(notes[l.id])}</p></div>`).join('') || '<p class="muted">No notes yet.</p>'}`
     + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
     + `<details class="mt-md"><summary>Module progress (${Object.keys(groups).length} modules)</summary>${Object.entries(groups).map(([m, ls]) => `<div class="list-item"><div class="row between">${A('module/' + U(m), m)}<small>${ls.filter(l => done.includes(l.id)).length}/${ls.length}</small></div>${progress(ls.filter(l => done.includes(l.id)).length, ls.length)}</div>`).join('')}</details>`

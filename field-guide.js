@@ -4,7 +4,7 @@ function workshopCards(items) {
 function workshopPage(moduleName) {
   const w = workshops.find(x => x.module === moduleName);
   if (!w) return H('Guided practice','Functional workshops','Choose a business question. Work through the decisions, inspect the source lesson and test your conclusion.') + workshopCards(workshops);
-  return H(w.role,w.title,w.situation) + '<div class="reader">' + w.choices.map(([id,title,body],i) => {
+  return H(w.role,w.title,w.situation) + (w.module==='Work management'?laborLifecycle():'') + '<div class="reader">' + w.choices.map(([id,title,body],i) => {
     const l = lessons.find(x => x.id === id);
     return '<section class="decision"><small>Decision ' + (i+1) + '</small><h2>' + E(title) + '</h2><p>' + E(body) + '</p><div class="row">' + lessonLink(l) + sourceLink(l.source.hex.id,'HxGN · p. ' + l.source.hex.page) + '</div></section>';
   }).join('') + '<section class="section"><h2>Test your reasoning</h2><p>' + E(w.check) + '</p><details><summary>Compare your answer</summary><p>' + E(w.answer) + '</p></details></section>'
@@ -57,13 +57,14 @@ function fitLifecycleFrame(frame) {
   resize();
 }
 function fieldHome() {
+  const resume = nextLearningTask();
   const entryTiles = [
     ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with diagrams and sources.'],
     ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises.'],
     ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A('sql','Resume synthetic SQL Lab','button primary') + A('pump','Explore the pump case study') + '</div></section>'
+  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A(resumeLink(resume),resume.label,'button primary') + A('practice','SQL Practice · 110','button') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump','Explore the pump case study') + '</div></section>'
     + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
     + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
@@ -160,4 +161,15 @@ function attachCompanion(article) {
   }
   media.addEventListener('change',layout);document.addEventListener('readerlayout',layout);layout();
   releaseCompanion=()=>{media.removeEventListener('change',layout);document.removeEventListener('readerlayout',layout);host.remove();releaseCompanion=()=>{};};
+}
+
+function laborLifecycle() {
+  const stages = [
+    ['Asset','R5OBJECTS','OBJ_CODE + OBJ_ORG','Identify the pump within its organization. Several maintenance orders can refer to the same equipment.','L012'],
+    ['PM schedule','R5PPMS','PPM_CODE + PPM_REVISION','Define recurring maintenance. A schedule describes planned work and can produce multiple work orders over time.','L082'],
+    ['Work order','R5EVENTS','EVT_CODE','Follow one generated work order. Its event code connects the header to all activities planned for that job.','L083'],
+    ['Activity','R5ACTIVITIES','ACT_EVENT + ACT_ACT','Identify one task within one work order. An activity number can repeat across different jobs.','L068'],
+    ['Labor booking','R5BOOKEDHOURS','BOO_CODE','Identify one time entry. Aggregate its hours by BOO_EVENT and BOO_ACT before comparing actual and planned labor.','L152']
+  ];
+  return '<section class="journey"><h2>Follow one maintenance job</h2><p>Select a stage to trace the record and the identifier it carries forward.</p><div class="journey-stages">'+stages.map(([name,t,key,body,l],i)=>'<details name="labor-stage"'+(i===0?' open':'')+'><summary>'+E(name)+'</summary><div><code>'+E(key)+'</code><p>'+E(body)+'</p><a href="data/database-reference.html#Table:'+t+'">'+t+'</a> · '+A('lesson/'+l,'Read lesson')+'</div></details>').join('')+'</div><div class="row">'+A('exercise/53','Practice the activity join','button primary')+'<a href="data/database-reference.html#Study:Work-order%20labor">Trace the matching bookings</a></div></section>';
 }

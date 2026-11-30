@@ -300,3 +300,31 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
 .grouping-guide :is(.sample-pump,.sample-fan){display:inline-block;padding:2px 8px;border-radius:8px;color:var(--text)}
 .grouping-guide .sample-pump{background:var(--bg-secondary);border-inline-start:4px solid var(--lab-accent)}
 .grouping-guide .sample-fan{background:var(--bg-secondary);border-inline-start:4px double #b47b35}
+
+@layer tokens {
+ :root:not([data-theme=dark]) {--layer-00:#fcfbf7;--layer-02:#f2f4ef;--interactive:#086b63;--text-primary:#162f40;--focus-ring:#08786f}
+}
+@layer views {
+ header.site-header{background:#142e42;color:#f3faf8}
+ header.site-header :is(.brand,.brand b,.brand small),header.site-header nav:not(.is-open) a{color:#f3faf8}
+ header.site-header nav:not(.is-open) a:is(:hover,[aria-current=page]){background:#29485c}
+ body[data-view=lesson] main h1,.dbshell article h1,body[data-view=module] main h1{font-size:clamp(2rem,3.6vw,2.75rem);line-height:1.12;letter-spacing:-.035em}
+ .lesson-content>section>p,.lesson-content .steps,.decision p,.dbshell article p{font-size:clamp(1.0625rem,1.15vw,1.125rem);line-height:1.7;max-width:70ch}
+ .lesson-row,.decision{border-inline-start:3px solid var(--lab-edge);padding-inline-start:1rem}
+ .lesson-row:focus-within,.decision:focus-within{border-color:var(--focus)}
+ .journey{padding:clamp(1rem,3vw,2rem);margin:1.5rem 0;border:1px solid var(--border-strong);border-radius:14px;background:var(--bg-elevated)}
+ .journey h2{margin-top:0}.journey-stages{border-inline-start:2px solid var(--lab-edge);padding-inline-start:1rem;margin-block:1rem}
+ .journey details{border:1px solid var(--border);border-radius:8px;margin:.45rem 0;padding:.65rem .9rem}.journey details[open]{background:var(--lab-tint);border-color:var(--lab-edge)}
+ .journey summary{cursor:pointer;font-weight:650}.journey code,.output-shape,.dbshell .object-map code{font:500 .95rem/1.5 var(--font-mono)}
+ .sql-workspace .editor-shell textarea,.lab-editor #answerSQL,.sql-lines #lineNums{background:#142e42;color:#ecf7f5;font:15px/22px var(--font-mono);tab-size:2}
+ .sql-lines #lineNums{color:#bacdd2;border-inline-end:1px solid #446072}
+ .sql-workspace textarea::selection,.lab-editor textarea::selection{background:#326861;color:white}
+ .scroll tbody tr:is(:hover,:focus-within)>td{background:var(--lab-tint)}
+ .output-shape{color:var(--interactive);font-weight:600}
+ :where(main,.dbshell) a:not(.button):hover{text-decoration:underline;text-underline-offset:.18em}
+ :where(a,button,summary,input,select,textarea):focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+ @media(min-width:1050px){.sql-workspace.wide-results{grid-template-columns:minmax(0,1fr)}.wide-results .sql-browser{display:none}.wide-results .sql-main-pane{grid-column:1}.wide-results .scroll{max-height:70dvh}}
+ @media(max-width:1049px){#wideResult{display:none}}
+ @media(prefers-reduced-motion:no-preference){.journey details[open]>div,.journey details[open]>p,.result-head,.quiz-feedback:not(:empty){animation:study-enter 160ms ease-out}@keyframes study-enter{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}}
+ @media(prefers-reduced-motion:reduce){.journey *,.sql-workspace *,.lab-panels *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+}

@@ -123,6 +123,10 @@ function objectMap(o){
  }else if(o.type==='Index'){
   question='Which columns can I use to look up rows in '+o.parent.name+'?';
   steps=d.cols.map((c,i)=>['Key position '+(i+1),c]);
+ }else if(o.key.startsWith('Code:')&&d.kind==='view'){
+  question='How does this view build its output?';
+  const lines=(d.body||'').split(/\r?\n/);
+  steps=[['Source',/^\s*FROM\b/i],['Filters',/^\s*WHERE\b/i],['Grouping',/^\s*GROUP BY\b/i],['Output',/^\s*SELECT\b/i]].map(([label,re])=>[label,lines.find(l=>re.test(l))?.trim().slice(0,180)||'No standalone clause identified in the excerpt']);
  }else if(o.key.startsWith('Code:')){
   if (d.kind==='trigger'||d.kind==='procedure') return '';
   question='What does the recovered '+d.kind+' text show?';
@@ -132,8 +136,27 @@ function objectMap(o){
  }else return '';
  return '<section class="object-map"><h2>'+esc(question)+'</h2><ol>'+steps.map(([k,v])=>'<li><small>'+esc(k)+'</small><code>'+esc(v)+'</code></li>').join('')+'</ol></section>';
 }
+function indexExplorer(){
+ return '<section class="journey"><h2>Explore the activity index</h2>'+para('The training keys below are sorted by ACT_EVENT, then ACT_ACT. Select a predicate to see its matching keys. This illustrates column order. A live execution plan depends on the optimizer and statistics.')+
+ '<label>Lookup predicate <select id="keyPredicate"><option>ACT_EVENT = 101</option><option>ACT_EVENT = 101 AND ACT_ACT = 10</option><option>ACT_ACT = 10</option></select></label><div id="indexMatches" aria-live="polite"></div></section>';
+}
+function wireIndex(){
+ const picker=document.getElementById('keyPredicate');if(!picker)return;
+ function draw(){
+  const choice=picker.selectedIndex,keys=[[101,10],[101,20],[102,10],[104,10]];
+  const notes=['The leading key selects a continuous event range.','Both key columns identify one activity.','Activity 10 recurs in separate events. The predicate supplies no leading event key.'];
+  document.getElementById('indexMatches').innerHTML='<div class="match-grid">'+keys.map(([w,a])=>{
+   const hit=choice===0?w===101:choice===1?w===101&&a===10:a===10;
+   return '<div class="'+(hit?'matched':'')+'"><small>'+(hit?'Match':'Outside selection')+'</small><code>'+w+' / '+a+'</code></div>';
+  }).join('')+'</div>'+para(notes[choice]);
+ }picker.onchange=draw;draw();
+}
+function deleteTrace(){
+ const branches=[['A parent has an active status','When its TableId occurs in deleted and its status differs from INACTIVE, the UPDATE sets it to INACTIVE.'],['A parent is already inactive','The status predicate is false, so this statement skips that parent.'],['A parent has NULL status','The comparison evaluates to unknown under standard NULL semantics. The WHERE clause excludes the row.']];
+ return '<section class="journey"><h2>Follow a deletion</h2>'+para('Choose the parent state after a DataLake_Column row is deleted.')+branches.map(([title,note])=>panel(title,para(note)+'<a href="#trigger-line-5" data-source-line>Read source line 5</a>')).join('')+'<pre tabindex="-1" id="trigger-line-5">'+esc(objects.get('Code:6').data.body.split(/\r?\n/)[4].trim())+'</pre></section>';
+}
 function joinLab(){
- return '<section class="join-lab"><h2>Trace the matching rows</h2><label>Join condition <select id="joinMode"><option value="single">Activity alone</option><option value="pair">Work order + activity</option><option value="left">LEFT JOIN with an unbooked activity</option></select></label> <button id="stepJoin">Next activity</button><div id="joinRows" aria-live="polite"></div><p>'+connections(['Table:R5ACTIVITIES'])+' · '+academy('exercise/53','Try activity variance')+'</p></section>';
+ return '<section class="join-lab"><h2>Trace the matching rows</h2><label>Join condition <select id="joinMode"><option value="single">Activity alone</option><option value="pair">Work order + activity</option><option value="left">LEFT JOIN with an unbooked activity</option></select></label> <label>Predict total hours <input type="number" id="joinGuess" min="0"></label> <button id="checkGuess">Check prediction</button> <output id="guessFeedback" aria-live="polite"></output> <button id="stepJoin">Next activity</button><div id="joinRows" aria-live="polite"></div><p>'+connections(['Table:R5ACTIVITIES'])+' · '+academy('exercise/53','Try activity variance')+'</p></section>';
 }
 function wireJoin(){
  const mode=document.getElementById('joinMode');if(!mode)return;
@@ -144,7 +167,13 @@ function wireJoin(){
   const matches=([w,a])=>bookings.filter(([bw,ba])=>a===ba&&(mode.value==='single'||w===bw));
   const sum=rows=>rows.reduce((n,r)=>n+r[2],0);
   const active=activities[step],rows=matches(active);
-  document.getElementById('joinRows').innerHTML='<p>Activity '+(step+1)+' of '+activities.length+' · Work order <b>'+active[0]+'</b> · Activity <b>'+active[1]+'</b></p><div class="match-grid">'+bookings.map(row=>'<div class="'+(rows.includes(row)?'matched':'')+'"><small>'+ (rows.includes(row)?'Matched':'No match')+'</small><code>'+row[0]+' / '+row[1]+'</code><b>'+row[2]+' h</b></div>').join('')+'</div>'+para(rows.length?'This activity receives '+rows.map(r=>r[2]).join(' + ')+' = '+sum(rows)+' booked hours.':'The added training activity has no booking. LEFT JOIN preserves it with NULL booking fields. COALESCE converts its missing total to zero hours.')+'<strong>Report total · '+activities.reduce((n,a)=>n+sum(matches(a)),0)+' hours</strong>';
+  document.getElementById('joinRows').innerHTML='<p>Activity '+(step+1)+' of '+activities.length+' · Work order <b>'+active[0]+'</b> · Activity <b>'+active[1]+'</b></p><div class="match-grid">'+bookings.map(row=>'<div class="'+(rows.includes(row)?'matched':'')+'"><small>'+ (rows.includes(row)?'Matched':'No match')+'</small><code>'+row[0]+' / '+row[1]+'</code><b>'+row[2]+' h</b></div>').join('')+'</div>'+para(rows.length?'This activity receives '+rows.map(r=>r[2]).join(' + ')+' = '+sum(rows)+' booked hours.':'The added training activity has no booking. LEFT JOIN preserves it with NULL booking fields. COALESCE converts its missing total to zero hours.')+panel('Reveal report total',para(activities.reduce((n,a)=>n+sum(matches(a)),0)+' hours'));
+  const total=activities.reduce((n,a)=>n+sum(matches(a)),0);
+  document.getElementById('guessFeedback').textContent='';
+  document.getElementById('checkGuess').onclick=()=>{
+   const guess=document.getElementById('joinGuess').value;
+   document.getElementById('guessFeedback').textContent=guess===''?'Enter a total first.':Number(guess)===total?'Correct. The matched bookings sum to '+total+' hours.':'Compare the matches for activity 10 across work orders and try again.';
+  };
   document.getElementById('stepJoin').onclick=()=>{step=(step+1)%activities.length;draw();};
  }
  mode.onchange=()=>{step=mode.value==='left'?4:0;draw();};draw();
@@ -158,9 +187,9 @@ function render(){
  let k;try{k=decodeURIComponent(location.hash.slice(1));}catch{k='?';}
  if(k.startsWith('table/'))k='Table:'+k.slice(6);
  const o=objects.get(k);
- if(o){save('dbLast',{key:o.key,name:o.name});reader.innerHTML='<p>'+esc(o.type)+'</p><article><h1>'+esc(o.name)+'</h1><button id="bookmarkEntry"></button>'+objectMap(o)+(o.name==='Work-order labor'?joinLab():'')+(o.type==='Study'?study(o.name):o.type==='Table'?tablePage(o.data):o.type==='Index'?indexPage(o.data,o.parent):o.key.startsWith('Code:')?codePage(o.data):configPage(o))+'</article>';document.title=o.name+' · Database Reference';const bookmark=document.getElementById('bookmarkEntry');
+ if(o){save('dbLast',{key:o.key,name:o.name});reader.innerHTML='<p>'+esc(o.type)+'</p><article><h1>'+esc(o.name)+'</h1><button id="bookmarkEntry"></button>'+objectMap(o)+(['Table:R5ACTIVITIES','Index:R5ACTIVITIES:R5PRIK_ACT','Study:Index access paths'].includes(k)?indexExplorer():'')+(k==='Code:6'?deleteTrace():'')+(o.name==='Work-order labor'?joinLab():'')+(o.type==='Study'?study(o.name):o.type==='Table'?tablePage(o.data):o.type==='Index'?indexPage(o.data,o.parent):o.key.startsWith('Code:')?codePage(o.data):configPage(o))+'</article>';document.title=o.name+' · Database Reference';const bookmark=document.getElementById('bookmarkEntry');
  function showBookmark(){const on=saved('dbBookmarks',[]).includes(o.key);bookmark.textContent=on?'Bookmarked':'Bookmark entry';bookmark.setAttribute('aria-pressed',String(on));}
- bookmark.onclick=()=>{const list=saved('dbBookmarks',[]);save('dbBookmarks',list.includes(o.key)?list.filter(k=>k!==o.key):[...list,o.key]);showBookmark();};showBookmark();wireJoin();window.scrollTo(0,0);return;}
+ bookmark.onclick=()=>{const list=saved('dbBookmarks',[]);save('dbBookmarks',list.includes(o.key)?list.filter(k=>k!==o.key):[...list,o.key]);showBookmark();};showBookmark();wireJoin();wireIndex();reader.querySelectorAll('[data-source-line]').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById('trigger-line-5').focus();});window.scrollTo(0,0);return;}
  document.title='Database Reference · EAM Academy';
  reader.innerHTML=(k?para('The requested entry was not found.'):'')+'<h1>Database Reference</h1>'+para('Follow a worked example, then use the catalog to investigate a related object.')+bookmarkList()+section('Guided investigations',Object.keys(guides).map(s=>'<div>'+link('Study:'+s,s)+'</div>').join(''))+section('Search the database catalog','<div class="controls"><label>Object name or description<input id="term" type="search"></label><label>Object type<select id="type"><option value="">All types</option>'+[...new Set(arr().map(o=>o.type))].sort().map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label></div><div id="rows"></div>')+panel('Source and coverage',para('The table and index descriptions use the Academy schema export. Of 5,296 recovered SQL candidates, '+evidence.matched.toLocaleString()+' had a matching text prefix at a recorded byte offset in 116_van.bak. Seven did not match. A prefix match does not verify a complete definition, runtime behavior or the current installation. Classes, categories and parameter excerpts come from the supplied Academy catalogs.')+para('Backup SHA-256 '+evidence.sha256));
  const input=document.getElementById('term'),type=document.getElementById('type');input.value=term;type.value=selected;input.oninput=()=>{term=input.value.toLowerCase();page=0;results();};type.onchange=()=>{selected=type.value;page=0;results();};results();
