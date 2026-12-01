@@ -61,4 +61,18 @@ for index in range(2):
 worker = Path("sw.js").read_text()
 assets = json.loads(worker.split("const files = ", 1)[1].split(";", 1)[0])
 assert all(Path(asset).is_file() for asset in assets), "Missing offline asset"
-print(f"Verified {len(all_ids)} lessons, {len(quizzes)} quizzes and {2*len(bank)} SQL results.")
+
+fp = load("first-principles.json")
+assert set(fp.keys()) == set(all_ids), "Incomplete first-principles.json coverage"
+for lid in all_ids:
+    entry = fp[lid]
+    assert entry.get("bedrock") and entry.get("mentalModel") and entry.get("failureMode"), lid
+    assert all(entry["constraints"].get(k) for k in ("hard", "config", "myth")), lid
+    assert all(entry["socratic"].get(k) for k in ("question", "hint", "reasoning")), lid
+    assert all(entry["feynman"].get(k) for k in ("prompt", "strongSignal", "jargonTrap")), lid
+
+enr = load("enrichment.json")
+assert set(all_ids).issubset(enr.keys()), "Missing lesson ID enrichment coverage"
+assert topics.issubset({(q["lesson"], q["module"]) for q in quizzes}), "Lessons missing quiz coverage"
+
+print(f"Verified {len(all_ids)} lessons, {len(fp)} first-principles guides, {len(quizzes)} quizzes and {2*len(bank)} SQL results.")

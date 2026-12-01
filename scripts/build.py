@@ -58,6 +58,7 @@ def load_all():
     curriculum = load_json(CONTENT / 'curriculum.json')
     introduction = load_json(CONTENT / 'introduction.json')
     enrichment = load_json(CONTENT / 'enrichment.json')
+    first_principles = load_json(CONTENT / 'first-principles.json')
     quizzes = load_json(CONTENT / 'quizzes.json')
 
     # Merge introduction into lessons (same as runtime app.js)
@@ -84,6 +85,7 @@ def load_all():
         lesson['diagram'] = diagrams.get(lid)
         lesson['diagram_notes'] = notes.get(lid, [])
         lesson['records'] = records.get(lid, [])
+        lesson['fp'] = first_principles.get(lid, {})
         if lid in diagrams and (len(notes[lid]) != len(diagrams[lid]['labels']) or not all(notes[lid])):
             raise ValueError(f'Provide one explanation per diagram label for {lid}')
 
@@ -229,14 +231,15 @@ def build_home(lessons, groups):
     </div>
 
     <section class="section">
-      <h2>What you will learn</h2>
-      <p>EAM Academy covers the full HxGN EAM and Infor EAM application lifecycle across {n_modules} modules and {n_lessons} lessons:</p>
+      <h2>What you will learn — First Principles &amp; Claude Method</h2>
+      <p>EAM Academy covers the full HxGN EAM and Infor EAM application lifecycle across {n_modules} modules and {n_lessons} lessons — upgraded with First Principles axioms, 3-way Assumption Autopsies, Claude Socratic Pause &amp; Predict checkpoints, and Feynman plain-English checks:</p>
       <ul>
+        <li><strong>First Principles &amp; Claude Method</strong> — irreducible domain bedrock, R5 mental models, Socratic guided discovery, and explicit production failure modes across all {n_lessons} lessons</li>
         <li><strong>Functional curriculum</strong> — asset registration, work orders, PM schedules, inventory, purchasing, inspections, administration and integration</li>
-        <li><strong>SQL Lab</strong> — write and run read-only SQLite queries against a 28-table training database, right in the browser</li>
+        <li><strong>SQL Lab</strong> — write and run read-only SQLite queries against a 28-table training database, plus the 1,713-table Restored 11.6 SQL Lab</li>
         <li><strong>110 SQL exercises</strong> — graded against two independent datasets at four difficulty levels</li>
         <li><strong>Technical Library</strong> — 1,713 R5 table definitions, triggers, stored procedures and an interactive ER diagram</li>
-        <li><strong>Workshops</strong> — 12 business-decision scenarios linking lessons to real outcomes</li>
+        <li><strong>194 Quizzes &amp; 12 Workshops</strong> — 100% scenario-quiz coverage plus interactive First-Principles decision workshops</li>
       </ul>
     </section>
 
@@ -245,7 +248,11 @@ def build_home(lessons, groups):
       <div class="grid home-tiles">
         <a class="tile entry-tile" href="/eam-academy/#learn">
           <h3>Functional curriculum</h3>
-          <p>{n_lessons} lessons across {n_modules} modules, with business scenarios and source evidence.</p>
+          <p>{n_lessons} lessons across {n_modules} modules with First Principles, Socratic checkpoints and source evidence.</p>
+        </a>
+        <a class="tile entry-tile" href="/eam-academy/#method">
+          <h3>First Principles &amp; Claude Method</h3>
+          <p>Explore the 5-pillar study pedagogy and copyable EAM Socratic prompts.</p>
         </a>
         <a class="tile entry-tile" href="/eam-academy/#practice">
           <h3>SQL Exercises</h3>
@@ -315,9 +322,10 @@ def render_lesson_body(l, enrichment, groups):
     online_url = online.get('url', '')
     online_ver = online.get('version', '')
 
-    # Enrichment
+    # Enrichment & First Principles
     page_key = str(hex_src.get('page', ''))
-    more = enrichment.get(page_key, {}) if ltype != 'intro' else {}
+    more = enrichment.get(lesson_id) or (enrichment.get(page_key, {}) if ltype != 'intro' else {})
+    fp = l.get('fp', {})
 
     # Find prev/next in module
     module_lessons = groups.get(module, [])
@@ -332,15 +340,64 @@ def render_lesson_body(l, enrichment, groups):
         nav_links += f'<a class="button" href="/eam-academy/learn/{next_l["id"].lower()}/">→ {e(next_l["title"])}</a>'
     nav_links += '</div>'
 
-    # Context section
-    context_html = ''
-    if more.get('context') and ltype == 'functional':
-        ctx_paras = ''.join(f'<p>{e(x)}</p>' for x in more['context'])
-        context_html = f'<section class="section"><h2>How it works</h2>{ctx_paras}</section>'
+    # First Principles Card
+    fp_html = ''
+    if fp and fp.get('bedrock'):
+        cons = fp.get('constraints', {})
+        fp_html = f'''<div class="fp-card">
+          <h3>First-Principles Deconstruct · Under the Hood</h3>
+          <p class="fp-bedrock">{e(fp.get('bedrock', ''))}</p>
+          <div class="fp-mental-model"><strong>Mental model &amp; R5 table truth</strong>{e(fp.get('mentalModel', ''))}</div>
+          <div class="fp-autopsy">
+            <div class="fp-autopsy-col"><span class="fp-tag hard">Hard invariant</span><p>{e(cons.get('hard', ''))}</p></div>
+            <div class="fp-autopsy-col"><span class="fp-tag config">Site config</span><p>{e(cons.get('config', ''))}</p></div>
+            <div class="fp-autopsy-col"><span class="fp-tag myth">Common myth</span><p>{e(cons.get('myth', ''))}</p></div>
+          </div>
+        </div>'''
 
-    # Worked example
+    # Claude Method Socratic Checkpoint
+    socratic_html = ''
+    if soc := fp.get('socratic'):
+        socratic_html = f'''<section class="socratic-box">
+          <div class="eyebrow">Claude Method · Socratic Guided Discovery</div>
+          <h3>Pause &amp; Predict before reading the solution</h3>
+          <p>{e(soc.get('question', ''))}</p>
+          <details class="mt-sm"><summary>Need a Socratic hint?</summary><p>{e(soc.get('hint', ''))}</p></details>
+          <details class="mt-sm"><summary>Reveal reasoning</summary><p>{e(soc.get('reasoning', ''))}</p></details>
+        </section>'''
+
+    # Feynman Check & Failure Mode
+    feynman_html = ''
+    if fey := fp.get('feynman'):
+        feynman_html = f'''<section class="section">
+          <div class="feynman-box">
+            <h3>Feynman Check · Teach It Plainly</h3>
+            <p>{e(fey.get('prompt', ''))}</p>
+            <details class="mt-sm"><summary>Compare against Strong Signal &amp; Jargon Trap</summary>
+              <div class="feynman-rubric">
+                <div><strong>Strong signal:</strong><p>{e(fey.get('strongSignal', ''))}</p></div>
+                <div><strong>Avoid this jargon trap:</strong><p>{e(fey.get('jargonTrap', ''))}</p></div>
+              </div>
+            </details>
+          </div>
+        </section>'''
+    failure_html = f'<div class="failure-callout mt-sm"><strong>Production failure mode to avoid:</strong> {e(fp.get("failureMode", ""))}</div>' if fp.get('failureMode') else ''
+    check_html = f'<p>{e(more.get("check", ""))}</p>' if more.get('check') else ''
+
+    # Context section (now rendered across all lesson types)
+    context_html = ''
+    if more.get('context'):
+        ctx_paras = ''.join(f'<p>{e(x)}</p>' for x in more['context'])
+        flow_steps = more.get('flow') or []
+        flow_html = ''
+        if flow_steps:
+            flow_items = '<span class="diagram-arrow">→</span>'.join(f'<span>{e(v)}</span>' for v in flow_steps)
+            flow_html = f'<div class="diagram">{flow_items}</div>'
+        context_html = f'<section class="section"><h2>How it works</h2>{ctx_paras}{flow_html}</section>'
+
+    # Worked example (now rendered across all lesson types)
     example_html = ''
-    if more.get('example') and ltype == 'functional':
+    if more.get('example'):
         rows = ''.join(
             f'<tr><td>{e(r[0])}</td><td>{e(r[1])}</td><td>{e(r[2]) if len(r)>2 else ""}</td></tr>'
             for r in more['example']
@@ -348,7 +405,7 @@ def render_lesson_body(l, enrichment, groups):
         example_html = f'''<section class="section">
           <h2>Worked example</h2>
           <div class="scroll"><table>
-            <thead><tr><th>Record / field</th><th>Training value</th><th>Explanation</th></tr></thead>
+            <thead><tr><th>Record / field</th><th>Training value or decision</th><th>Explanation</th></tr></thead>
             <tbody>{rows}</tbody>
           </table></div>
         </section>'''
@@ -373,6 +430,8 @@ def render_lesson_body(l, enrichment, groups):
 
     # Walkthrough or SQL
     if ltype == 'technical':
+        steps_html = ''.join(f'<li>{e(s)}</li>' for s in walkthrough)
+        steps_block = f'<h3>Step-by-step SQL walkthrough</h3><ol class="steps">{steps_html}</ol>' if walkthrough else ''
         procedure_html = f'''<section class="section">
           <h2>Technical walkthrough</h2>
           <p>Use the local synthetic dataset, not a production database. <a href="/eam-academy/#sql">Open SQL lab</a></p>
@@ -382,6 +441,7 @@ def render_lesson_body(l, enrichment, groups):
             It is not the production EAM R5 schema; table and column names differ.
           </div>
           <a class="button primary" href="/eam-academy/#sql/{e(lesson_id)}">Open this query in SQL lab</a>
+          {steps_block}
         </section>'''
     else:
         intro_text = {
@@ -444,6 +504,7 @@ def render_lesson_body(l, enrichment, groups):
         <div class="row lesson-meta">
           <span class="pill">{e("Academy introduction" if ltype == "intro" else "HxGN primary")}</span>
           {'<span class="pill">Infor supporting</span>' if source.get('infor') else ''}
+          <span class="pill">First Principles + Claude Method</span>
         </div>
         <div class="row lesson-actions">
           <button data-mark="{e(lesson_id)}" aria-label="Bookmark lesson">Bookmark</button>
@@ -455,7 +516,7 @@ def render_lesson_body(l, enrichment, groups):
       <section class="section">
         <h2>What you will learn</h2>
         <p>{e(concept)}</p>
-        <p>By the end, you should be able to explain the business purpose, describe the steps for the scenario, and identify how to check the result.</p>
+        {fp_html}
       </section>
 
       <section class="section">
@@ -464,6 +525,7 @@ def render_lesson_body(l, enrichment, groups):
         <p class="muted">Fictional PLANT01 example for learning; not a live EAM transaction.</p>
       </section>
 
+      {socratic_html}
       {reading_html}
       {context_html}
       {procedure_html}
@@ -472,8 +534,11 @@ def render_lesson_body(l, enrichment, groups):
 
       <section class="section">
         <h2>Expected result &amp; troubleshooting</h2>
-        <div class="panel"><p>{e(verify)}</p></div>
+        <div class="panel"><p>{e(verify)}</p>{check_html}</div>
+        {failure_html}
       </section>
+
+      {feynman_html}
 
       <section class="section">
         <h2>Source references</h2>
@@ -552,6 +617,7 @@ def build_lesson_chunks(lessons):
             'walkthrough': l.get('walkthrough', []),
             'verify': l.get('verify'),
             'sql': l.get('sql'),
+            'fp': l.get('fp', {}),
             'source': l.get('source', {}),
         }
         write(chunks_dir / f'{slug}.json', json.dumps(chunk, separators=(',', ':')))
@@ -646,6 +712,7 @@ def copy_assets():
         'lesson-notes.json', 'lesson-records.json', 'lesson-visuals.js',
         'study.css', 'theme-toggle.css', 'appearance.js', 'pump-scene.css', 'pump-scene.js',
         'enrichment.json',
+        'first-principles.json',
         'quizzes.json',
         'challenges.json',
         'catalog.json',

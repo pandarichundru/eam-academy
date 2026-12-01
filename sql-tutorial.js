@@ -1,17 +1,21 @@
 /**
  * sql-tutorial.js — Comprehensive A-to-Z SQL Tutorial for EAM Academy
- * Structured like W3Schools + GeeksforGeeks with EAM 11.6 (R5*) live-runnable examples,
- * syntax templates, edge-case pitfalls, and interactive chapter quizzes.
+ * Structured around First Principles (table grain, relational invariants, execution order)
+ * and the Claude Method (Socratic pause-before-query prompts + EAM 11.6 R5* edge-case traps).
  */
 window.SQL_TUTORIAL = {
+  pedagogy: {
+    axiom: 'Every SQL query operates on set algebra over relational keys: identify row grain before writing JOINs or SUMs.',
+    loop: ['1. Predict expected row count & grain', '2. Inspect PK/FK keys on sample rows', '3. Run query against live EAM R5* schema', '4. Verify totals against independent buckets']
+  },
   sections: [
-    { id: 'foundations', title: '1. SQL Foundations', desc: 'Relational model, execution order, filtering, NULLs & sorting' },
-    { id: 'aggregation', title: '2. Aggregation & Grouping', desc: 'Aggregate functions, GROUP BY, HAVING & conditional KPIs' },
-    { id: 'joins', title: '3. Joins & Relationships', desc: 'INNER, LEFT, SELF, composite keys, anti-joins & fan-out traps' },
-    { id: 'subqueries', title: '4. Subqueries, Set Ops & CTEs', desc: 'Correlated subqueries, UNION/EXCEPT, WITH & recursive trees' },
-    { id: 'functions', title: '5. Expressions, Strings & Dates', desc: 'CASE WHEN, text parsing, integer division & date math' },
-    { id: 'windows', title: '6. Window Functions', desc: 'OVER, PARTITION BY, ROW_NUMBER, LAG/LEAD & running totals' },
-    { id: 'internals', title: '7. DDL, Indexes & Performance', desc: 'Constraints, EXPLAIN QUERY PLAN & EAM query optimization' },
+    { id: 'foundations', title: '1. SQL Foundations', desc: 'First principles: set grain, logical execution order, NULL 3-valued logic & deterministic sorting' },
+    { id: 'aggregation', title: '2. Aggregation & Grouping', desc: 'Grain collapse with GROUP BY, pre/post filtering (WHERE vs HAVING) & conditional KPIs' },
+    { id: 'joins', title: '3. Joins & Relationships', desc: 'Relational preservation, composite keys (Part+Store, WO+Act), anti-joins & fan-out prevention' },
+    { id: 'subqueries', title: '4. Subqueries, Set Ops & CTEs', desc: 'Decomposing multi-grain questions with CTEs, EXISTS vs IN & recursive R5STRUCTURES trees' },
+    { id: 'functions', title: '5. Expressions, Strings & Dates', desc: 'Deterministic CASE logic, integer-division guards, meter delta & outage date arithmetic' },
+    { id: 'windows', title: '6. Window Functions', desc: 'Analytical comparisons without collapsing grain: OVER, PARTITION BY, LAG & running totals' },
+    { id: 'internals', title: '7. DDL, Indexes & Performance', desc: 'Primary/foreign invariants, EXPLAIN QUERY PLAN & SARGable EAM 11.6 query design' },
   ],
   chapters: [
     // ── SECTION 1: FOUNDATIONS ──────────────────────────────────────────────

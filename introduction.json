@@ -1,58 +1,234 @@
 [
   {
-    "figure": {"title": "Trace one seal repair", "cards": [["Equipment · P-101A", "Which pump leaked? Its equipment record connects this repair to earlier work on the same unit."], ["Work order · seal leak", "What happened? The technician records the finding, repair and hours worked."], ["Parts issue · one seal", "What did the job consume? Stores issues a seal against the order so its use can be traced."]]}, "reading": [["HxGN EAM · Work management", "https://docs.hexagonppm.com/r/en-US/EAM-System-Overview/12.0/1261935"], ["HxGN EAM · Equipment events and work orders", "https://docs.hexagonppm.com/r/en-US/HxGN-EAM-Help/1260846"], ["IBM · Enterprise asset management across the lifecycle", "https://www.ibm.com/think/topics/enterprise-asset-management"]],
-    "id": "INTRO01", "reference": "L009", "title": "What is Enterprise Asset Management?",
-    "concept": "Enterprise Asset Management (EAM) is how an organization manages physical assets from planning to retirement. It connects the people who operate equipment with those who maintain it, buy parts and account for costs.",
-    "scenario": "A water plant needs cooling water during every shift. The supervisor wants to know whether this is the third leak on this pump or the third leak at this installation. Operators report a leaking pump, the planner schedules a repair and stores supplies a seal.",
-    "walkthrough": ["Identify the service the plant needs: a reliable supply of cooling water.", "Follow the leak report to a work order against the pump. The technician records the repair and stores records the seal issue.", "Review the pump’s repair history and downtime when deciding whether to repair or replace it."],
-    "verify": "Trace the physical pump, the work order and the seal issue. Together they explain what needed attention, what was done and what it consumed."
+    "figure": {
+      "title": "Trace one seal repair",
+      "cards": [
+        [
+          "Equipment · P-101A",
+          "Which pump leaked? Its equipment record connects this repair to earlier work on the same unit."
+        ],
+        [
+          "Work order · seal leak",
+          "What happened? The technician records the finding, repair and hours worked."
+        ],
+        [
+          "Parts issue · one seal",
+          "What did the job consume? Stores issues a seal against the order so its use can be traced."
+        ]
+      ]
+    },
+    "reading": [
+      [
+        "HxGN EAM · Work management",
+        "https://docs.hexagonppm.com/r/en-US/EAM-System-Overview/12.0/1261935"
+      ],
+      [
+        "HxGN EAM · Equipment events and work orders",
+        "https://docs.hexagonppm.com/r/en-US/HxGN-EAM-Help/1260846"
+      ],
+      [
+        "IBM · Enterprise asset management across the lifecycle",
+        "https://www.ibm.com/think/topics/enterprise-asset-management"
+      ]
+    ],
+    "id": "INTRO01",
+    "reference": "L009",
+    "title": "What is Enterprise Asset Management?",
+    "concept": "Enterprise Asset Management (EAM) is an integrated system of record connecting physical equipment, maintenance work, spare-part logistics, and financial cost so every operational event remains traceable to the right machine and duty.",
+    "scenario": "At PLANT01, operators report a cooling-water seal leak on pump P-101A during the night shift. The maintenance supervisor needs to determine within minutes whether this is the third failure on the same physical pump across different bays or the third leak at position CW-DUTY regardless of which pump sat there—while ensuring the planner's work order and stores' seal issue reconcile cleanly.",
+    "walkthrough": [
+      "Start from the plant service requirement: cooling water must circulate reliably without unplanned downtime.",
+      "Anchor the symptom to both the installed physical asset (P-101A) and its operational position (CW-DUTY) before planning work.",
+      "Authorize the repair on a work order, record technician labor against an activity, and issue one replacement seal from stores against that same order.",
+      "Review combined work, parts, and downtime history to decide from evidence whether to rebuild the pump, adjust seal specs, or inspect the duty installation."
+    ],
+    "verify": "Confirm that three distinct records—the equipment master (P-101A), the completed work order, and the posted seal issue—share matching identifiers so cost and failure frequency tie back to one event."
   },
   {
-    "figure": {"title": "At the receiving dock", "cards": [["Serialized pump", "Track the individual unit and its repair history."], ["Box of seals", "Track quantities received, issued and remaining."], ["North pump room", "Record where the equipment is installed."]]},
-    "id": "INTRO02", "reference": "L012", "title": "What is an asset?",
-    "concept": "An asset is something that provides value to an organization. In maintenance, a physical item often gets its own asset record when people need to track its condition, work, cost or history individually.",
-    "scenario": "Receiving delivers one serialized pump and a box of identical replacement seals to the pump room.",
-    "walkthrough": ["Give the pump an asset identifier and record its serial number so its history follows the physical unit.", "Record the interchangeable seals as quantities of a stocked part. Issue one against the repair when it is used.", "Record the pump room as a location so a technician can find the installation."],
-    "verify": "If the pump moves, its serial number and repair history travel with it. The destination location changes. The remaining seals still have a stock balance."
+    "figure": {
+      "title": "At the receiving dock",
+      "cards": [
+        [
+          "Serialized pump",
+          "Track the individual unit and its repair history."
+        ],
+        [
+          "Box of seals",
+          "Track quantities received, issued and remaining."
+        ],
+        [
+          "North pump room",
+          "Record where the equipment is installed."
+        ]
+      ]
+    },
+    "id": "INTRO02",
+    "reference": "L012",
+    "title": "What is an asset?",
+    "concept": "An asset is a distinct physical item given its own persistent record so its serial number, warranty, condition, and repair history stay intact across moves; consumable spares are tracked instead as fungible inventory quantities.",
+    "scenario": "Receiving at PLANT01 accepts one new serialized centrifugal pump (P-101A) and a box of ten identical mechanical seals (SEAL-25) at the north pump room dock. Both items cost money and sit in the plant, yet tracking them the same way would either bury the pump's repair history or flood the asset register with throwaway gaskets.",
+    "walkthrough": [
+      "Evaluate whether the plant needs unit-by-unit repair history, warranty claims, and serial traceability over time.",
+      "Register the serialized pump as an individual Asset record in R5OBJECTS so work orders follow that physical unit everywhere it goes.",
+      "Register the seals as a stocked Part quantity in R5PARTS/R5BINSTOCK so stores counts receipts, balances, and issues in bulk.",
+      "Record the north pump room as a Location so technicians know where equipment is physically installed."
+    ],
+    "verify": "Confirm that moving the pump updates its installed location while keeping its repair history attached, whereas issuing one seal decrements stock balance from 10 to 9 without creating an asset history."
   },
   {
-    "figure": {"title": "What changes when a pump is swapped?", "cards": [["Asset", "P-101A leaves and P-101B takes its place."], ["Position", "CW-DUTY still identifies the duty point."], ["Location", "The installation remains in the north pump room."], ["System", "Both units serve the cooling-water system at different times."]]},
-    "id": "INTRO03", "reference": "L019", "title": "Asset, position, system and location",
-    "concept": "The asset identifies the physical unit, the position identifies its duty, the location tells you where to go and the system groups equipment that delivers a service.",
-    "scenario": "Pump P-101A is replaced by spare P-101B at the duty position CW-DUTY in the north pump room.",
-    "walkthrough": ["Record the removal of P-101A and the installation of P-101B at CW-DUTY.", "Keep the north pump room as the location and the cooling-water system as the service grouping.", "Compare the repair history of P-101A with the installation history of CW-DUTY."],
-    "verify": "To find which unit was repaired, look up the asset. To count swaps at the same duty point, look up the position."
+    "figure": {
+      "title": "What changes when a pump is swapped?",
+      "cards": [
+        [
+          "Asset",
+          "P-101A leaves and P-101B takes its place."
+        ],
+        [
+          "Position",
+          "CW-DUTY still identifies the duty point."
+        ],
+        [
+          "Location",
+          "The installation remains in the north pump room."
+        ],
+        [
+          "System",
+          "Both units serve the cooling-water system at different times."
+        ]
+      ]
+    },
+    "id": "INTRO03",
+    "reference": "L019",
+    "title": "Asset, position, system and location",
+    "concept": "EAM separates physical identity (Asset), functional duty (Position), physical place (Location), and service grouping (System) so removing a broken machine for shop rebuild does not erase the history of the operating duty point.",
+    "scenario": "At PLANT01, cooling pump P-101A develops severe bearing vibration at duty point CW-DUTY in the north pump room. Technicians unbolt P-101A, send it to the shop, and install spare pump P-101B into CW-DUTY so the cooling-water system resumes shift operation.",
+    "walkthrough": [
+      "Record the removal of physical asset P-101A from functional position CW-DUTY and install spare asset P-101B into CW-DUTY.",
+      "Leave location North Pump Room and system Cooling Water unchanged because neither the building nor the process circuit moved.",
+      "Query P-101A to inspect physical wear and shop rebuild costs specific to that serial unit.",
+      "Query CW-DUTY to see total downtime and how often any pump at that duty slot has failed."
+    ],
+    "verify": "Verify P-101A retains its past seal repair while now sitting out of CW-DUTY, and CW-DUTY now points to P-101B without inheriting P-101A's shop rebuild as P-101B's own fault."
   },
   {
-    "figure": {"title": "Three milestones in the pump’s life", "cards": [["Delivery", "The receipt identifies the unit supplied."], ["Commissioning", "Acceptance records when the pump entered service."], ["Retirement", "Removal closes its service period and preserves its history."]]},
-    "id": "INTRO04", "reference": "L012", "title": "The asset lifecycle, from planning to retirement",
-    "concept": "The asset lifecycle covers the decisions and records created before, during and after an asset’s working life.",
-    "scenario": "The plant adds a standby cooling-water pump and needs a record of why it was bought, when it entered service and how it eventually left service.",
-    "walkthrough": ["Plan: record the required flow, duty and approved budget.", "Acquire: link the purchase order to the receipt and capture the delivered serial number.", "Commission: record the installation position, acceptance check and service start date.", "Operate and maintain: collect readings, inspections, work orders, parts and labor against the installed asset.", "Retire: record removal date, reason and disposal or transfer. Retain the history for cost and reliability reviews."],
-    "verify": "The receipt proves delivery. The commissioning record shows acceptance into service. The retirement record closes the service period while preserving earlier work."
+    "figure": {
+      "title": "Three milestones in the pump’s life",
+      "cards": [
+        [
+          "Delivery",
+          "The receipt identifies the unit supplied."
+        ],
+        [
+          "Commissioning",
+          "Acceptance records when the pump entered service."
+        ],
+        [
+          "Retirement",
+          "Removal closes its service period and preserves its history."
+        ]
+      ]
+    },
+    "id": "INTRO04",
+    "reference": "L012",
+    "title": "The asset lifecycle, from planning to retirement",
+    "concept": "The asset lifecycle spans five connected record stages—Plan, Acquire, Commission, Operate/Maintain, and Retire—ensuring capital justification, receipt cost, active maintenance, and disposal closure reconcile end to end.",
+    "scenario": "PLANT01 justifies a standby cooling-water pump for capital budget approval, issues a purchase order, commissions the delivered serial unit at CW-STBY, runs three years of preventive maintenance, and eventually retires it after a plant upgrade.",
+    "walkthrough": [
+      "Plan: document required duty flow, criticality, and approved capital budget before buying.",
+      "Acquire: link the approved requisition and purchase order to the dock receipt to capture cost and serial number.",
+      "Commission: verify acceptance checks, attach manuals, install the asset into its position, and set service start date.",
+      "Operate and maintain: collect meter readings, inspections, work orders, parts, and labor throughout active duty.",
+      "Retire: record removal date, disposal or salvage status, and lock active work while preserving historical records for audit."
+    ],
+    "verify": "Verify that the retirement record closes open schedules and active service dates without deleting historical work orders, purchase costs, or depreciation evidence."
   },
   {
-    "figure": {"title": "Follow the evidence of a repair", "cards": [["Request", "The operator reports a leak at CW-DUTY."], ["Work order", "The planner specifies the repair and the seal required."], ["Completion", "The technician records the seal used and the result of the leak check."]]},
-    "id": "INTRO05", "reference": "L067", "title": "From a work request to a closed work order",
-    "concept": "A request reports a need. A work order records the authorized scope, resources, execution and outcome.",
-    "scenario": "An operator sees a seal leak at CW-DUTY and submits a request.",
-    "walkthrough": ["Record the symptom, position, time and installed pump identifier.", "Review the request, create the order, plan the task and reserve a seal. A reservation sets stock aside; the issue records the quantity taken.", "Record labor, the issued part and the technician’s findings. Verify the repair against the acceptance check before closure."],
-    "verify": "A closed repair should identify the asset, describe the work and contain a recorded outcome. A parts issue alone does not prove installation."
+    "figure": {
+      "title": "Follow the evidence of a repair",
+      "cards": [
+        [
+          "Request",
+          "The operator reports a leak at CW-DUTY."
+        ],
+        [
+          "Work order",
+          "The planner specifies the repair and the seal required."
+        ],
+        [
+          "Completion",
+          "The technician records the seal used and the result of the leak check."
+        ]
+      ]
+    },
+    "id": "INTRO05",
+    "reference": "L067",
+    "title": "From a work request to a closed work order",
+    "concept": "A work request captures an unvetted operational symptom; a work order authorizes scope, planned activities, reserved materials, actual bookings, and verified completion.",
+    "scenario": "An operator notices water weeping from the mechanical seal at CW-DUTY and submits a work request. The planner validates the request, converts it into an authorized work order, plans one mechanical activity with a reserved SEAL-25, and tracks technician execution through final leak verification.",
+    "walkthrough": [
+      "Capture the symptom, timestamp, duty position CW-DUTY, and installed asset P-101A on the initial work request.",
+      "Screen the request for duplicates and safety priority before approving it into an active work order.",
+      "Plan the activity trade, estimated hours, and reserve one SEAL-25 (reservation locks availability without reducing physical shelf balance).",
+      "Record actual technician labor, post the store issue of one seal, verify zero leakage on test run, and close the work order."
+    ],
+    "verify": "Verify that the closed work order links the asset, task outcome, actual hours, and posted seal issue—remembering that a reservation or parts plan alone never proves physical installation."
   },
   {
-    "figure": {"title": "What triggers the work?", "cards": [["Corrective", "A reported leak prompts repair."], ["Time-based preventive", "A scheduled inspection comes due."], ["Condition-based", "A vibration reading crosses the agreed action threshold."]]},
-    "id": "INTRO06", "reference": "L081", "title": "Corrective, preventive and condition-based maintenance",
-    "concept": "Maintenance can be triggered by an observed fault, a planned interval or a measured condition. The trigger explains why the work is due.",
-    "scenario": "The pump has a leaking seal, a monthly inspection schedule and a vibration meter.",
-    "walkthrough": ["Corrective: raise a repair for the observed leak.", "Interval-based preventive: schedule an inspection every 30 days and link each generated order back to the schedule.", "Condition-based: review a rising vibration trend against the plant’s criteria and record the decision to inspect."],
-    "verify": "The PM schedule describes recurring work. The generated order describes one occurrence. A meter reading supplies evidence for a condition decision."
+    "figure": {
+      "title": "What triggers the work?",
+      "cards": [
+        [
+          "Corrective",
+          "A reported leak prompts repair."
+        ],
+        [
+          "Time-based preventive",
+          "A scheduled inspection comes due."
+        ],
+        [
+          "Condition-based",
+          "A vibration reading crosses the agreed action threshold."
+        ]
+      ]
+    },
+    "id": "INTRO06",
+    "reference": "L081",
+    "title": "Corrective, preventive and condition-based maintenance",
+    "concept": "Every maintenance work order exists because of a trigger—an observed failure (Corrective), an elapsed interval (Preventive), or measured deterioration (Condition-Based)—and matching the right trigger to failure physics avoids both surprise breakdowns and wasteful over-maintenance.",
+    "scenario": "Pump P-101A currently has a weeping seal, a 30-day calendar inspection PM schedule, and a handheld vibration meter route. The reliability team must decide which mechanism triggers each intervention so routine checks never substitute for urgent repairs and condition limits prevent unnecessary teardowns.",
+    "walkthrough": [
+      "Raise a Corrective work order immediately for the observed seal leak because failure has already begun.",
+      "Maintain the 30-day Preventive schedule in R5PPMOBJECTS for predictable wear inspections, linking every generated order back to its PM template.",
+      "Track Condition-Based meter readings (e.g., vibration mm/s) against engineering alarm thresholds so corrective inspections trigger only when evidence crosses policy limits.",
+      "Audit work order types to measure the plant's ratio of proactive vs. reactive hours."
+    ],
+    "verify": "Confirm that PM schedules describe recurring templates, generated work orders track single occurrences, and meter readings carry dated evidence justifying condition-triggered work."
   },
   {
-    "figure": {"title": "Read the history at two levels", "cards": [["Physical unit", "Do repeat repairs follow P-101A across installations?"], ["Duty position", "Do several pumps develop the same fault at CW-DUTY?"]]},
-    "id": "INTRO07", "reference": "L077", "title": "Read an asset’s maintenance history",
-    "concept": "Asset history combines dated records. Each record answers a different question about work, cost or condition.",
-    "scenario": "On 3 May a leak was reported. WO-214 closed on 5 May with two labor hours at 40 per hour and one seal costing 18. The schedule lists the next inspection on 2 June.",
-    "walkthrough": ["Find the most recent completed repair using the work order completion date.", "Calculate recorded direct repair cost: two hours times 40, plus 18 for the seal.", "Find the next planned inspection on the schedule and keep it distinct from completed work."],
-    "verify": "WO-214 closed on 5 May. Recorded direct cost was 98. The 2 June inspection is planned work and contributes no actual repair cost yet."
+    "figure": {
+      "title": "Read the history at two levels",
+      "cards": [
+        [
+          "Physical unit",
+          "Do repeat repairs follow P-101A across installations?"
+        ],
+        [
+          "Duty position",
+          "Do several pumps develop the same fault at CW-DUTY?"
+        ]
+      ]
+    },
+    "id": "INTRO07",
+    "reference": "L077",
+    "title": "Read an asset’s maintenance history",
+    "concept": "Reading asset history accurately requires separating dated factual actuals (completed work orders, posted labor, issued parts) from forward-looking commitments (planned schedules and open estimates).",
+    "scenario": "On 3 May an operator reports a leak on P-101A. WO-214 closes on 5 May with 2 booked labor hours at 40/hour and 1 seal issued at 18, while the next 30-day PM inspection is scheduled for 2 June. Finance and reliability ask for actual YTD repair cost and the last completion date.",
+    "walkthrough": [
+      "Filter completed work orders and use the actual completion date (5 May), not the report date (3 May), to establish when the repair finished.",
+      "Sum only posted direct actuals: (2 hours × 40) + 18 material issue = 98 recorded direct repair cost.",
+      "Inspect the upcoming PM schedule (2 June) separately so planned estimates never inflate historical actual spend.",
+      "Check both P-101A's asset history and CW-DUTY's position history before drawing conclusions about chronic failure."
+    ],
+    "verify": "Verify WO-214 shows 5 May completion and 98 direct cost, while the 2 June scheduled PM contributes 0 to actual repair spend until executed."
   }
 ]

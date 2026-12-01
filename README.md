@@ -35,19 +35,19 @@ right in the browser.
 
 ## Features
 
-- **187 lessons** across 12 modules with business scenarios, step-by-step walkthroughs,
-  field documentation and verification guidance
+- **187 lessons rebuilt with First Principles &amp; the Claude Method** across 12 modules — each lesson pairs `PLANT01` business scenarios with an irreducible **Bedrock** axiom, under-the-hood **R5 Mental Model**, 3-way **Assumption Autopsy** (`Hard invariant` vs. `Site config` vs. `Common myth`), interactive **Pause &amp; Predict** Socratic checkpoint, **Production Failure Mode**, and **Feynman plain-English check**
+- **Study Method Guide (`#method`)** — explains the 5-pillar synthesis (First-Principles Deconstruction, Claude Learning Mode Socratic Guided Discovery, Mechanics-First R5 Awareness, Merrill's Instruction Cycle, and Feynman Active Recall) with copyable EAM study prompts
 - **110 SQL exercises** at four difficulty levels (Easy → Very Hard), graded against
-  two independent datasets
+  two independent datasets, plus a **32-chapter A–Z SQL Tutorial**
 - **SQL Lab** — write and run read-only SQLite queries against a 28-table training
-  database, directly in the browser (no install required)
-- **Technical Library** — 1,681 R5 database table definitions, 2,405 triggers,
+  database, directly in the browser (no install required), plus the **Restored 11.6 SQL Lab**
+- **Technical Library** — 1,713 R5 database table definitions, 2,405 triggers,
   1,629 stored procedures, an interactive ER diagram explorer and a full-text code search
-- **Workshops** — 12 business-decision scenarios linking lessons to real outcomes
-- **Assessments & Quizzes** — 51 multiple-choice questions with explanations
+- **Workshops** — 12 business-decision scenarios with First-Principles axioms and Socratic hints linking lessons to real outcomes
+- **Assessments &amp; Quizzes** — 194 scenario-based multiple-choice questions covering 100% of all 187 lessons, plus Feynman rubrics
 - **Role paths** — curriculum organized by job role (10 roles)
 - **Process flows** — five key EAM business lifecycles visualized
-- **Local-first progress** — completions, bookmarks, notes and quiz state live in
+- **Local-first progress** — completions, Socratic predictions, Feynman drafts, bookmarks, notes and quiz state live in
   `localStorage`; export / import JSON backup for device portability
 - **Offline capable** — service worker caches the app shell, fonts and visited lessons
   after the first online visit
@@ -80,18 +80,19 @@ in a text field)
 ## Content structure
 
 ```
-curriculum.json      # 180 lessons (functional / technical / consulting)
-introduction.json    # 7 intro lessons (merged at runtime as "Introduction to EAM")
-enrichment.json      # Per-lesson extra context, examples and flow diagrams
-quizzes.json         # 51 quiz questions
-challenges.json      # 110 SQL exercises with graded expected results
-catalog.json         # 1,681 R5 database table definitions
-extended.json        # Topic index and table relation data
-code_meta.json       # Trigger / procedure counts and ER edge data
-data/training.db     # Fictional 28-table SQLite training database
-data/practice-*.db   # Two SQLite datasets used for SQL exercise grading
-data/docs-*.json     # Chunked source document pages (lazy-loaded)
-data/code-*.json     # Chunked recovered SQL objects (lazy-loaded)
+curriculum.json       # 180 lessons (functional / technical / consulting)
+introduction.json     # 7 intro lessons (merged at runtime as "Introduction to EAM")
+first-principles.json # 187 First Principles + Claude Method guides (bedrock, R5 mental model, Socratic, Feynman)
+enrichment.json       # 187 per-lesson worked examples, context & flow diagrams (plus 35 page entries)
+quizzes.json          # 194 scenario-based quiz questions (100% lesson coverage)
+challenges.json       # 110 SQL exercises with graded expected results
+catalog.json          # 1,713 R5 database table definitions
+extended.json         # Topic index and table relation data
+code_meta.json        # Trigger / procedure counts and ER edge data
+data/training.db      # Fictional 28-table SQLite training database
+data/practice-*.db    # Two SQLite datasets used for SQL exercise grading
+data/docs-*.json      # Chunked source document pages (lazy-loaded)
+data/code-*.json      # Chunked recovered SQL objects (lazy-loaded)
 ```
 
 All JSON files are **hand-authored source** — none is code-generated from another.
@@ -211,10 +212,11 @@ eam-academy/
 ├── CONTRIBUTING.md         # Contribution guidelines
 ├── curriculum.json         # 180 lessons
 ├── introduction.json       # 7 intro lessons
-├── enrichment.json         # Per-lesson enrichment data
-├── quizzes.json            # 51 quiz questions
+├── first-principles.json   # 187 First Principles + Claude Method guides
+├── enrichment.json         # 187 per-lesson enrichment entries + 35 page keys
+├── quizzes.json            # 194 scenario-based quiz questions
 ├── challenges.json         # 110 SQL exercises
-├── catalog.json            # 1,681 R5 table definitions
+├── catalog.json            # 1,713 R5 table definitions
 ├── extended.json           # Topic index + ER relations
 ├── code_meta.json          # Code object metadata
 ├── practice.sql            # Reference SQL (not loaded at runtime)

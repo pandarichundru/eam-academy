@@ -1,64 +1,2703 @@
 [
- {"id":"Q01","module":"Fundamentals","lesson":"EAM fundamentals and equipment types","q":"A cooling pump fails and is physically swapped out for a spare pump, but engineering wants continuous failure and cost history for that pump duty spot. Which two equipment types keep those concepts separate?","options":["Store the spare as a Location and the duty spot as a System","Keep the duty spot as a Position and register each physical pump as an Asset","Create two Locations and merge their work orders manually","Use a Dataspy filter to rename the old pump code"],"answer":1,"explain":"A Position represents the maintained functional duty, while an Asset represents the installed physical serialized pump. Swapping the Asset onto the Position preserves functional history while keeping physical asset history separate."},
- {"id":"Q02","module":"Fundamentals","lesson":"Dataspy saved filters","q":"A planner needs a custom overdue work order filter without altering the shared team list view. What is the safest approach?","options":["Edit the global public Dataspy directly","Copy the existing Dataspy, modify criteria, and save a personal copy","Disable Multi-Organization Security for the screen","Export all records to Excel every morning"],"answer":1,"explain":"Copying an existing Dataspy into a personal saved filter protects shared team views while giving the planner tailored criteria."},
- {"id":"Q03","module":"Fundamentals","lesson":"Electronic records and signatures","q":"Why are ordinary record comments insufficient for regulated GMP or safety approvals?","options":["Comments cannot be saved on work orders","Comments do not create immutable snapshot and e-signature evidence tied to controlled attribute transitions","Comments delete after 30 days","Comments are only visible to administrators"],"answer":1,"explain":"Electronic records and signatures capture controlled snapshots, user identity, timestamp, and meaning for regulated changes."},
-
- {"id":"Q04","module":"Equipment management","lesson":"Creating assets","q":"Which installation parameters govern automatic asset numbering and procurement asset recognition on purchase orders?","options":["POCURR and PRICETYP","AUTOANUM and ASSETASS","DSSLTIME and BOOKDATE","MULTIORG and COMDAYS"],"answer":1,"explain":"AUTOANUM controls automatic asset numbering, while ASSETASS determines whether asset-tracked items are recognized from purchasing."},
- {"id":"Q05","module":"Equipment management","lesson":"Physical and logical meters","q":"When a physical hour meter on a compressor reaches its maximum reading and is replaced, which meter type retains total accumulated lifetime usage for PM scheduling?","options":["Physical meter only","Logical meter","Temporary Dataspy counter","Linear segment meter"],"answer":1,"explain":"Logical meters track accumulated equipment usage across physical meter rollovers or replacements and drive meter-based PM due calculations."},
- {"id":"Q06","module":"Equipment management","lesson":"Equipment hierarchies","q":"In what order should equipment hierarchy master records be created or loaded during data setup?","options":["Child assets first, then parent systems","Parent records before child records","Random order, then run a trigger","Locations last after work orders close"],"answer":1,"explain":"Parent records (e.g., Location, System, Position) must exist before associating child records beneath them."},
-
- {"id":"Q07","module":"Materials and inventory","lesson":"Part reservations","q":"A planner creates a part reservation for 1 SEAL-25 on WO-1001. Store MAIN has 3 on hand. What changes immediately?","options":["On-hand drops to 2 and material cost posts to WO-1001","On-hand stays 3 while available quantity drops to 2; no cost posts until an Issue occurs","Purchase order 301 is automatically closed","The seal is transferred to REMOTE store"],"answer":1,"explain":"Reservations commit planned demand (reducing available quantity) without changing physical on-hand stock or posting issue costs."},
- {"id":"Q08","module":"Materials and inventory","lesson":"Units of measure and conversions","q":"Filters are bought in boxes of 10 (BOX) and issued individually (EA). After receiving 1 BOX, stock should increase by:","options":["1 EA at full box price","10 EA at one-tenth the box unit price","10 BOX","1 EA with zero unit cost"],"answer":1,"explain":"Proper UOM conversion (1 BOX = 10 EA) converts both quantity and unit valuation consistently."},
- {"id":"Q09","module":"Materials and inventory","lesson":"Store-to-store issues","q":"MAIN dispatches 2 bearings to REMOTE via a store-to-store issue. When does REMOTE on-hand stock increase?","options":["Immediately on dispatch from MAIN","Only after REMOTE processes the matching store-to-store receipt","When the purchase requisition is approved","At midnight batch close"],"answer":1,"explain":"Store-to-store transfers separate dispatch (issue) from destination arrival (receipt) so in-transit stock is tracked accurately."},
-
- {"id":"Q10","module":"Purchasing management","lesson":"Converting requisitions into POs","q":"Two approved requisition lines fail to combine onto a single purchase order. Which configuration area should you inspect first?","options":["PM generation windows","Currency/supplier grouping rules such as POCURR","Equipment meter rollover settings","Start Center KPI ranges"],"answer":1,"explain":"Supplier, organization, and currency grouping rules (including POCURR) govern whether approved requisition lines can merge onto one PO."},
- {"id":"Q11","module":"Materials and inventory","lesson":"Purchase order receipts","q":"Supplier delivers 3 of 5 ordered seals against PO-301 line 1. What is the correct state after processing the receipt?","options":["PO-301 is forced Closed and 2 seals are written off","3 seals are received into stock and 2 remain open on PO-301 line 1","A new requisition is auto-created for 5 seals","Invoice voucher automatically pays for 5 seals"],"answer":1,"explain":"A partial receipt records the 3 delivered units and leaves 2 open for subsequent delivery."},
- {"id":"Q12","module":"Purchasing management","lesson":"Invoice vouchers","q":"Three-way invoice matching compares which three records before settlement?","options":["Work request, PM schedule, and meter reading","Purchase order, receipt evidence, and supplier invoice","Asset class, bin code, and trade rate","Requisition, pick ticket, and linear segment"],"answer":1,"explain":"Invoice vouchers reconcile ordered price/terms (PO), delivered quantity (Receipts), and billed amounts (Invoice)."},
-
- {"id":"Q13","module":"Work management","lesson":"Regular work order lifecycle","q":"Why is a work order activity number (e.g., 10) insufficient by itself as a reporting join key?","options":["Activities do not store trades","Activity numbers are scoped per parent work order (ACT_EVENT + ACT_ACT)","Activities are deleted when a work order closes","Activity numbers only exist on PM templates"],"answer":1,"explain":"Multiple work orders all have Activity 10; the composite key is Work Order + Activity (ACT_EVENT, ACT_ACT in R5ACTIVITIES)."},
- {"id":"Q14","module":"Work management","lesson":"Booking actual labor","q":"What is the difference between planned effort on an activity and booked labor?","options":["They are stored in the same column and overwrite each other","Planned effort is an estimate; booked labor posts actual hours and labor costs","Booked labor only applies to contractors","Planned effort automatically closes the work order"],"answer":1,"explain":"Planned/estimated hours remain planning benchmarks, whereas labor booking records actual execution hours and financial postings."},
- {"id":"Q15","module":"Work management","lesson":"Closing completed work orders","q":"A supervisor has full screen edit rights on Work Orders, yet gets an error when changing status to Closed. What is the most likely cause?","options":["The browser cache is full","Missing status transition authorization or incomplete mandatory checklists/open transactions","The equipment has no warranty","The Dataspy filter is set to Open"],"answer":1,"explain":"Status transition authorizations and closure prerequisites (checklists, closing codes, open child WOs) are enforced independently of basic screen update rights."},
-
- {"id":"Q16","module":"Preventive maintenance","lesson":"Creating PM schedules","q":"What determines when a meter-based PM schedule such as COMP500 becomes due?","options":["Calendar day of the week only","Logical meter readings compared against last service, interval, and generation windows","Number of spare parts in MAIN store","Last purchase order date"],"answer":1,"explain":"Meter-based PMs track logical meter progression against the configured interval and generation window."},
- {"id":"Q17","module":"Preventive maintenance","lesson":"Generating work orders in batches","q":"Before committing batch PM work order generation across a plant, what should a planner always do?","options":["Delete existing open work orders","Run Preview with narrow criteria and inspect duplicates/existing open PMs","Disable status authorizations","Change all intervals to 1 day"],"answer":1,"explain":"Previewing candidates on Generate Work Orders prevents duplicate work orders and verifies selection parameters safely."},
- {"id":"Q18","module":"Preventive maintenance","lesson":"PM plan headers","q":"When should you use a PM Plan instead of a single standalone PM Schedule?","options":["When one equipment asset needs coordinated recurring intervals (e.g., 30-day & 90-day packages) under one plan","When creating a one-time breakdown repair","When defining store bin codes","When configuring OAuth 2.0"],"answer":0,"explain":"PM plans coordinate multiple related recurring schedules across equipment packages."},
-
- {"id":"Q19","module":"Inspection, safety and calibration","lesson":"Permit-to-work management","q":"Does associating a permit code on a work order by itself authorize hazardous field work?","options":["Yes, saving the work order grants physical site clearance","No—the site permit-to-work workflow, isolations, and authorized signoffs must still be completed","Only if the asset is in PLANT01","Only on PM work orders"],"answer":1,"explain":"A master permit association identifies requirements; physical work requires active permit issuance, isolations, and authorized signoff."},
- {"id":"Q20","module":"Inspection, safety and calibration","lesson":"Calibration management","q":"Why do calibration records capture both As-Found and As-Left readings?","options":["To calculate payroll overtime","To document whether the instrument was out of tolerance prior to adjustment and confirm accuracy after adjustment","To double the inventory cost","To bypass safety matrix rules"],"answer":1,"explain":"As-Found proves historical measurement validity (or triggers out-of-tolerance review), while As-Left verifies post-adjustment compliance."},
- {"id":"Q21","module":"Inspection, safety and calibration","lesson":"Nonconformity records","q":"Creating a nonconformity record for pump corrosion means the repair is complete. True or false?","options":["True, nonconformity records auto-close work","False—it documents condition evidence and requires observations/disposition to resolve","True, if attached to a location","True, for Beginner roles"],"answer":1,"explain":"Nonconformities track condition evidence and follow-up observations until an authorized disposition closes the issue."},
-
- {"id":"Q22","module":"Specialized modules","lesson":"Shutdown work orders","q":"How do shutdown groupings help during a planned plant outage?","options":["They bypass all inventory reservations","They coordinate related work templates, equipment scope, and outage scheduling across multiple jobs","They delete PM history","They replace general ledger accounts"],"answer":1,"explain":"Shutdown groupings organize and generate related outage work orders under a unified outage scope and budget."},
- {"id":"Q23","module":"Specialized modules","lesson":"Project budget codes","q":"Why must project budget codes be mapped cleanly across labor, materials, and child work orders?","options":["To prevent the same expense from being double-counted or misclassified in financial reporting","To disable store security","To rename equipment classes","To convert boxes to eaches"],"answer":0,"explain":"Consistent budget code mapping avoids overlapping or duplicated cost totals in project reporting."},
- {"id":"Q24","module":"Specialized modules","lesson":"Compatible units and overhead estimation","q":"What is the purpose of Compatible Units Overhead Codes?","options":["To apply standardized percentage or fixed markups to labor, parts, tools, or services in CU estimates","To configure mobile SSO login","To reset physical hour meters","To edit SQL triggers"],"answer":0,"explain":"CU overhead codes layer approved indirect costs onto compatible unit project estimates."},
-
- {"id":"Q25","module":"Administration","lesson":"Organizations and multi-org security","q":"Why should Multi-Organization Security (MOS) design be finalized carefully before go-live?","options":["MOS only affects font colors","Enabling MOS for an entity affects record ownership/visibility and can be irreversible","MOS deletes all Dataspy filters nightly","MOS is only for SQLite labs"],"answer":1,"explain":"MOS governs organization columns and visibility across tables and can be irreversible once enabled for entities."},
- {"id":"Q26","module":"Administration","lesson":"Status authorizations","q":"Where should you configure who is allowed to move a work order from Awaiting Approval to Approved?","options":["Screen layout designer","User Group Status Authorizations","Equipment Categories","Purchase Order Clauses"],"answer":1,"explain":"Status authorizations per user group control allowed from-status → to-status transitions separately from general edit rights."},
- {"id":"Q27","module":"Administration","lesson":"User-defined fields","q":"How do User-Defined Fields (UDFs) differ from Custom Fields?","options":["UDFs are fixed extra columns on supported screens/tables, whereas Custom Fields attach dynamically by Class","UDFs require writing C# plugins","Custom Fields cannot be reported","There is no difference"],"answer":0,"explain":"UDFs reside as predefined extension attributes on supported entities, while Custom Fields vary dynamically by Equipment/Part Class."},
-
- {"id":"Q28","module":"Customization and integration","lesson":"Work order alerts","q":"Before enabling an Alert Management rule in production, what driver and test step are essential?","options":["Verify the ALRT job driver and test with Preview Grid / non-production data","Grant all users admin privileges","Run raw DELETE statements in Before SQL","Turn off Multi-Org Security"],"answer":0,"explain":"Alert execution relies on the ALRT driver, and Preview Grid validates query scope before live notifications or auto-actions fire."},
- {"id":"Q29","module":"Customization and integration","lesson":"Imports and exports","q":"What is the safest rollout pattern for an initial master data import?","options":["Import all 50,000 rows directly into production","Test a small sanitized sample in non-production, reconcile counts/keys, and inspect rejected rows","Skip dependency order and fix parent links in SQL later","Disable all validation triggers"],"answer":1,"explain":"Small sanitized test batches catch mapping, dependency, and validation issues before full migration."},
- {"id":"Q30","module":"Customization and integration","lesson":"GIS and Esri feature synchronization","q":"During GIS attribute mapping, what happens if a mapped EAM equipment field is empty?","options":["GIS always preserves its old value","If a mapping exists, an empty EAM field can overwrite the GIS profile attribute value","Synchronization aborts the database","A new organization is created"],"answer":1,"explain":"As documented in Hexagon Help, mapped fields populate GIS attributes based on EAM data even when empty."},
-
- {"id":"Q31","module":"Database and SQL","lesson":"Work order and activity composite keys","q":"In the synthetic training schema (and R5ACTIVITIES), why must you join labor_entries to activities on BOTH wo and activity?","options":["SQLite forbids single-column joins","Because activity numbers (10, 20) repeat across work orders; joining on activity alone cross-multiplies rows","Because wo is always NULL","To sort descending automatically"],"answer":1,"explain":"Activity numbers are only unique within their parent work order, so both (wo, activity) — mirroring (ACT_EVENT, ACT_ACT) — are needed."},
- {"id":"Q32","module":"Database and SQL","lesson":"Reservations and available quantity","q":"Why does the reservation availability query aggregate reservations inside a CTE before joining to stock?","options":["To avoid multiplying stock rows when multiple work orders reserve the same part and store","Because CTEs bypass read-only security","Because LEFT JOIN cannot use two columns","To delete expired reservations"],"answer":0,"explain":"Pre-aggregating reservations by (part, store) ensures a 1-to-1 join against stock so on-hand quantities are never duplicated."},
- {"id":"Q33","module":"Database and SQL","lesson":"Meter reading sequence","q":"Which SQL window function computes the usage delta between consecutive meter readings without a self-join?","options":["COUNT(*) OVER()","LAG(reading) OVER (PARTITION BY meter ORDER BY reading_date, id)","ROW_NUMBER()","GROUP_CONCAT()"],"answer":1,"explain":"LAG() accesses the prior ordered reading within each meter partition cleanly."},
-
- {"id":"Q34","module":"Implementation and troubleshooting","lesson":"Requirements and fit-gap analysis","q":"During fit-gap analysis, when should a team propose custom code or Flex SQL?","options":["Before reviewing delivered configuration options","Only after evaluating delivered screens, user codes, UDFs, and configuration and documenting a genuine gap","For every label rename","Never document gaps"],"answer":1,"explain":"Delivered configuration should always be evaluated before introducing custom maintenance overhead."},
- {"id":"Q35","module":"Implementation and troubleshooting","lesson":"Work order closeout troubleshooting","q":"A planner cannot close a completed work order. What is the correct troubleshooting sequence?","options":["Update the database status column directly in SQL","Capture exact error/status, check status authorization, open activities, mandatory checklists, and unposted transactions","Delete the work order and re-enter it closed","Grant administrator role to the planner"],"answer":1,"explain":"Controls exist for audit and financial integrity; diagnose the exact blocking rule rather than bypassing it."},
- {"id":"Q36","module":"Implementation and troubleshooting","lesson":"Production support and incident triage","q":"A user reports a work order is 'missing' from their list screen. What two checks immediately distinguish visibility filtering from missing data?","options":["Restart the database server","Check the active Dataspy filter and the user's Multi-Organization Security / group permissions","Reinstall the browser","Delete recent labor bookings"],"answer":1,"explain":"Dataspy criteria and MOS/group security are the top causes of records appearing missing to a specific user."},
- {"id":"Q37","module":"Equipment management","lesson":"Equipment setup prerequisites","q":"[Beginner] Two sites use the same pump label. What should a planner verify before recording work?","options":["Asset identity and organization","Display color","Supplier payment terms"],"answer":0,"explain":"An organization and asset identifier distinguish otherwise similar labels."},
- {"id":"Q38","module":"Equipment management","lesson":"Equipment hierarchies","q":"[Beginner] A motor is moved between pump assemblies. Which record should follow the physical motor?","options":["The old position description","Its serialized asset history","The parent location name"],"answer":1,"explain":"The asset identity stays with the motor across installations."},
- {"id":"Q39","module":"Materials and inventory","lesson":"Units of measure and conversions","q":"[Beginner] A store buys boxes of 12 seals and issues individual seals. What must be defined?","options":["A new trade","A second currency","A box-to-each conversion"],"answer":2,"explain":"A unit conversion makes purchased and issued quantities comparable."},
- {"id":"Q40","module":"Materials and inventory","lesson":"Part-store association and replenishment","q":"[Beginner] Why can a part have different reorder levels in two stores?","options":["Demand and lead time can differ by store","The part must have different dimensions","Supplier invoices require identical stock"],"answer":0,"explain":"Replenishment settings apply to the local stocking decision."},
- {"id":"Q41","module":"Materials and inventory","lesson":"Part reservations","q":"[Beginner] Five seals are on hand and three are reserved. With no other commitments, how many are available?","options":["Five","Two","Eight"],"answer":1,"explain":"Reserved units remain on hand but are committed to planned work."},
- {"id":"Q42","module":"Work management","lesson":"Task plan checklists","q":"[Intermediate] Which checklist entry gives a supervisor verifiable evidence?","options":["Pump looks fine","Technician arrived","Measured vibration with units and acceptance range"],"answer":2,"explain":"A measured value and criterion support consistent review."},
- {"id":"Q43","module":"Work management","lesson":"Work order material planning","q":"[Intermediate] What distinguishes a material plan from an issue?","options":["A plan forecasts demand and an issue records consumption","Both prove consumption","An issue requests a quote"],"answer":0,"explain":"Charging actual consumption requires a posted transaction."},
- {"id":"Q44","module":"Preventive maintenance","lesson":"Creating PM schedules","q":"[Intermediate] A schedule is due every 500 operating hours. What input determines its next due point?","options":["Invoice date","A valid operating-hour meter reading","Calendar month alone"],"answer":1,"explain":"Usage-based PM depends on accumulated equipment usage."},
- {"id":"Q45","module":"Preventive maintenance","lesson":"Equipment on PM plans","q":"[Intermediate] Why review equipment associations before generating PM orders?","options":["They close outstanding invoices","They rename the PM template","They identify which assets receive work"],"answer":2,"explain":"The association connects a maintenance plan to its targets."},
- {"id":"Q46","module":"Inspection, safety and calibration","lesson":"Calibration management","q":"[Intermediate] A gauge is outside tolerance before adjustment. Which result must be retained?","options":["The as-found reading","Only the adjusted reading","Only the next due date"],"answer":0,"explain":"As-found evidence supports review of measurements made before calibration."},
- {"id":"Q47","module":"Database and SQL","lesson":"SELECT and filtering","q":"[Advanced] Which filter selects work orders with no assigned equipment code?","options":["equipment_code = NULL","equipment_code IS NULL","equipment_code = 0"],"answer":1,"explain":"SQL uses IS NULL to test for a missing value."},
- {"id":"Q48","module":"Implementation and troubleshooting","lesson":"Cost reconciliation and reporting design","q":"[Advanced] Labor and material each have several rows per order. How should total cost be calculated?","options":["Join both detail sets then sum","Sum distinct numeric amounts","Aggregate each source per order before joining"],"answer":2,"explain":"Independent detail joins multiply rows and can inflate totals."},
- {"id":"Q49","module":"Materials and inventory","lesson":"Purchase order receipts","q":"[Advanced] A line orders ten bearings. Two receipts deliver three each. How many remain due?","options":["Four","Seven","Zero"],"answer":0,"explain":"Aggregate both receipts at purchase-line level before subtracting."},
- {"id":"Q50","module":"Implementation and troubleshooting","lesson":"Cost reconciliation and reporting design","q":"[Advanced] A pump seal leaks after shaft misalignment. Which pairing preserves diagnostic meaning?","options":["Failure mode: pump. Cause: seal","Failure mode: leak. Cause: misalignment","Failure mode: repair. Cause: closed"],"answer":1,"explain":"Separate observed failure from its underlying cause for repeat-failure analysis."},
- {"id":"Q51","module":"Database and SQL","lesson":"Schema evidence and query diagnostics","q":"[Advanced] Two meter readings share a date. What makes a previous-reading calculation repeatable?","options":["Removing the meter partition","Sorting by reading value alone","A stable secondary ordering key"],"answer":2,"explain":"A unique tie-breaker fixes the sequence within each meter."}
+  {
+    "id": "Q01",
+    "module": "Fundamentals",
+    "lesson": "EAM fundamentals and equipment types",
+    "q": "A cooling pump fails and is physically swapped out for a spare pump, but engineering wants continuous failure and cost history for that pump duty spot. Which two equipment types keep those concepts separate?",
+    "options": [
+      "Store the spare as a Location and the duty spot as a System",
+      "Keep the duty spot as a Position and register each physical pump as an Asset",
+      "Create two Locations and merge their work orders manually",
+      "Use a Dataspy filter to rename the old pump code"
+    ],
+    "answer": 1,
+    "explain": "A Position represents the maintained functional duty, while an Asset represents the installed physical serialized pump. Swapping the Asset onto the Position preserves functional history while keeping physical asset history separate."
+  },
+  {
+    "id": "Q02",
+    "module": "Fundamentals",
+    "lesson": "Dataspy saved filters",
+    "q": "A planner needs a custom overdue work order filter without altering the shared team list view. What is the safest approach?",
+    "options": [
+      "Edit the global public Dataspy directly",
+      "Copy the existing Dataspy, modify criteria, and save a personal copy",
+      "Disable Multi-Organization Security for the screen",
+      "Export all records to Excel every morning"
+    ],
+    "answer": 1,
+    "explain": "Copying an existing Dataspy into a personal saved filter protects shared team views while giving the planner tailored criteria."
+  },
+  {
+    "id": "Q03",
+    "module": "Fundamentals",
+    "lesson": "Electronic records and signatures",
+    "q": "Why are ordinary record comments insufficient for regulated GMP or safety approvals?",
+    "options": [
+      "Comments cannot be saved on work orders",
+      "Comments do not create immutable snapshot and e-signature evidence tied to controlled attribute transitions",
+      "Comments delete after 30 days",
+      "Comments are only visible to administrators"
+    ],
+    "answer": 1,
+    "explain": "Electronic records and signatures capture controlled snapshots, user identity, timestamp, and meaning for regulated changes."
+  },
+  {
+    "id": "Q04",
+    "module": "Equipment management",
+    "lesson": "Creating assets",
+    "q": "Which installation parameters govern automatic asset numbering and procurement asset recognition on purchase orders?",
+    "options": [
+      "POCURR and PRICETYP",
+      "AUTOANUM and ASSETASS",
+      "DSSLTIME and BOOKDATE",
+      "MULTIORG and COMDAYS"
+    ],
+    "answer": 1,
+    "explain": "AUTOANUM controls automatic asset numbering, while ASSETASS determines whether asset-tracked items are recognized from purchasing."
+  },
+  {
+    "id": "Q05",
+    "module": "Equipment management",
+    "lesson": "Physical and logical meters",
+    "q": "When a physical hour meter on a compressor reaches its maximum reading and is replaced, which meter type retains total accumulated lifetime usage for PM scheduling?",
+    "options": [
+      "Physical meter only",
+      "Logical meter",
+      "Temporary Dataspy counter",
+      "Linear segment meter"
+    ],
+    "answer": 1,
+    "explain": "Logical meters track accumulated equipment usage across physical meter rollovers or replacements and drive meter-based PM due calculations."
+  },
+  {
+    "id": "Q06",
+    "module": "Equipment management",
+    "lesson": "Equipment hierarchies",
+    "q": "In what order should equipment hierarchy master records be created or loaded during data setup?",
+    "options": [
+      "Child assets first, then parent systems",
+      "Parent records before child records",
+      "Random order, then run a trigger",
+      "Locations last after work orders close"
+    ],
+    "answer": 1,
+    "explain": "Parent records (e.g., Location, System, Position) must exist before associating child records beneath them."
+  },
+  {
+    "id": "Q07",
+    "module": "Materials and inventory",
+    "lesson": "Part reservations",
+    "q": "A planner creates a part reservation for 1 SEAL-25 on WO-1001. Store MAIN has 3 on hand. What changes immediately?",
+    "options": [
+      "On-hand drops to 2 and material cost posts to WO-1001",
+      "On-hand stays 3 while available quantity drops to 2; no cost posts until an Issue occurs",
+      "Purchase order 301 is automatically closed",
+      "The seal is transferred to REMOTE store"
+    ],
+    "answer": 1,
+    "explain": "Reservations commit planned demand (reducing available quantity) without changing physical on-hand stock or posting issue costs."
+  },
+  {
+    "id": "Q08",
+    "module": "Materials and inventory",
+    "lesson": "Units of measure and conversions",
+    "q": "Filters are bought in boxes of 10 (BOX) and issued individually (EA). After receiving 1 BOX, stock should increase by:",
+    "options": [
+      "1 EA at full box price",
+      "10 EA at one-tenth the box unit price",
+      "10 BOX",
+      "1 EA with zero unit cost"
+    ],
+    "answer": 1,
+    "explain": "Proper UOM conversion (1 BOX = 10 EA) converts both quantity and unit valuation consistently."
+  },
+  {
+    "id": "Q09",
+    "module": "Materials and inventory",
+    "lesson": "Store-to-store issues",
+    "q": "MAIN dispatches 2 bearings to REMOTE via a store-to-store issue. When does REMOTE on-hand stock increase?",
+    "options": [
+      "Immediately on dispatch from MAIN",
+      "Only after REMOTE processes the matching store-to-store receipt",
+      "When the purchase requisition is approved",
+      "At midnight batch close"
+    ],
+    "answer": 1,
+    "explain": "Store-to-store transfers separate dispatch (issue) from destination arrival (receipt) so in-transit stock is tracked accurately."
+  },
+  {
+    "id": "Q10",
+    "module": "Purchasing management",
+    "lesson": "Converting requisitions into POs",
+    "q": "Two approved requisition lines fail to combine onto a single purchase order. Which configuration area should you inspect first?",
+    "options": [
+      "PM generation windows",
+      "Currency/supplier grouping rules such as POCURR",
+      "Equipment meter rollover settings",
+      "Start Center KPI ranges"
+    ],
+    "answer": 1,
+    "explain": "Supplier, organization, and currency grouping rules (including POCURR) govern whether approved requisition lines can merge onto one PO."
+  },
+  {
+    "id": "Q11",
+    "module": "Materials and inventory",
+    "lesson": "Purchase order receipts",
+    "q": "Supplier delivers 3 of 5 ordered seals against PO-301 line 1. What is the correct state after processing the receipt?",
+    "options": [
+      "PO-301 is forced Closed and 2 seals are written off",
+      "3 seals are received into stock and 2 remain open on PO-301 line 1",
+      "A new requisition is auto-created for 5 seals",
+      "Invoice voucher automatically pays for 5 seals"
+    ],
+    "answer": 1,
+    "explain": "A partial receipt records the 3 delivered units and leaves 2 open for subsequent delivery."
+  },
+  {
+    "id": "Q12",
+    "module": "Purchasing management",
+    "lesson": "Invoice vouchers",
+    "q": "Three-way invoice matching compares which three records before settlement?",
+    "options": [
+      "Work request, PM schedule, and meter reading",
+      "Purchase order, receipt evidence, and supplier invoice",
+      "Asset class, bin code, and trade rate",
+      "Requisition, pick ticket, and linear segment"
+    ],
+    "answer": 1,
+    "explain": "Invoice vouchers reconcile ordered price/terms (PO), delivered quantity (Receipts), and billed amounts (Invoice)."
+  },
+  {
+    "id": "Q13",
+    "module": "Work management",
+    "lesson": "Regular work order lifecycle",
+    "q": "Why is a work order activity number (e.g., 10) insufficient by itself as a reporting join key?",
+    "options": [
+      "Activities do not store trades",
+      "Activity numbers are scoped per parent work order (ACT_EVENT + ACT_ACT)",
+      "Activities are deleted when a work order closes",
+      "Activity numbers only exist on PM templates"
+    ],
+    "answer": 1,
+    "explain": "Multiple work orders all have Activity 10; the composite key is Work Order + Activity (ACT_EVENT, ACT_ACT in R5ACTIVITIES)."
+  },
+  {
+    "id": "Q14",
+    "module": "Work management",
+    "lesson": "Booking actual labor",
+    "q": "What is the difference between planned effort on an activity and booked labor?",
+    "options": [
+      "They are stored in the same column and overwrite each other",
+      "Planned effort is an estimate; booked labor posts actual hours and labor costs",
+      "Booked labor only applies to contractors",
+      "Planned effort automatically closes the work order"
+    ],
+    "answer": 1,
+    "explain": "Planned/estimated hours remain planning benchmarks, whereas labor booking records actual execution hours and financial postings."
+  },
+  {
+    "id": "Q15",
+    "module": "Work management",
+    "lesson": "Closing completed work orders",
+    "q": "A supervisor has full screen edit rights on Work Orders, yet gets an error when changing status to Closed. What is the most likely cause?",
+    "options": [
+      "The browser cache is full",
+      "Missing status transition authorization or incomplete mandatory checklists/open transactions",
+      "The equipment has no warranty",
+      "The Dataspy filter is set to Open"
+    ],
+    "answer": 1,
+    "explain": "Status transition authorizations and closure prerequisites (checklists, closing codes, open child WOs) are enforced independently of basic screen update rights."
+  },
+  {
+    "id": "Q16",
+    "module": "Preventive maintenance",
+    "lesson": "Creating PM schedules",
+    "q": "What determines when a meter-based PM schedule such as COMP500 becomes due?",
+    "options": [
+      "Calendar day of the week only",
+      "Logical meter readings compared against last service, interval, and generation windows",
+      "Number of spare parts in MAIN store",
+      "Last purchase order date"
+    ],
+    "answer": 1,
+    "explain": "Meter-based PMs track logical meter progression against the configured interval and generation window."
+  },
+  {
+    "id": "Q17",
+    "module": "Preventive maintenance",
+    "lesson": "Generating work orders in batches",
+    "q": "Before committing batch PM work order generation across a plant, what should a planner always do?",
+    "options": [
+      "Delete existing open work orders",
+      "Run Preview with narrow criteria and inspect duplicates/existing open PMs",
+      "Disable status authorizations",
+      "Change all intervals to 1 day"
+    ],
+    "answer": 1,
+    "explain": "Previewing candidates on Generate Work Orders prevents duplicate work orders and verifies selection parameters safely."
+  },
+  {
+    "id": "Q18",
+    "module": "Preventive maintenance",
+    "lesson": "PM plan headers",
+    "q": "When should you use a PM Plan instead of a single standalone PM Schedule?",
+    "options": [
+      "When one equipment asset needs coordinated recurring intervals (e.g., 30-day & 90-day packages) under one plan",
+      "When creating a one-time breakdown repair",
+      "When defining store bin codes",
+      "When configuring OAuth 2.0"
+    ],
+    "answer": 0,
+    "explain": "PM plans coordinate multiple related recurring schedules across equipment packages."
+  },
+  {
+    "id": "Q19",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Permit-to-work management",
+    "q": "Does associating a permit code on a work order by itself authorize hazardous field work?",
+    "options": [
+      "Yes, saving the work order grants physical site clearance",
+      "No—the site permit-to-work workflow, isolations, and authorized signoffs must still be completed",
+      "Only if the asset is in PLANT01",
+      "Only on PM work orders"
+    ],
+    "answer": 1,
+    "explain": "A master permit association identifies requirements; physical work requires active permit issuance, isolations, and authorized signoff."
+  },
+  {
+    "id": "Q20",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Calibration management",
+    "q": "Why do calibration records capture both As-Found and As-Left readings?",
+    "options": [
+      "To calculate payroll overtime",
+      "To document whether the instrument was out of tolerance prior to adjustment and confirm accuracy after adjustment",
+      "To double the inventory cost",
+      "To bypass safety matrix rules"
+    ],
+    "answer": 1,
+    "explain": "As-Found proves historical measurement validity (or triggers out-of-tolerance review), while As-Left verifies post-adjustment compliance."
+  },
+  {
+    "id": "Q21",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Nonconformity records",
+    "q": "Creating a nonconformity record for pump corrosion means the repair is complete. True or false?",
+    "options": [
+      "True, nonconformity records auto-close work",
+      "False—it documents condition evidence and requires observations/disposition to resolve",
+      "True, if attached to a location",
+      "True, for Beginner roles"
+    ],
+    "answer": 1,
+    "explain": "Nonconformities track condition evidence and follow-up observations until an authorized disposition closes the issue."
+  },
+  {
+    "id": "Q22",
+    "module": "Specialized modules",
+    "lesson": "Shutdown work orders",
+    "q": "How do shutdown groupings help during a planned plant outage?",
+    "options": [
+      "They bypass all inventory reservations",
+      "They coordinate related work templates, equipment scope, and outage scheduling across multiple jobs",
+      "They delete PM history",
+      "They replace general ledger accounts"
+    ],
+    "answer": 1,
+    "explain": "Shutdown groupings organize and generate related outage work orders under a unified outage scope and budget."
+  },
+  {
+    "id": "Q23",
+    "module": "Specialized modules",
+    "lesson": "Project budget codes",
+    "q": "Why must project budget codes be mapped cleanly across labor, materials, and child work orders?",
+    "options": [
+      "To prevent the same expense from being double-counted or misclassified in financial reporting",
+      "To disable store security",
+      "To rename equipment classes",
+      "To convert boxes to eaches"
+    ],
+    "answer": 0,
+    "explain": "Consistent budget code mapping avoids overlapping or duplicated cost totals in project reporting."
+  },
+  {
+    "id": "Q24",
+    "module": "Specialized modules",
+    "lesson": "Compatible units and overhead estimation",
+    "q": "What is the purpose of Compatible Units Overhead Codes?",
+    "options": [
+      "To apply standardized percentage or fixed markups to labor, parts, tools, or services in CU estimates",
+      "To configure mobile SSO login",
+      "To reset physical hour meters",
+      "To edit SQL triggers"
+    ],
+    "answer": 0,
+    "explain": "CU overhead codes layer approved indirect costs onto compatible unit project estimates."
+  },
+  {
+    "id": "Q25",
+    "module": "Administration",
+    "lesson": "Organizations and multi-org security",
+    "q": "Why should Multi-Organization Security (MOS) design be finalized carefully before go-live?",
+    "options": [
+      "MOS only affects font colors",
+      "Enabling MOS for an entity affects record ownership/visibility and can be irreversible",
+      "MOS deletes all Dataspy filters nightly",
+      "MOS is only for SQLite labs"
+    ],
+    "answer": 1,
+    "explain": "MOS governs organization columns and visibility across tables and can be irreversible once enabled for entities."
+  },
+  {
+    "id": "Q26",
+    "module": "Administration",
+    "lesson": "Status authorizations",
+    "q": "Where should you configure who is allowed to move a work order from Awaiting Approval to Approved?",
+    "options": [
+      "Screen layout designer",
+      "User Group Status Authorizations",
+      "Equipment Categories",
+      "Purchase Order Clauses"
+    ],
+    "answer": 1,
+    "explain": "Status authorizations per user group control allowed from-status → to-status transitions separately from general edit rights."
+  },
+  {
+    "id": "Q27",
+    "module": "Administration",
+    "lesson": "User-defined fields",
+    "q": "How do User-Defined Fields (UDFs) differ from Custom Fields?",
+    "options": [
+      "UDFs are fixed extra columns on supported screens/tables, whereas Custom Fields attach dynamically by Class",
+      "UDFs require writing C# plugins",
+      "Custom Fields cannot be reported",
+      "There is no difference"
+    ],
+    "answer": 0,
+    "explain": "UDFs reside as predefined extension attributes on supported entities, while Custom Fields vary dynamically by Equipment/Part Class."
+  },
+  {
+    "id": "Q28",
+    "module": "Customization and integration",
+    "lesson": "Work order alerts",
+    "q": "Before enabling an Alert Management rule in production, what driver and test step are essential?",
+    "options": [
+      "Verify the ALRT job driver and test with Preview Grid / non-production data",
+      "Grant all users admin privileges",
+      "Run raw DELETE statements in Before SQL",
+      "Turn off Multi-Org Security"
+    ],
+    "answer": 0,
+    "explain": "Alert execution relies on the ALRT driver, and Preview Grid validates query scope before live notifications or auto-actions fire."
+  },
+  {
+    "id": "Q29",
+    "module": "Customization and integration",
+    "lesson": "Imports and exports",
+    "q": "What is the safest rollout pattern for an initial master data import?",
+    "options": [
+      "Import all 50,000 rows directly into production",
+      "Test a small sanitized sample in non-production, reconcile counts/keys, and inspect rejected rows",
+      "Skip dependency order and fix parent links in SQL later",
+      "Disable all validation triggers"
+    ],
+    "answer": 1,
+    "explain": "Small sanitized test batches catch mapping, dependency, and validation issues before full migration."
+  },
+  {
+    "id": "Q30",
+    "module": "Customization and integration",
+    "lesson": "GIS and Esri feature synchronization",
+    "q": "During GIS attribute mapping, what happens if a mapped EAM equipment field is empty?",
+    "options": [
+      "GIS always preserves its old value",
+      "If a mapping exists, an empty EAM field can overwrite the GIS profile attribute value",
+      "Synchronization aborts the database",
+      "A new organization is created"
+    ],
+    "answer": 1,
+    "explain": "As documented in Hexagon Help, mapped fields populate GIS attributes based on EAM data even when empty."
+  },
+  {
+    "id": "Q31",
+    "module": "Database and SQL",
+    "lesson": "Work order and activity composite keys",
+    "q": "In the synthetic training schema (and R5ACTIVITIES), why must you join labor_entries to activities on BOTH wo and activity?",
+    "options": [
+      "SQLite forbids single-column joins",
+      "Because activity numbers (10, 20) repeat across work orders; joining on activity alone cross-multiplies rows",
+      "Because wo is always NULL",
+      "To sort descending automatically"
+    ],
+    "answer": 1,
+    "explain": "Activity numbers are only unique within their parent work order, so both (wo, activity) — mirroring (ACT_EVENT, ACT_ACT) — are needed."
+  },
+  {
+    "id": "Q32",
+    "module": "Database and SQL",
+    "lesson": "Reservations and available quantity",
+    "q": "Why does the reservation availability query aggregate reservations inside a CTE before joining to stock?",
+    "options": [
+      "To avoid multiplying stock rows when multiple work orders reserve the same part and store",
+      "Because CTEs bypass read-only security",
+      "Because LEFT JOIN cannot use two columns",
+      "To delete expired reservations"
+    ],
+    "answer": 0,
+    "explain": "Pre-aggregating reservations by (part, store) ensures a 1-to-1 join against stock so on-hand quantities are never duplicated."
+  },
+  {
+    "id": "Q33",
+    "module": "Database and SQL",
+    "lesson": "Meter reading sequence",
+    "q": "Which SQL window function computes the usage delta between consecutive meter readings without a self-join?",
+    "options": [
+      "COUNT(*) OVER()",
+      "LAG(reading) OVER (PARTITION BY meter ORDER BY reading_date, id)",
+      "ROW_NUMBER()",
+      "GROUP_CONCAT()"
+    ],
+    "answer": 1,
+    "explain": "LAG() accesses the prior ordered reading within each meter partition cleanly."
+  },
+  {
+    "id": "Q34",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Requirements and fit-gap analysis",
+    "q": "During fit-gap analysis, when should a team propose custom code or Flex SQL?",
+    "options": [
+      "Before reviewing delivered configuration options",
+      "Only after evaluating delivered screens, user codes, UDFs, and configuration and documenting a genuine gap",
+      "For every label rename",
+      "Never document gaps"
+    ],
+    "answer": 1,
+    "explain": "Delivered configuration should always be evaluated before introducing custom maintenance overhead."
+  },
+  {
+    "id": "Q35",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Work order closeout troubleshooting",
+    "q": "A planner cannot close a completed work order. What is the correct troubleshooting sequence?",
+    "options": [
+      "Update the database status column directly in SQL",
+      "Capture exact error/status, check status authorization, open activities, mandatory checklists, and unposted transactions",
+      "Delete the work order and re-enter it closed",
+      "Grant administrator role to the planner"
+    ],
+    "answer": 1,
+    "explain": "Controls exist for audit and financial integrity; diagnose the exact blocking rule rather than bypassing it."
+  },
+  {
+    "id": "Q36",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Production support and incident triage",
+    "q": "A user reports a work order is 'missing' from their list screen. What two checks immediately distinguish visibility filtering from missing data?",
+    "options": [
+      "Restart the database server",
+      "Check the active Dataspy filter and the user's Multi-Organization Security / group permissions",
+      "Reinstall the browser",
+      "Delete recent labor bookings"
+    ],
+    "answer": 1,
+    "explain": "Dataspy criteria and MOS/group security are the top causes of records appearing missing to a specific user."
+  },
+  {
+    "id": "Q37",
+    "module": "Equipment management",
+    "lesson": "Equipment setup prerequisites",
+    "q": "[Beginner] Two sites use the same pump label. What should a planner verify before recording work?",
+    "options": [
+      "Asset identity and organization",
+      "Display color",
+      "Supplier payment terms"
+    ],
+    "answer": 0,
+    "explain": "An organization and asset identifier distinguish otherwise similar labels."
+  },
+  {
+    "id": "Q38",
+    "module": "Equipment management",
+    "lesson": "Equipment hierarchies",
+    "q": "[Beginner] A motor is moved between pump assemblies. Which record should follow the physical motor?",
+    "options": [
+      "The old position description",
+      "Its serialized asset history",
+      "The parent location name"
+    ],
+    "answer": 1,
+    "explain": "The asset identity stays with the motor across installations."
+  },
+  {
+    "id": "Q39",
+    "module": "Materials and inventory",
+    "lesson": "Units of measure and conversions",
+    "q": "[Beginner] A store buys boxes of 12 seals and issues individual seals. What must be defined?",
+    "options": [
+      "A new trade",
+      "A second currency",
+      "A box-to-each conversion"
+    ],
+    "answer": 2,
+    "explain": "A unit conversion makes purchased and issued quantities comparable."
+  },
+  {
+    "id": "Q40",
+    "module": "Materials and inventory",
+    "lesson": "Part-store association and replenishment",
+    "q": "[Beginner] Why can a part have different reorder levels in two stores?",
+    "options": [
+      "Demand and lead time can differ by store",
+      "The part must have different dimensions",
+      "Supplier invoices require identical stock"
+    ],
+    "answer": 0,
+    "explain": "Replenishment settings apply to the local stocking decision."
+  },
+  {
+    "id": "Q41",
+    "module": "Materials and inventory",
+    "lesson": "Part reservations",
+    "q": "[Beginner] Five seals are on hand and three are reserved. With no other commitments, how many are available?",
+    "options": [
+      "Five",
+      "Two",
+      "Eight"
+    ],
+    "answer": 1,
+    "explain": "Reserved units remain on hand but are committed to planned work."
+  },
+  {
+    "id": "Q42",
+    "module": "Work management",
+    "lesson": "Task plan checklists",
+    "q": "[Intermediate] Which checklist entry gives a supervisor verifiable evidence?",
+    "options": [
+      "Pump looks fine",
+      "Technician arrived",
+      "Measured vibration with units and acceptance range"
+    ],
+    "answer": 2,
+    "explain": "A measured value and criterion support consistent review."
+  },
+  {
+    "id": "Q43",
+    "module": "Work management",
+    "lesson": "Work order material planning",
+    "q": "[Intermediate] What distinguishes a material plan from an issue?",
+    "options": [
+      "A plan forecasts demand and an issue records consumption",
+      "Both prove consumption",
+      "An issue requests a quote"
+    ],
+    "answer": 0,
+    "explain": "Charging actual consumption requires a posted transaction."
+  },
+  {
+    "id": "Q44",
+    "module": "Preventive maintenance",
+    "lesson": "Creating PM schedules",
+    "q": "[Intermediate] A schedule is due every 500 operating hours. What input determines its next due point?",
+    "options": [
+      "Invoice date",
+      "A valid operating-hour meter reading",
+      "Calendar month alone"
+    ],
+    "answer": 1,
+    "explain": "Usage-based PM depends on accumulated equipment usage."
+  },
+  {
+    "id": "Q45",
+    "module": "Preventive maintenance",
+    "lesson": "Equipment on PM plans",
+    "q": "[Intermediate] Why review equipment associations before generating PM orders?",
+    "options": [
+      "They close outstanding invoices",
+      "They rename the PM template",
+      "They identify which assets receive work"
+    ],
+    "answer": 2,
+    "explain": "The association connects a maintenance plan to its targets."
+  },
+  {
+    "id": "Q46",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Calibration management",
+    "q": "[Intermediate] A gauge is outside tolerance before adjustment. Which result must be retained?",
+    "options": [
+      "The as-found reading",
+      "Only the adjusted reading",
+      "Only the next due date"
+    ],
+    "answer": 0,
+    "explain": "As-found evidence supports review of measurements made before calibration."
+  },
+  {
+    "id": "Q47",
+    "module": "Database and SQL",
+    "lesson": "SELECT and filtering",
+    "q": "[Advanced] Which filter selects work orders with no assigned equipment code?",
+    "options": [
+      "equipment_code = NULL",
+      "equipment_code IS NULL",
+      "equipment_code = 0"
+    ],
+    "answer": 1,
+    "explain": "SQL uses IS NULL to test for a missing value."
+  },
+  {
+    "id": "Q48",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Cost reconciliation and reporting design",
+    "q": "[Advanced] Labor and material each have several rows per order. How should total cost be calculated?",
+    "options": [
+      "Join both detail sets then sum",
+      "Sum distinct numeric amounts",
+      "Aggregate each source per order before joining"
+    ],
+    "answer": 2,
+    "explain": "Independent detail joins multiply rows and can inflate totals."
+  },
+  {
+    "id": "Q49",
+    "module": "Materials and inventory",
+    "lesson": "Purchase order receipts",
+    "q": "[Advanced] A line orders ten bearings. Two receipts deliver three each. How many remain due?",
+    "options": [
+      "Four",
+      "Seven",
+      "Zero"
+    ],
+    "answer": 0,
+    "explain": "Aggregate both receipts at purchase-line level before subtracting."
+  },
+  {
+    "id": "Q50",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Cost reconciliation and reporting design",
+    "q": "[Advanced] A pump seal leaks after shaft misalignment. Which pairing preserves diagnostic meaning?",
+    "options": [
+      "Failure mode: pump. Cause: seal",
+      "Failure mode: leak. Cause: misalignment",
+      "Failure mode: repair. Cause: closed"
+    ],
+    "answer": 1,
+    "explain": "Separate observed failure from its underlying cause for repeat-failure analysis."
+  },
+  {
+    "id": "Q51",
+    "module": "Database and SQL",
+    "lesson": "Schema evidence and query diagnostics",
+    "q": "[Advanced] Two meter readings share a date. What makes a previous-reading calculation repeatable?",
+    "options": [
+      "Removing the meter partition",
+      "Sorting by reading value alone",
+      "A stable secondary ordering key"
+    ],
+    "answer": 2,
+    "explain": "A unique tie-breaker fixes the sequence within each meter."
+  },
+  {
+    "id": "Q52",
+    "module": "Introduction to EAM",
+    "lesson": "What is Enterprise Asset Management?",
+    "q": "A cooling-water pump fails three times in six months, and stores simply hands mechanics seals informally without work order numbers. What breaks first in EAM decision-making?",
+    "options": [
+      "Equipment serial numbers are automatically deleted",
+      "Maintenance history loses visibility into which pump consumed parts and true repair cost per asset",
+      "Storekeepers lose login access to the warehouse",
+      "Preventive maintenance intervals reset to zero"
+    ],
+    "answer": 1,
+    "explain": "Without issuing parts against work orders linked to equipment records, both repair cost accounting and asset-level failure frequency become blind."
+  },
+  {
+    "id": "Q53",
+    "module": "Introduction to EAM",
+    "lesson": "What is an asset?",
+    "q": "Receiving delivers one serialized cooling pump and a box of 20 identical O-rings. Which modeling choice preserves repair traceability without creating administrative bloat?",
+    "options": [
+      "Create 21 Asset records so every item has a serial number",
+      "Track both the pump and the 20 O-rings as non-serialized bin quantities",
+      "Register the pump as an individual Asset and stock the 20 O-rings as a Part quantity",
+      "Attach the O-rings as comments on the Location record"
+    ],
+    "answer": 2,
+    "explain": "Serialized equipment requiring lifecycle cost and failure tracking belongs in Assets, while interchangeable consumables belong in Parts/Stock counted by quantity."
+  },
+  {
+    "id": "Q54",
+    "module": "Introduction to EAM",
+    "lesson": "Asset, position, system and location",
+    "q": "Pump P-101A is removed from CW-DUTY for overhaul and replaced by spare P-101B. Why should PLANT01 NOT simply overwrite P-101A's serial number on the existing asset record?",
+    "options": [
+      "Overwriting serial numbers locks the user out of EAM",
+      "It merges two different physical machines into one history, corrupting serial reliability, warranty, and shop-cost tracking",
+      "Locations cannot store two serial numbers in the same year",
+      "EAM forbids changing any field on an active record"
+    ],
+    "answer": 1,
+    "explain": "Overwriting the asset record erases which physical unit had which failures and warranties. Swapping Asset P-101A out of Position CW-DUTY and installing P-101B keeps both biographies accurate."
+  },
+  {
+    "id": "Q55",
+    "module": "Introduction to EAM",
+    "lesson": "The asset lifecycle, from planning to retirement",
+    "q": "When a pump at PLANT01 is permanently decommissioned and scrapped, what is the critical EAM rule regarding its asset record?",
+    "options": [
+      "Delete the asset record immediately to keep table row counts small",
+      "Transition it to a retired/withdrawn status and stop PMs while preserving historical work and cost records",
+      "Overwrite its code with the next replacement pump's serial number",
+      "Convert the asset into a stocked consumable part"
+    ],
+    "answer": 1,
+    "explain": "Retiring stops active PMs and work while preserving the historical audit trail of acquisition, repairs, and total cost."
+  },
+  {
+    "id": "Q56",
+    "module": "Introduction to EAM",
+    "lesson": "From a work request to a closed work order",
+    "q": "During a pump repair workflow, a planner reserves 1 SEAL-25 on a work order activity. When does the physical on-hand count drop and material cost hit the work order?",
+    "options": [
+      "Immediately when the work request is submitted",
+      "When the part is reserved on the plan",
+      "Only when stores posts the actual part issue transaction against the work order",
+      "Only after the asset is retired"
+    ],
+    "answer": 2,
+    "explain": "Reservations hold planned availability without changing on-hand inventory or posting cost; an actual issue transaction records consumption."
+  },
+  {
+    "id": "Q57",
+    "module": "Introduction to EAM",
+    "lesson": "Corrective, preventive and condition-based maintenance",
+    "q": "A standby pump sits idle most months but runs intensely during peak production. Which maintenance trigger best prevents both wasted teardowns and unexpected wear?",
+    "options": [
+      "Shortening the fixed calendar PM to every 7 days",
+      "Waiting exclusively for complete breakdown before ordering parts",
+      "Triggering maintenance from operating-hour meter accumulation or condition readings",
+      "Deleting the equipment's PM association"
+    ],
+    "answer": 2,
+    "explain": "Usage-based (meter) and condition-based triggers align maintenance effort with actual operating stress rather than arbitrary calendar intervals."
+  },
+  {
+    "id": "Q58",
+    "module": "Introduction to EAM",
+    "lesson": "Read an asset’s maintenance history",
+    "q": "WO-214 reported a leak on 3 May and closed on 5 May with 2 labor hours at 40/hr and 1 seal at 18. The next PM is scheduled for 2 June (est. 50). What is the recorded direct actual cost as of 15 May?",
+    "options": [
+      "50",
+      "80",
+      "98",
+      "148"
+    ],
+    "answer": 2,
+    "explain": "Only posted actual transactions count toward historical direct cost: (2 × 40) + 18 = 98. The planned 2 June PM contributes zero actual spend yet."
+  },
+  {
+    "id": "Q59",
+    "module": "Fundamentals",
+    "lesson": "Using EAM help and learning by version",
+    "q": "A planner finds a web article showing a new workflow button for HxGN EAM 12.2, but PLANT01 runs Infor EAM 11.6. What should the planner verify first?",
+    "options": [
+      "Rename local work order statuses to match the article",
+      "Verify the installed EAM version and matching release Help topic before assuming the button exists",
+      "Reset personal browser cookies",
+      "Create duplicate user groups"
+    ],
+    "answer": 1,
+    "explain": "Screen layouts, install parameters, and features evolve between versions; always verify procedures against the installed release."
+  },
+  {
+    "id": "Q60",
+    "module": "Fundamentals",
+    "lesson": "Toolbar and record navigation",
+    "q": "A technician opens the Work Orders screen and can view and edit descriptions, but the Delete toolbar button is absent. What is the most likely reason?",
+    "options": [
+      "The technician's browser blocks JavaScript",
+      "The technician's user group grants Query and Update permissions on that screen, but not Delete",
+      "Delete only works on closed work orders",
+      "The database is full"
+    ],
+    "answer": 1,
+    "explain": "Toolbar actions reflect group permissions in R5PERMISSIONS (Query, Insert, Update, Delete) combined with screen configuration."
+  },
+  {
+    "id": "Q61",
+    "module": "Fundamentals",
+    "lesson": "Keyboard shortcuts",
+    "q": "A planner using Chrome presses CTRL+N to create a new record in EAM, but a blank browser window opens instead. Which alternative avoids the browser conflict?",
+    "options": [
+      "CTRL+W",
+      "F6",
+      "CTRL+D",
+      "Alt+F4"
+    ],
+    "answer": 1,
+    "explain": "Chrome intercepts CTRL+N at the browser level; EAM documents F6 as the browser-safe New Record shortcut."
+  },
+  {
+    "id": "Q62",
+    "module": "Fundamentals",
+    "lesson": "Account preferences",
+    "q": "A user changes their My Account language preference from English to French. Which statement is true about existing PLANT01 equipment and work order records?",
+    "options": [
+      "All equipment codes and technician free-text comments are permanently rewritten in French",
+      "Only UI labels and available system translations change for that user; underlying record keys and shared data stay intact",
+      "The user gains administrator permissions on French screens",
+      "Work order status codes stop matching SQL queries"
+    ],
+    "answer": 1,
+    "explain": "Language preference affects user-session presentation and translated captions without altering underlying database codes or shared records."
+  },
+  {
+    "id": "Q63",
+    "module": "Fundamentals",
+    "lesson": "Document attachments",
+    "q": "An engineer attaches a lockout diagram to an equipment record and wants it automatically available on future work orders for that machine without duplicating files everywhere. Which setting should be reviewed?",
+    "options": [
+      "Delete the document after each shift",
+      "Use Copy Link / Copy to Work Order propagation flags tied to the central R5DOCUMENTS record",
+      "Paste the binary text into record comments",
+      "Change the asset's operational status to Retired"
+    ],
+    "answer": 1,
+    "explain": "R5DOCENTITIES link flags (Copy to Work Order / Print with Work Order / Copy Link) govern how central documents appear on downstream work orders."
+  },
+  {
+    "id": "Q64",
+    "module": "Fundamentals",
+    "lesson": "Comments and record notes",
+    "q": "A technician writes 'Bearing seized due to misalignment—approved to replace' in the Comments tab of a work order instead of filling out closing codes or changing status. Which limitation occurs?",
+    "options": [
+      "The database deletes comments after 24 hours",
+      "Structured failure analytics and status authorization controls cannot enforce or reliably count the free-text entry",
+      "Comments automatically trigger purchase requisitions",
+      "Equipment hierarchies collapse"
+    ],
+    "answer": 1,
+    "explain": "Comments provide human-readable context in R5ADDETAILS but do not replace coded failure fields, status transitions, or e-signatures."
+  },
+  {
+    "id": "Q65",
+    "module": "Equipment management",
+    "lesson": "Classes and closing codes",
+    "q": "Reliability reports show 70% of pump repairs closed under 'Other / General Repair' because technicians face a 150-item closing list shared with buildings and fleet. What configuration fix solves this from first principles?",
+    "options": [
+      "Delete all historical work orders",
+      "Associate concise, class-specific closing codes to the Pump class and hide generic codes when class codes apply",
+      "Disable closing code fields completely",
+      "Merge HVAC and Pump classes into one global class"
+    ],
+    "answer": 1,
+    "explain": "Class-specific closing code hierarchies paired with 'Hide if Class Specific' eliminate irrelevant noise so technicians select accurate failure/cause codes."
+  },
+  {
+    "id": "Q66",
+    "module": "Equipment management",
+    "lesson": "Creating positions",
+    "q": "PLANT01 rotates three identical spare motors through a critical ventilation fan slot. Which EAM record should permanently carry the P&ID engineering tag and slot uptime target?",
+    "options": [
+      "The physical Asset record of the first motor purchased",
+      "The Functional Position record representing that fan drive slot",
+      "The storeroom Bin record",
+      "A work order Comment"
+    ],
+    "answer": 1,
+    "explain": "The Position represents the permanent functional duty and P&ID slot, staying stable as serialized Asset motors swap in and out."
+  },
+  {
+    "id": "Q67",
+    "module": "Equipment management",
+    "lesson": "Creating systems",
+    "q": "The Utility Building holds both compressed-air compressors and chilled-water pumps. How should EAM model these so reliability and cost for each process stay distinct?",
+    "options": [
+      "Create one Location only and omit Systems",
+      "Create separate System records (Air System and Chilled-Water System) while keeping both within the Utility Building Location",
+      "Put all compressors and pumps under one Position code",
+      "Store system names only in work order descriptions"
+    ],
+    "answer": 1,
+    "explain": "Locations capture physical space, while separate System records group equipment delivering distinct operational services."
+  },
+  {
+    "id": "Q68",
+    "module": "Equipment management",
+    "lesson": "Creating locations",
+    "q": "A facility electrician replaces overhead lights in the North Pump Room (UTILITY-01). Which equipment record should the work order target so pump reliability costs stay accurate?",
+    "options": [
+      "Pump Asset PUMP-001",
+      "Duty Position PUMP-POS-01",
+      "Location UTILITY-01",
+      "The Cooling-Water System COOL-SYS"
+    ],
+    "answer": 2,
+    "explain": "Building and room maintenance belongs on the Location record so facility expenses do not pollute rotating equipment cost history."
+  },
+  {
+    "id": "Q69",
+    "module": "Equipment management",
+    "lesson": "Linear equipment",
+    "q": "Why does EAM require a Linear Reference UOM and Inspection Direction on a 10 km pipeline?",
+    "options": [
+      "To convert pipeline costs into foreign currencies",
+      "To ensure every crew measures From/To defect offsets from the same origin and unit scale",
+      "To prevent the pipeline from associating with a System",
+      "To auto-approve purchase requisitions"
+    ],
+    "answer": 1,
+    "explain": "Consistent units, precision, and reference direction guarantee that all repairs and inspections map accurately to physical segments along the asset."
+  },
+  {
+    "id": "Q70",
+    "module": "Equipment management",
+    "lesson": "Equipment warranties",
+    "q": "A new pump is delivered in January, sits in spares storage until July, and has an OEM warranty effective from startup. Which Start Date Basis prevents prematurely expiring coverage?",
+    "options": [
+      "Original Receipt Date",
+      "Commission Date",
+      "Latest Invoice Date",
+      "Last PM Date"
+    ],
+    "answer": 1,
+    "explain": "Commission Date anchors the warranty clock to when the asset enters service rather than when it arrived on the warehouse dock."
+  },
+  {
+    "id": "Q71",
+    "module": "Equipment management",
+    "lesson": "Warranty claims",
+    "q": "When PLANT01 submits a warranty claim for an in-house repair on a covered compressor, why are the repair work order records preserved?",
+    "options": [
+      "Because EAM prohibits deleting any claim once opened",
+      "To retain true failure frequency and downtime history on the compressor while tracking financial reimbursement separately",
+      "Because warranty claims automatically lower meter readings",
+      "To convert the repair into a PM schedule"
+    ],
+    "answer": 1,
+    "explain": "Keeping the work order preserves authentic equipment reliability history while the warranty claim separately tracks cost recovery."
+  },
+  {
+    "id": "Q72",
+    "module": "Equipment management",
+    "lesson": "Reviewing equipment hierarchies",
+    "q": "A planner discovers motor MTR-045 is rolling costs into the Air Compressor System instead of Cooling Water. What should the planner inspect first before adding the Cooling Water parent link?",
+    "options": [
+      "Delete MTR-045 and re-enter it",
+      "Inspect the upward hierarchy tree using exact equipment codes to check and detach the existing wrong parent link",
+      "Edit the motor description to say 'Cooling Water'",
+      "Disable Multi-Organization Security"
+    ],
+    "answer": 1,
+    "explain": "Reviewing the current parent tree ensures the incorrect parent link is identified and detached cleanly rather than leaving dual parent links."
+  },
+  {
+    "id": "Q73",
+    "module": "Equipment management",
+    "lesson": "Meter history",
+    "q": "Compressor meter history shows 1,250 hours on Feb 1, 1,500 hours on Mar 1, and 240 hours on Apr 1. What is the most common cause of this sudden drop when the gauge was not replaced?",
+    "options": [
+      "The compressor ran in reverse",
+      "The technician entered the monthly usage delta (240 hours) with Entry Type set to cumulative Reading instead of Difference",
+      "PM schedules automatically reset meters on April 1",
+      "Multi-Org Security hid 1,500 hours"
+    ],
+    "answer": 1,
+    "explain": "Entering an incremental usage difference while Entry Type is set to Reading records 240 as the absolute gauge value, causing a false backward jump."
+  },
+  {
+    "id": "Q74",
+    "module": "Equipment management",
+    "lesson": "Equipment transfer",
+    "q": "PLANT01 permanently transfers standby pump PUMP-009 to sister site PLANT02. Why should the team execute an Equipment Transfer instead of deleting PUMP-009 and creating a new asset in PLANT02?",
+    "options": [
+      "Because EAM prohibits creating assets in PLANT02",
+      "To preserve PLANT01's closed financial/work audit trail while carrying the physical asset's continuity into PLANT02",
+      "Because transfers skip all status checks",
+      "To automatically convert the pump into an inventory bin"
+    ],
+    "answer": 1,
+    "explain": "An authorized transfer preserves past audit history in the originating organization while establishing clean operational ownership in the destination organization."
+  },
+  {
+    "id": "Q75",
+    "module": "Equipment management",
+    "lesson": "Generating equipment from configurations",
+    "q": "Before running Equipment Generation with Generate Count = 25 for a new pump-skid fleet, what is the safest first principles practice?",
+    "options": [
+      "Disable autonumbering across the database",
+      "Run a pilot generation with Count = 1 and verify codes, classes, and child relationships first",
+      "Delete existing locations first",
+      "Wait until after the first pump fails"
+    ],
+    "answer": 1,
+    "explain": "Testing a single generated unit catches configuration, naming, or hierarchy errors before multiplying them across 25 sets."
+  },
+  {
+    "id": "Q76",
+    "module": "Equipment management",
+    "lesson": "Equipment rankings",
+    "q": "Why should Equipment Ranking survey prompts use explicit objective anchors (e.g., 'Causes >4h line stoppage with no standby') instead of vague labels like 'High/Medium/Low'?",
+    "options": [
+      "Because EAM rejects text longer than 5 characters",
+      "To make scores repeatable across different engineers and prevent subjective drift",
+      "Because rankings automatically generate purchase orders",
+      "To hide equipment from Multi-Org Security"
+    ],
+    "answer": 1,
+    "explain": "Objective scoring definitions ensure different engineers assign consistent criticality scores rather than guessing."
+  },
+  {
+    "id": "Q77",
+    "module": "Materials and inventory",
+    "lesson": "Currencies",
+    "q": "PLANT01's base currency is USD. A buyer compares 30 EUR from Supplier A with 32 USD from Supplier B. What must EAM apply before comparing total landed cost?",
+    "options": [
+      "Average stock quantity",
+      "An effective-dated EUR-to-USD exchange rate in Currencies",
+      "Equipment criticality ranking",
+      "Bin reorder level"
+    ],
+    "answer": 1,
+    "explain": "Effective-dated exchange rates normalize foreign quotes into the organization's base currency for valid cost comparison and accounting."
+  },
+  {
+    "id": "Q78",
+    "module": "Materials and inventory",
+    "lesson": "Lots",
+    "q": "A vendor recalls one defective manufacturing batch of SEAL-25 elastomers. How does EAM isolate the affected units while keeping engineering material lists intact?",
+    "options": [
+      "Create a brand-new Part code for every shipment",
+      "Track batch and expiration metadata under Lot records linked to the single SEAL-25 Part code",
+      "Delete SEAL-25 from all work orders",
+      "Store batch numbers only in work order Comments"
+    ],
+    "answer": 1,
+    "explain": "Lot tracking keeps one stable Part code (SEAL-25) for planning and BOMs while isolating individual supplier batches and expirations in R5LOTS and R5BINSTOCK."
+  },
+  {
+    "id": "Q79",
+    "module": "Materials and inventory",
+    "lesson": "Stores",
+    "q": "When creating a new warehouse store in EAM, which install parameter supplies the default inventory valuation method (Price Type) that should be confirmed with Finance before transacting?",
+    "options": [
+      "AUTOANUM",
+      "PRICETYP",
+      "BOOKDATE",
+      "DSSLTIME"
+    ],
+    "answer": 1,
+    "explain": "PRICETYP supplies the default Price Type (e.g., Average, Standard, FIFO, LIFO) when creating a store record."
+  },
+  {
+    "id": "Q80",
+    "module": "Materials and inventory",
+    "lesson": "Bins",
+    "q": "Both MAIN and REMOTE stores use bin code 'A-01'. Why must inventory queries and transactions always reference Store and Bin together?",
+    "options": [
+      "Because EAM deletes bin codes longer than 4 characters",
+      "Because a bin code is scoped to its parent Store; 'A-01' alone cannot distinguish which warehouse holds the stock",
+      "Because Bins cannot hold stocked parts",
+      "Because BIN_CODE is stored on Equipment records"
+    ],
+    "answer": 1,
+    "explain": "R5BINS has a composite primary key of (BIN_STORE, BIN_CODE); identical bin labels across different stores represent distinct physical shelves."
+  },
+  {
+    "id": "Q81",
+    "module": "Materials and inventory",
+    "lesson": "Part master creation",
+    "q": "After creating a new Part record SEAL-25 on the Parts screen, why does a storeroom still show 'Part not associated with store' when trying to set a reorder level?",
+    "options": [
+      "Because all parts default to Retired status",
+      "Because Part master creation defines the catalog item globally/by org; each Store association must be added separately",
+      "Because SEAL-25 lacks a pump serial number",
+      "Because the SQL database is read-only"
+    ],
+    "answer": 1,
+    "explain": "R5PARTS defines the catalog SKU, while R5STOCK (Store association) must be created for each warehouse holding and replenishing that part."
+  },
+  {
+    "id": "Q82",
+    "module": "Materials and inventory",
+    "lesson": "Multiple part prices",
+    "q": "In a multi-organization EAM setup, why might part BEARING-01 legitimately show two different valuations in Part Prices?",
+    "options": [
+      "Because EAM randomly generates test numbers",
+      "Because valuations vary by Organization, Currency, Price Type, or Condition state (e.g., New vs. Refurbished)",
+      "Because bin codes override part numbers",
+      "Because Dataspies double prices"
+    ],
+    "answer": 1,
+    "explain": "R5PARTPRICES scopes valuation by organization, price type, and condition so multi-site currencies and repairable condition states stay accurate."
+  },
+  {
+    "id": "Q83",
+    "module": "Materials and inventory",
+    "lesson": "Repairable spare parts",
+    "q": "Why does EAM place failed repairable spares into a dedicated Core Bin instead of returning them to the standard shelf bin?",
+    "options": [
+      "To double the average stock value",
+      "To track failed cores awaiting rebuild separately so technicians never accidentally install an unserviceable unit",
+      "To bypass purchasing approval limits",
+      "To hide them from physical inventory counts"
+    ],
+    "answer": 1,
+    "explain": "Dedicated core bins preserve custody of repairable carcasses and trigger external/internal rebuilds while keeping unserviceable items out of normal pickable stock."
+  },
+  {
+    "id": "Q84",
+    "module": "Materials and inventory",
+    "lesson": "Substitute parts",
+    "q": "A 200°C Viton seal can replace a 90°C nitrile seal, but the nitrile seal must NEVER replace the Viton seal. How should the substitute relationship be configured?",
+    "options": [
+      "Link both under the same Part code",
+      "Add the Viton seal as a substitute on the nitrile seal with 'Fully Compatible' unchecked",
+      "Check 'Fully Compatible' so warehouse pickers see both directions",
+      "Place both parts in the same Bin"
+    ],
+    "answer": 1,
+    "explain": "Leaving 'Fully Compatible' unchecked preserves one-way engineering substitution so lower-spec parts never substitute into severe-duty services."
+  },
+  {
+    "id": "Q85",
+    "module": "Materials and inventory",
+    "lesson": "Supplier master records",
+    "q": "PLANT01 stops buying from an old seal distributor due to poor quality. How should EAM prevent future POs to that supplier without breaking historical invoice and warranty lookups?",
+    "options": [
+      "Delete the supplier row from R5COMPANIES",
+      "Rename the supplier code to a new active vendor's name",
+      "Select the 'Out of Service' checkbox on the supplier record",
+      "Zero out all past purchase order line quantities"
+    ],
+    "answer": 2,
+    "explain": "Marking a supplier 'Out of Service' blocks new transactions while preserving historical purchase orders, receipts, and warranty trails."
+  },
+  {
+    "id": "Q86",
+    "module": "Materials and inventory",
+    "lesson": "Supplier catalogs",
+    "q": "Two approved suppliers sell the exact same 25mm seal (internal code SEAL-25) under different vendor part numbers. What is the clean EAM pattern?",
+    "options": [
+      "Create two separate internal Part records in R5PARTS",
+      "Keep one SEAL-25 Part record and map each supplier's unique Catalog Reference and price in Supplier Catalogs",
+      "Type vendor part numbers manually in PO Comments each time",
+      "Force both suppliers to change their internal ERP codes"
+    ],
+    "answer": 1,
+    "explain": "R5CATALOGUE bridges one internal Part SKU to multiple supplier-specific catalog references, prices, and lead times."
+  },
+  {
+    "id": "Q87",
+    "module": "Materials and inventory",
+    "lesson": "Generating requisitions",
+    "q": "MAIN store holds 2 filters on hand (Max = 10, Reorder = 5), and PO-405 already has 8 filters approved and in transit. Why must Low-Stock Requisition Generation evaluate On-Order quantities?",
+    "options": [
+      "To automatically cancel PO-405",
+      "To recognize net supply is already 10 and prevent double-ordering the same shortage",
+      "To convert filters into Equipment assets",
+      "To move filters to REMOTE store"
+    ],
+    "answer": 1,
+    "explain": "Net replenishment evaluates on-hand plus open supply minus commitments so items already on order aren't needlessly re-ordered."
+  },
+  {
+    "id": "Q88",
+    "module": "Materials and inventory",
+    "lesson": "Non-purchase order receipts",
+    "q": "Why should routine vendor deliveries NOT be received using Non-PO Receipts even though it takes fewer clicks?",
+    "options": [
+      "Because Non-PO Receipts decrease stock quantities",
+      "Because bypassing POs skips budget approval limits, price verification, and three-way invoice matching—and wrong unit prices distort average inventory cost",
+      "Because Non-PO Receipts delete existing Parts",
+      "Because bins cannot hold non-PO stock"
+    ],
+    "answer": 1,
+    "explain": "Non-PO receipts bypass commercial PO controls and directly alter inventory valuation; they should be restricted to audited exceptions like opening balances."
+  },
+  {
+    "id": "Q89",
+    "module": "Materials and inventory",
+    "lesson": "Issuing materials from material lists",
+    "q": "A planner attaches Material List ML-PUMP-OVERHAUL (1 seal, 2 bearings) to WO-1050. When do MAIN storeroom on-hand balances actually drop?",
+    "options": [
+      "When the Material List is saved in setup",
+      "When the Material List is attached to the work order",
+      "When the storekeeper executes and posts the Issue transaction",
+      "When the pump is registered"
+    ],
+    "answer": 2,
+    "explain": "Material lists represent planned requirements; inventory only decreases and posts cost when an Issue transaction is processed."
+  },
+  {
+    "id": "Q90",
+    "module": "Materials and inventory",
+    "lesson": "Store-to-store receipts",
+    "q": "MAIN dispatches 4 bearings via Store-to-Store Issue TR-205, but REMOTE opens the crate and finds only 3 undamaged bearings. What should REMOTE do when processing the Store-to-Store Receipt?",
+    "options": [
+      "Approve all 4 anyway so both stores match",
+      "Record and receive the 3 verified bearings and handle the 1 missing/damaged unit through discrepancy policy",
+      "Delete TR-205 in MAIN",
+      "Create a Non-PO Receipt for 4"
+    ],
+    "answer": 1,
+    "explain": "Receipts must reflect verified physical arrival (3 units) while flagging the 1-unit variance cleanly rather than putting phantom stock on the shelf."
+  },
+  {
+    "id": "Q91",
+    "module": "Materials and inventory",
+    "lesson": "Pick tickets",
+    "q": "Why should planners close or cancel stale Pick Tickets when a planned maintenance overhaul is postponed indefinitely?",
+    "options": [
+      "Because stale pick tickets delete equipment records",
+      "Because open pick-ticket reservations continue subtracting from net available stock, hiding inventory from other jobs and triggering unnecessary reorders",
+      "Because pick tickets change store Price Types",
+      "Because bins disappear after 30 days"
+    ],
+    "answer": 1,
+    "explain": "Unresolved pick tickets tie up reserved/allocated quantities in R5PICKLISTPARTS, reducing available stock for active work."
+  },
+  {
+    "id": "Q92",
+    "module": "Materials and inventory",
+    "lesson": "Physical inventory",
+    "q": "During a MAIN cycle count, physical shelf count for SEAL-25 is 4 while EAM book snapshot is 5. Why must the storekeeper check unposted work order issues before approving a -1 inventory adjustment?",
+    "options": [
+      "Because cycle counts delete the Part master",
+      "Because if a technician used the seal on a repair and hasn't posted the Issue yet, approving a -1 adjustment writes off cost to variance and causes a double deduction when the issue posts later",
+      "Because adjustments change the UOM conversion factor",
+      "Because bins lock permanently after an adjustment"
+    ],
+    "answer": 1,
+    "explain": "Unposted issues or receipts explain many apparent variances; posting the true repair issue assigns cost properly and avoids double-deducting stock."
+  },
+  {
+    "id": "Q93",
+    "module": "Materials and inventory",
+    "lesson": "ABC inventory analysis",
+    "q": "A $25 pressure switch is rarely replaced (once every 5 years), yet without one on hand PLANT01 shuts down completely. What is a limitation of relying purely on Usage-Based ABC Analysis to manage this part?",
+    "options": [
+      "ABC Analysis deletes parts with zero usage",
+      "Low annual usage places the switch in Class C despite its high operational criticality if spare criticality isn't tracked separately",
+      "ABC Analysis changes bin codes automatically",
+      "Class C parts cannot be purchased"
+    ],
+    "answer": 1,
+    "explain": "ABC measures historical usage/spend volume rather than operational criticality; critical insurance spares need separate criticality/safety-stock protection."
+  },
+  {
+    "id": "Q94",
+    "module": "Purchasing management",
+    "lesson": "Purchase requisition headers",
+    "q": "A planner submits Requisition REQ-205 for 5 pump seals and sees its status change to Approved. Has an order been placed with the supplier yet?",
+    "options": [
+      "Yes, approving a requisition immediately transmits an invoice to Accounts Payable",
+      "No—REQ-205 only authorizes internal demand; a buyer must still convert and approve a Purchase Order to commit the supplier",
+      "Yes, and inventory on-hand immediately rises by 5",
+      "No, because requisitions only apply to services"
+    ],
+    "answer": 1,
+    "explain": "Requisitions authorize internal demand; an approved Purchase Order is the external commercial commitment to the vendor."
+  },
+  {
+    "id": "Q95",
+    "module": "Purchasing management",
+    "lesson": "Requisition part lines",
+    "q": "A planner adds 10 standard filters onto a requisition line, intending to keep 8 on the shelf and use 2 later. What happens if the line is mistakenly marked Direct Purchase to WO-1001 instead of Stock to MAIN?",
+    "options": [
+      "All 10 filters go into REMOTE store",
+      "Receiving the shipment charges all 10 filters directly onto WO-1001 instead of holding 8 in MAIN shelf inventory",
+      "The supplier rejects the order",
+      "EAM blocks the requisition line"
+    ],
+    "answer": 1,
+    "explain": "Direct-to-WO lines charge receipt quantities immediately to that work order rather than creating available bin inventory in MAIN."
+  },
+  {
+    "id": "Q96",
+    "module": "Purchasing management",
+    "lesson": "Requisition services",
+    "q": "PLANT01 hires a third-party crane service for a two-day pump lift on WO-1040 Activity 10. Why should this be entered on a Requisition Service line rather than creating a new Part in R5PARTS?",
+    "options": [
+      "Because R5PARTS rejects costs over $500",
+      "Because external services are non-stock work tied directly to a Work Order-Activity, whereas R5PARTS pollutes inventory counts and valuation",
+      "Because crane services require a physical Bin location",
+      "Because service lines bypass all PO approvals"
+    ],
+    "answer": 1,
+    "explain": "Service lines capture non-inventory contractor work linked cleanly to work order activities without distorting storeroom inventory."
+  },
+  {
+    "id": "Q97",
+    "module": "Purchasing management",
+    "lesson": "Purchasing setup",
+    "q": "Why must Legal and Finance align on FOB (Free On Board) and Payment Terms codes during EAM Purchasing Setup?",
+    "options": [
+      "Because FOB codes control equipment meter rollover limits",
+      "Because these codes govern legal risk transfer during shipping and payment schedules across all binding POs",
+      "Because Payment Terms hide Dataspies",
+      "Because Freight Terms automatically issue store parts"
+    ],
+    "answer": 1,
+    "explain": "FOB, Freight, and Payment terms carry contractual legal and financial liability obligations and must match corporate Finance/Legal standards."
+  },
+  {
+    "id": "Q98",
+    "module": "Purchasing management",
+    "lesson": "Purchase order headers",
+    "q": "A buyer has a $1,000 Purchase Order approval limit and builds PO-301 with two lines of $600 each ($1,200 total) to MAIN store. What happens when the buyer attempts to change PO-301 from Unfinished to Approved?",
+    "options": [
+      "Approval succeeds because each individual line is under $1,000",
+      "Approval is blocked because the buyer's approval limit evaluates the total contract value across all PO lines ($1,200 > $1,000)",
+      "Approval succeeds only if the supplier currency is USD",
+      "The second line automatically moves to a separate requisition"
+    ],
+    "answer": 1,
+    "explain": "Purchase Order approval authority evaluates the cumulative contract commitment on the PO header (R5ORDERS) across all lines, preventing split-line bypass of spending controls."
+  },
+  {
+    "id": "Q99",
+    "module": "Purchasing management",
+    "lesson": "Purchase order part lines",
+    "q": "Filters are stocked in EA and purchased in BOX (1 BOX = 10 EA at $50/BOX). A planner requests 20 individual filters. What must the buyer enter on the Purchase Order line?",
+    "options": [
+      "Purchase Qty (UOP) = 20 BOX at $50",
+      "Purchase Qty (UOP) = 2 BOX (which converts to 20 EA Requested Stock Qty)",
+      "Purchase Qty (UOP) = 200 EA",
+      "Leave Purchase Qty blank and put '20' in Comments"
+    ],
+    "answer": 1,
+    "explain": "Because 1 BOX equals 10 EA, ordering 2 BOX satisfies the 20 EA demand cleanly without accidentally ordering 200 filters."
+  },
+  {
+    "id": "Q100",
+    "module": "Purchasing management",
+    "lesson": "Asset creation from purchase orders",
+    "q": "PLANT01 orders a serialized pump using an asset-tracked Part with ASSETASS set to recognize assets through Purchasing. Why should engineers avoid also creating the asset manually beforehand?",
+    "options": [
+      "Because manual assets cannot be assigned departments",
+      "Because both paths create separate asset records, splitting original purchase cost from future repair history",
+      "Because ASSETASS deletes all manual records nightly",
+      "Because manual assets lack serial numbers"
+    ],
+    "answer": 1,
+    "explain": "Using both manual asset entry and ASSETASS purchasing recognition produces duplicate records, breaking capital cost and maintenance history continuity."
+  },
+  {
+    "id": "Q101",
+    "module": "Purchasing management",
+    "lesson": "Blanket orders",
+    "q": "Why does EAM require generating individual Release POs under a Blanket Order rather than dumping unscheduled invoices onto the blanket?",
+    "options": [
+      "Because Blanket Orders cannot store supplier codes",
+      "So each delivery has expected line quantities, store routing, and dock receipt proof for three-way invoice matching",
+      "Because Blanket Orders convert parts into assets",
+      "To bypass exchange rate conversions"
+    ],
+    "answer": 1,
+    "explain": "Release POs provide concrete delivery expectations, storeroom tracking, and receipt evidence while drawing down the blanket agreement's negotiated price and spend cap."
+  },
+  {
+    "id": "Q102",
+    "module": "Purchasing management",
+    "lesson": "Requests for quotations",
+    "q": "When comparing two supplier bids on an EAM Request for Quotation, why is sorting purely by lowest unit price risky?",
+    "options": [
+      "Because EAM prohibits buying the lowest-priced item",
+      "Because differences in Purchase UOM, currency, freight (FOB), and lead time can make a lower unit price far costlier in landed cost or downtime",
+      "Because RFQs only allow one supplier per item",
+      "Because quotes delete existing Part catalogs"
+    ],
+    "answer": 1,
+    "explain": "Valid RFQ evaluation normalizes UOM, currency, freight terms, and delivery lead time rather than comparing raw headline unit prices blindly."
+  },
+  {
+    "id": "Q103",
+    "module": "Work management",
+    "lesson": "Work permits",
+    "q": "Why does associating a 'Confined Space' master permit code on a work order NOT authorize a technician to enter a tank?",
+    "options": [
+      "Because Confined Space codes only apply to purchasing orders",
+      "Because the master code flags the requirement during planning, while real entry requires live isolations, gas testing, and signed active Permit-to-Work approval",
+      "Because master permit codes expire every midnight",
+      "Because EAM permits only print on invoices"
+    ],
+    "answer": 1,
+    "explain": "Master permit definitions in R5PERMITS flag planning requirements; real hazardous work requires active site Permit-to-Work execution and signoff."
+  },
+  {
+    "id": "Q104",
+    "module": "Work management",
+    "lesson": "Qualifications",
+    "q": "Two technicians share the Electrician (ELEC) trade, but only one holds an unexpired confined-space rescue license. Which EAM feature lets schedulers enforce that specific credential on work activities?",
+    "options": [
+      "Equipment hierarchies",
+      "Qualifications (R5QUALIFICATIONS) linked to activities and employee expiration records",
+      "Blanket purchase orders",
+      "Store bins"
+    ],
+    "answer": 1,
+    "explain": "Qualifications model specific certifications and validity dates independently of broad craft Trades."
+  },
+  {
+    "id": "Q105",
+    "module": "Work management",
+    "lesson": "Trades",
+    "q": "When planning a shutdown overhaul three months ahead, why do planners assign a Trade (e.g., MECH) rather than a specific Employee name?",
+    "options": [
+      "Because Employees cannot appear on work orders",
+      "Because Trade represents craft skill capacity and hourly costing independently of future shift rosters or individual availability",
+      "Because Trades automatically purchase parts",
+      "Because Employees have no organization codes"
+    ],
+    "answer": 1,
+    "explain": "Planning by Trade lets teams forecast craft demand and labor cost long before shift rosters assign named employees."
+  },
+  {
+    "id": "Q106",
+    "module": "Work management",
+    "lesson": "Employees",
+    "q": "Why does EAM keep Employee records (R5PERSONNEL) separate from User login accounts (R5USERS)?",
+    "options": [
+      "Because EAM prohibits technicians from logging into the web UI",
+      "Because some EAM users (like finance auditors) are not field technicians, while some field/contract technicians record labor without needing interactive login accounts",
+      "Because Employee codes cannot contain letters",
+      "Because R5USERS stores equipment serial numbers"
+    ],
+    "answer": 1,
+    "explain": "Security authentication (Users) and workforce capacity/costing (Employees) serve distinct functions and only overlap for logged-in maintenance staff."
+  },
+  {
+    "id": "Q107",
+    "module": "Work management",
+    "lesson": "Crews",
+    "q": "When booking labor using a Maintenance Crew on a work order activity, what must a supervisor confirm first to avoid corrupting individual employee labor records?",
+    "options": [
+      "That all crew members belong to different organizations",
+      "That the current crew membership accurately reflects who actually worked on the shift (excluding absent staff)",
+      "That the crew code matches an Equipment Class",
+      "That no parts were issued"
+    ],
+    "answer": 1,
+    "explain": "Crew labor booking writes hours to member employees; an outdated crew roster charges absent workers to the work order."
+  },
+  {
+    "id": "Q108",
+    "module": "Work management",
+    "lesson": "Task plan instructions",
+    "q": "An engineer saves updated safety tolerance text into Revision 2 of a Task Plan, yet newly generated PM work orders still show Revision 1. What is the most likely cause?",
+    "options": [
+      "Revision 2 has not been approved / made the active approved revision yet",
+      "Task Plans cannot exceed 2 lines",
+      "PM work orders ignore all Task Plans",
+      "The equipment serial number changed"
+    ],
+    "answer": 0,
+    "explain": "EAM pulls the active approved Task Plan revision onto work order activities; unapproved draft revisions stay excluded from production scheduling."
+  },
+  {
+    "id": "Q109",
+    "module": "Work management",
+    "lesson": "Job plan tools",
+    "q": "A planner adds a Laser Alignment Kit to a Job Plan's Tools tab. What does this tell the maintenance scheduler?",
+    "options": [
+      "The tool has been permanently consumed and written off",
+      "The planned activity requires that specialized tool for the specified hours, helping prevent scheduling conflicts while still requiring separate physical check-out",
+      "The tool automatically calibrates itself",
+      "The purchase order for a new kit is approved"
+    ],
+    "answer": 1,
+    "explain": "Job Plan Tools document specialized resource demand so schedulers avoid double-booking shared gear; physical issue/availability remains a separate operational check."
+  },
+  {
+    "id": "Q110",
+    "module": "Work management",
+    "lesson": "Standard work orders",
+    "q": "When should a maintenance team build a Standard Work Order (R5STANDWORKS) instead of a PM Schedule (R5PPMS)?",
+    "options": [
+      "When work must run automatically every 30 days",
+      "When a multi-step repair happens repeatedly on unpredictable breakdowns and planners want an on-demand template without a recurring schedule trigger",
+      "When ordering bulk store inventory",
+      "When retiring an equipment asset"
+    ],
+    "answer": 1,
+    "explain": "Standard Work Orders act as reusable on-demand blueprints for recurring non-scheduled jobs, whereas PM Schedules govern time/meter-triggered generation."
+  },
+  {
+    "id": "Q111",
+    "module": "Work management",
+    "lesson": "Work order activities",
+    "q": "Work Order 101 has Activity 10 (MECH) and Activity 20 (ELEC). Why should planners keep mechanical and electrical work as two separate activities rather than merging them into Activity 10?",
+    "options": [
+      "Because EAM prohibits more than one person on Activity 10",
+      "So Daily Scheduling can dispatch each trade independently, track craft-specific hour estimates vs. actuals, and enforce trade qualifications cleanly",
+      "Because Activity 20 is automatically free of cost",
+      "Because parts cannot be issued to Activity 10"
+    ],
+    "answer": 1,
+    "explain": "Separate craft activities enable accurate trade capacity scheduling, individual qualification enforcement, and clean estimated-vs-actual tracking."
+  },
+  {
+    "id": "Q112",
+    "module": "Work management",
+    "lesson": "Additional work order costs",
+    "q": "When is it appropriate to record an expense under Additional Work Order Costs (R5ADDITIONALCHARGE)?",
+    "options": [
+      "Whenever a stocked spare seal is issued from MAIN",
+      "For legitimate non-stock, non-payroll charges (like hazardous waste disposal fees) that are NOT already recorded via a Service PO or labor booking",
+      "To duplicate a Purchase Order invoice for emphasis",
+      "To record technician overtime hours"
+    ],
+    "answer": 1,
+    "explain": "Additional costs handle legitimate non-inventory, non-timesheet charges without duplicating items already captured through Purchasing or Booked Labor."
+  },
+  {
+    "id": "Q113",
+    "module": "Work management",
+    "lesson": "Multiple equipment and cost distribution",
+    "q": "A $900 vendor vibration survey covers three pumps under one shared work order. What happens if all three pumps are NOT properly modeled via Multiple Equipment / cost distribution and only PUMP-001 is named on the header?",
+    "options": [
+      "EAM splits $300 to each pump automatically anyway",
+      "PUMP-001 absorbs 100% ($900) of the cost while the other two pumps show zero inspection history or cost",
+      "The vendor invoice gets cancelled",
+      "PUMP-001 becomes a Location"
+    ],
+    "answer": 1,
+    "explain": "Using a header-only asset dumps the entire shared cost onto one machine and fails to record structured inspection history on the other units."
+  },
+  {
+    "id": "Q114",
+    "module": "Work management",
+    "lesson": "Work activity qualifications",
+    "q": "Which installation parameter governs whether EAM enforces Qualification requirements when assigning employees to work order activities?",
+    "options": [
+      "PRICETYP",
+      "WOQUAL",
+      "AUTOANUM",
+      "DSSLTIME"
+    ],
+    "answer": 1,
+    "explain": "WOQUAL controls how EAM enforces qualification matching between employees and work order activities."
+  },
+  {
+    "id": "Q115",
+    "module": "Work management",
+    "lesson": "Work order checklist results",
+    "q": "During a preventive inspection, a mechanic records bearing vibration of 8.4 mm/s (above the 7.1 mm/s limit) on the work order Checklist tab. What is the clean EAM practice?",
+    "options": [
+      "Type 6.5 mm/s so the PM work order looks healthy",
+      "Record the true 8.4 mm/s finding and flag Follow-up so a traceable corrective repair work order is scheduled",
+      "Delete the checklist line before closing",
+      "Change the asset's serial number"
+    ],
+    "answer": 1,
+    "explain": "Preventive inspections succeed when they catch defects early; logging actual readings and flagging Follow-up creates traceable corrective action."
+  },
+  {
+    "id": "Q116",
+    "module": "Work management",
+    "lesson": "Creating a parts requisition from work",
+    "q": "Why is creating a direct-purchase requisition directly from a work order superior to creating an unlinked standalone requisition for a special repair part?",
+    "options": [
+      "Because it bypasses all purchasing approvals",
+      "Because preserving the Work Order-Activity reference lets receiving cross-dock the shipment to the waiting job and posts direct material costs accurately",
+      "Because standalone requisitions cannot specify quantities",
+      "Because it automatically generates a PM schedule"
+    ],
+    "answer": 1,
+    "explain": "Keeping the Work Order-Activity link through Requisition → PO → Receipt ensures special parts route straight to the awaiting repair with proper cost attribution."
+  },
+  {
+    "id": "Q117",
+    "module": "Work management",
+    "lesson": "Child work orders",
+    "q": "Parent Work Order WO-900 has two Dependent Child work orders (WO-901 and WO-902). What does the 'Dependent' setting enforce during maintenance closeout?",
+    "options": [
+      "It automatically copies all parts from WO-901 onto unrelated assets",
+      "It prevents WO-900 from closing until the dependent child work orders complete",
+      "It doubles labor rates for both child orders",
+      "It deletes child costs after completion"
+    ],
+    "answer": 1,
+    "explain": "Dependent child work orders enforce operational sequence by blocking parent work order closure while dependent sub-tasks remain unfinished."
+  },
+  {
+    "id": "Q118",
+    "module": "Work management",
+    "lesson": "Permits on work orders",
+    "q": "Why might a planner add a Hot Work permit directly onto a specific Work Order even though no Hot Work permit is permanently linked to the Pump asset record?",
+    "options": [
+      "Because permanent Equipment records cannot hold permits",
+      "Because Hot Work depends on the specific repair method (welding vs. cold unbolting) rather than being an inherent hazard of routine pump checks",
+      "Because adding permits automatically closes work orders",
+      "Because it reduces labor rates"
+    ],
+    "answer": 1,
+    "explain": "Task-specific hazards like welding or confined-space entry depend on what the work order actually performs and must be attached at the work order level."
+  },
+  {
+    "id": "Q119",
+    "module": "Work management",
+    "lesson": "Work order cost review",
+    "q": "WO-1042 has 2 booked labor entries totaling $150 and 3 material issue lines totaling $60. Why does joining R5BOOKEDHOURS directly to R5TRANSLINES inside one SQL query give an incorrect total?",
+    "options": [
+      "R5BOOKEDHOURS stores estimated hours rather than actual cost",
+      "Joining two detail child tables directly causes a Cartesian fan-out (2 × 3 = 6 rows), multiplying labor and material totals repeatedly instead of summing independent streams",
+      "Material returns are ignored unless status is Closed",
+      "R5EVENTCOST automatically deletes labor lines when parts are issued"
+    ],
+    "answer": 1,
+    "explain": "Labor (R5BOOKEDHOURS) and Materials (R5TRANSLINES) are independent multi-row streams under a work order; each stream must be aggregated separately (or read from R5EVENTCOST) to avoid row multiplication."
+  },
+  {
+    "id": "Q120",
+    "module": "Work management",
+    "lesson": "Work order schedule",
+    "q": "On Monday morning, a scheduler checks Work Order Scheduling and sees Mechanic E01 had 6 hours scheduled for last Friday. Does that prove E01 spent 6 hours fixing that pump?",
+    "options": [
+      "Yes, scheduled hours automatically convert into payroll entries",
+      "No—R5ACTSCHEDULES records planned calendar assignments; only Booked Labor (R5BOOKEDHOURS) and completion records establish actual hours worked",
+      "Yes, unless the work order is a PM",
+      "No, because scheduling deletes activity numbers"
+    ],
+    "answer": 1,
+    "explain": "Work order schedules represent planned allocations; actual execution must be verified via Booked Labor and completion status."
+  },
+  {
+    "id": "Q121",
+    "module": "Work management",
+    "lesson": "Daily scheduling selection parameters",
+    "q": "A planner opens Daily Scheduling and notices none of today's routine corrective breakdown work orders appear in the candidate list. What should be checked first on the Parameters page?",
+    "options": [
+      "Currency exchange rates",
+      "Restrictive or stale filters (such as WO Project, WO PM Schedule, Department, or tight date bounds) saved in the Session ID",
+      "Storeroom bin dimensions",
+      "Equipment warranty claim percentages"
+    ],
+    "answer": 1,
+    "explain": "Daily Scheduling parameters filter candidate work; stale project, PM, department, or date criteria silently exclude eligible orders."
+  },
+  {
+    "id": "Q122",
+    "module": "Work management",
+    "lesson": "Booked labor review",
+    "q": "Why should a maintenance supervisor review Booked Labor by Employee per day before weekly closeout, in addition to checking costs per Work Order?",
+    "options": [
+      "Because work orders do not store labor hours",
+      "Because an employee-day view immediately exposes over-booked duplicate entries (> shift hours) or missing unlogged hours that look normal on individual work orders",
+      "Because employee reviews reset meter readings",
+      "Because it deletes closed activities"
+    ],
+    "answer": 1,
+    "explain": "Aggregating bookings by employee and date reveals missing shift hours or accidental double-bookings that individual work order views miss."
+  },
+  {
+    "id": "Q123",
+    "module": "Preventive maintenance",
+    "lesson": "Preventive maintenance overview",
+    "q": "Before creating a new 30-day preventive inspection schedule on compressor COMP-001, what should the reliability planner check first?",
+    "options": [
+      "Whether the compressor's depreciation is zero",
+      "Whether existing PM schedules, PM plans, or maintenance patterns already cover that inspection to avoid generating duplicate work orders",
+      "Whether the storekeeper has a personal Dataspy",
+      "Whether supplier catalogs contain foreign currencies"
+    ],
+    "answer": 1,
+    "explain": "Checking existing PM coverage avoids overlapping schedules that generate duplicate work orders and double-reserve spare parts."
+  },
+  {
+    "id": "Q124",
+    "module": "Preventive maintenance",
+    "lesson": "PM work order activities",
+    "q": "A planner generates PM work orders, and they appear on the calendar with zero estimated hours and no craft assignment in Daily Scheduling. What is most likely missing on the PM Schedule?",
+    "options": [
+      "A supplier catalog link",
+      "Defined PM Activities (with Trade, Task Plan, and Estimated Hours) on the Activities tab",
+      "A warehouse Bin code",
+      "An Invoice Voucher"
+    ],
+    "answer": 1,
+    "explain": "PM scheduling capacity and trade assignment come from activities defined on R5PPMACTS; a header alone carries no trade hours."
+  },
+  {
+    "id": "Q125",
+    "module": "Preventive maintenance",
+    "lesson": "Equipment association with PM schedules",
+    "q": "Two identical compressors share PM schedule COMP500 (500-hour interval). COMP-001 was serviced at 1,000 hours, while COMP-002 is brand new at 0 hours. Where does EAM track their separate next-due meter thresholds?",
+    "options": [
+      "Inside the work order Comments tab",
+      "On each individual Equipment association record under the PM Schedule's Equipment tab (R5PPMOBJECTS)",
+      "Inside R5STORES",
+      "In Account Preferences"
+    ],
+    "answer": 1,
+    "explain": "R5PPMOBJECTS holds the equipment-specific due dates, last readings, and overrides linking each machine to a reusable PM template."
+  },
+  {
+    "id": "Q126",
+    "module": "Preventive maintenance",
+    "lesson": "Reviewing generated PM work orders",
+    "q": "A 30-day PM schedule (with Duplicate disabled) failed to generate this month's work order even though the due date passed. What should the planner inspect FIRST on the PM's Work Orders tab?",
+    "options": [
+      "Whether the supplier catalog has an alternate reference",
+      "Whether last month's generated PM work order is still sitting in an Open/unclosed status",
+      "Whether Account Language is set to English",
+      "Whether the part bin is full"
+    ],
+    "answer": 1,
+    "explain": "When Duplicate is disabled, an existing unclosed PM work order prevents EAM from generating the next overlapping occurrence."
+  },
+  {
+    "id": "Q127",
+    "module": "Preventive maintenance",
+    "lesson": "PM planned parts",
+    "q": "A planner views the Planned Parts tab on a PM schedule and sees 1 filter listed. What happens to physical MAIN bin stock when a new equipment record is associated with that PM schedule?",
+    "options": [
+      "MAIN physical bin stock drops by 1 immediately",
+      "Nothing moves in physical bin stock yet; planned parts only forecast requirements until a work order generates and issues stock",
+      "A purchase order is automatically transmitted to the vendor",
+      "The filter converts into a functional Position"
+    ],
+    "answer": 1,
+    "explain": "PM Planned Parts define template material requirements; physical stock only changes when generated work orders post issue transactions."
+  },
+  {
+    "id": "Q128",
+    "module": "Preventive maintenance",
+    "lesson": "PM permits",
+    "q": "A quarterly sump-cleaning PM schedule has 'Auto Create PTW' enabled for a Confined Space Permit. When the PM work order generates, is the technician cleared to enter the sump immediately?",
+    "options": [
+      "Yes, Auto Create PTW automatically signs and authorizes site safety",
+      "No—Auto Create PTW only prepares the permit record; live physical isolations, hazard checks, and authorized site signoffs must still occur before entry",
+      "Yes, as long as the work order is in Unfinished status",
+      "No, because PM permits expire in 1 minute"
+    ],
+    "answer": 1,
+    "explain": "Template permit association or auto-creation never replaces physical lockout/tagout verification and active site safety signoff."
+  },
+  {
+    "id": "Q129",
+    "module": "Preventive maintenance",
+    "lesson": "PM forecasting",
+    "q": "A planner runs PM Forecasting for Q3 and spots a 120-hour mechanical peak in Week 6. What does PM Forecasting NOT do?",
+    "options": [
+      "Project upcoming calendar and meter-based PM dates",
+      "Create actual live work orders in the active maintenance backlog",
+      "Use saved selection parameter lists",
+      "Help estimate upcoming labor capacity requirements"
+    ],
+    "answer": 1,
+    "explain": "PM Forecasting simulates projected workload without creating live work orders in R5EVENTS; Generate Work Orders performs actual creation."
+  },
+  {
+    "id": "Q130",
+    "module": "Preventive maintenance",
+    "lesson": "Maintenance patterns",
+    "q": "A compressor needs minor filter service at 500, 1000, and 1500 hours, and a full overhaul (which already includes filters) at 2000 hours. Which EAM feature ensures ONLY the overhaul generates at hour 2000?",
+    "options": [
+      "Two separate standalone PM schedules with Duplicate enabled",
+      "A Maintenance Pattern sequencing the alternating minor and major steps into one cycle",
+      "A Non-PO Receipt",
+      "Equipment ranking"
+    ],
+    "answer": 1,
+    "explain": "Maintenance Patterns step sequentially through ordered minor/major tasks so major overhauls cleanly replace rather than duplicate overlapping minor checks."
+  },
+  {
+    "id": "Q131",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Nonconformity observations",
+    "q": "Three months after logging support corrosion as NC-012, an inspector re-measures the exact same spot. How should the new measurement be recorded so engineers can track corrosion growth rate cleanly?",
+    "options": [
+      "Overwrite Observation 01's value with today's number",
+      "Create a brand-new parent Nonconformity NC-099",
+      "Append a new sequential Observation under the existing parent NC-012",
+      "Enter the thickness in Account Preferences"
+    ],
+    "answer": 2,
+    "explain": "Appending sequential Observations beneath the original Nonconformity preserves the complete time-series evidence needed to calculate growth rates."
+  },
+  {
+    "id": "Q132",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Safety matrix",
+    "q": "Why does the EAM Safety Matrix include both Timing (e.g., Before, During, After) and Sequence numbers alongside each Hazard and Precaution?",
+    "options": [
+      "To sort equipment by purchase price",
+      "So safety steps appear on work orders in strict chronological execution order (e.g., isolate and drain BEFORE opening pressurized equipment)",
+      "To calculate depreciation",
+      "To bypass Permit-to-Work signoffs"
+    ],
+    "answer": 1,
+    "explain": "Chronological Timing and Sequence ensure prerequisites like draining and lockout precede active exposure steps during field execution."
+  },
+  {
+    "id": "Q133",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Inspection codes",
+    "q": "When setting up an Inspection Aspect for ultrasonic steel pipe wall thickness (which wears thinner over time), which Time Dependency concept applies compared to bearing vibration?",
+    "options": [
+      "Wall thickness increases over time while vibration drops",
+      "Wall thickness degrades downward (Linearly Decreasing toward a minimum limit), whereas vibration worsens upward (Linearly Increasing toward a max limit)",
+      "Neither requires units of measure",
+      "Both reset to zero monthly"
+    ],
+    "answer": 1,
+    "explain": "Thickness corrodes downward toward a minimum safe threshold, whereas vibration and heat rise upward toward maximum failure limits."
+  },
+  {
+    "id": "Q134",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Equipment inspection aspect points",
+    "q": "On PUMP-001's Drive-End Bearing vibration Aspect Point (Nominal 1.8, Warning Max 4.5, Extreme Max 7.1 mm/s), why is separating Warning Max from Extreme Max valuable?",
+    "options": [
+      "It allows planners to schedule proactive kitted maintenance at Warning before hitting Extreme failure limits",
+      "It doubles the hourly technician wage rate",
+      "It converts vibration units into temperature automatically",
+      "It hides readings from meter history"
+    ],
+    "answer": 0,
+    "explain": "Tiered tolerances distinguish early emerging wear (plan calmly) from critical boundary breaches (immediate corrective action)."
+  },
+  {
+    "id": "Q135",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Inspection routes",
+    "q": "When assigning Sequence Numbers on an Inspection Route covering 20 aspect points across three floors of a utility building, what principle should dictate the order?",
+    "options": [
+      "Alphabetical order by Asset Code",
+      "Purchase price from highest to lowest",
+      "Logical physical walking order across floors and rooms to eliminate backtracking and missed points",
+      "Random order every week"
+    ],
+    "answer": 2,
+    "explain": "Ordering route sequences by physical walking geography maximizes technician wrench time and reduces skipped measurement points."
+  },
+  {
+    "id": "Q136",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Calibration standards",
+    "q": "Why must a calibration work order link the exact serialized reference instrument (or buffer Lot) in Standards Used rather than a generic note like 'Calibrated with shop gauge'?",
+    "options": [
+      "Because generic notes prevent saving the work order currency",
+      "Because structured linkage proves valid standard status on the calibration date and enables instant impact tracing if that reference standard is later found out of tolerance",
+      "Because shop gauges cannot calibrate pressure transmitters",
+      "Because Standards Used auto-generates purchase orders"
+    ],
+    "answer": 1,
+    "explain": "Structured standard linkage proves certificate validity at test time and supports reverse impact queries if the master reference fails."
+  },
+  {
+    "id": "Q137",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Calibration result review",
+    "q": "A QA auditor sees that a critical transmitter's calibration work order moved to 'Closed'. Does that alone verify the transmitter is accurate for production?",
+    "options": [
+      "Yes, EAM blocks closing any work order if a test point failed As-Found",
+      "No—Closed means the work ended; QA must review Calibration Results (As-Found, As-Left, Pass/Fail, and disposition) to confirm accuracy",
+      "Yes, as long as a standard was selected",
+      "No, because calibration results expire every midnight"
+    ],
+    "answer": 1,
+    "explain": "Work order closure records task completion; metrological compliance and out-of-tolerance disposition must be verified in Calibration Results."
+  },
+  {
+    "id": "Q138",
+    "module": "Specialized modules",
+    "lesson": "Fleet management concepts",
+    "q": "A field technician returns Motor Pool Truck #04 at noon and informally tosses the keys to a coworker without closing the Vehicle Ticket in EAM. What fails immediately?",
+    "options": [
+      "The truck's license plate deletes from R5OBJECTS",
+      "Custody, afternoon odometer usage, and department billing charges stay erroneously attributed to the first technician",
+      "All plant work orders switch to Fleet type",
+      "Store bins automatically lock"
+    ],
+    "answer": 1,
+    "explain": "Vehicle Tickets track custody and billing from Issued until Returned; informal key handoffs break driver accountability and department chargebacks."
+  },
+  {
+    "id": "Q139",
+    "module": "Specialized modules",
+    "lesson": "Budget structures",
+    "q": "Why must every classification level defined in a Budget Structure (e.g., Department, Cost Code) correspond to fields consistently populated on actual work orders and purchase orders?",
+    "options": [
+      "Because EAM deletes work orders missing Level 6",
+      "Otherwise real maintenance expenditures fail to match the budget buckets, causing false under-budget appearances and unallocated variances",
+      "Because Budget Structures replace Equipment Classes",
+      "Because Calendar Types require SQL Server sequences"
+    ],
+    "answer": 1,
+    "explain": "Accurate Budget vs. Actual tracking requires structural parity between budget hierarchy axes and transaction-level coding."
+  },
+  {
+    "id": "Q140",
+    "module": "Specialized modules",
+    "lesson": "Investment plans",
+    "q": "What prerequisite makes an EAM Investment Plan (Constraint Optimizer) trustworthy when ranking which aging pumps deserve scarce capital replacement funding?",
+    "options": [
+      "Accurate historical repair costs, criticality rankings, and condition evidence recorded at the individual asset level",
+      "Deleting closed work orders every quarter",
+      "Setting all currencies to EUR",
+      "Hiding equipment warranties"
+    ],
+    "answer": 0,
+    "explain": "Capital optimization compares candidate assets using lifecycle costs, failure history, and condition scores; accurate asset-level history is essential."
+  },
+  {
+    "id": "Q141",
+    "module": "Specialized modules",
+    "lesson": "Purchasing contracts",
+    "q": "A buyer enters a new 10% vendor discount agreement in Purchasing Contracts, but forgets to change Status from 'Unfinished' to 'Approved/Active'. What happens when creating a new PO for that supplier?",
+    "options": [
+      "The 10% discount applies automatically anyway",
+      "The draft Unfinished contract does not affect Purchase Order pricing until moved to Approved/Active status",
+      "EAM cancels the supplier record",
+      "The PO converts into a Blanket Order"
+    ],
+    "answer": 1,
+    "explain": "Purchasing Contracts must reach Approved/Active status (and lie within effective dates) to affect Purchase Order price calculations."
+  },
+  {
+    "id": "Q142",
+    "module": "Specialized modules",
+    "lesson": "Call center concepts",
+    "q": "In EAM Call Center setup, what is the practical benefit of organizing Service Problem Codes underneath Providers and Service Categories?",
+    "options": [
+      "It filters long lists of problem codes down to the relevant service domain so intake agents classify requests quickly and accurately",
+      "It multiplies inventory stock levels",
+      "It converts every caller into an administrator",
+      "It removes asset serial numbers"
+    ],
+    "answer": 0,
+    "explain": "Cascading Department → Provider → Service Category → Problem Code filters lookups cleanly and routes requests with accurate SLA defaults."
+  },
+  {
+    "id": "Q143",
+    "module": "Specialized modules",
+    "lesson": "Knowledge base articles",
+    "q": "Before publishing a new Knowledge Base Article telling callers how to troubleshoot equipment alarms, what governance check is essential?",
+    "options": [
+      "Setting its currency to USD",
+      "Technical/safety owner review confirming applicability, accurate status, and zero unsafe instructions or sensitive credentials",
+      "Attaching a Blanket Purchase Order",
+      "Deleting all prior Service Requests"
+    ],
+    "answer": 1,
+    "explain": "Knowledge Base articles scale guidance across callers and agents, so technical accuracy, safety appropriateness, and revision approval must be verified."
+  },
+  {
+    "id": "Q144",
+    "module": "Administration",
+    "lesson": "System codes and entities",
+    "q": "A consultant needs a new work order status 'Awaiting Vendor Quote' without triggering completion closeout rules. Why is mapping that new User Code under System Code 'C' (Completed) dangerous?",
+    "options": [
+      "Because System Codes cannot hold descriptions",
+      "Because EAM workflow triggers read the underlying System Code ('C'), so selecting 'Awaiting Vendor Quote' would prematurely close the work order and advance PMs",
+      "Because User Codes delete Equipment hierarchies",
+      "Because System Code 'C' is only for currencies"
+    ],
+    "answer": 1,
+    "explain": "Core application behavior follows the underlying System Code, not its display label; never map an open waiting state to a completion System Code."
+  },
+  {
+    "id": "Q145",
+    "module": "Administration",
+    "lesson": "Screen configuration",
+    "q": "An administrator hides a mandatory field (such as Department) in a cloned Work Order screen layout without configuring a default value. What happens when a technician creates a new record on that screen?",
+    "options": [
+      "EAM automatically deletes the Department table",
+      "Saving the record fails validation because the database/business rule still requires a Department value that the user cannot now enter",
+      "EAM converts the screen into a Dataspy",
+      "Department defaults to the asset serial number"
+    ],
+    "answer": 1,
+    "explain": "UI visibility changes do not erase entity-level mandatory rules; any hidden required field must supply a valid default or remain visible."
+  },
+  {
+    "id": "Q146",
+    "module": "Administration",
+    "lesson": "Custom fields and classes",
+    "q": "PLANT01 needs 'Impeller Diameter (mm)' exclusively on Pumps and 'Winding Voltage (V)' exclusively on Motors without cluttering unrelated assets. Which EAM extensibility feature fits best?",
+    "options": [
+      "Global System Codes",
+      "Class-scoped Custom Fields (R5ADDPROPERTIES) associated separately with PUMP and MOTOR classes",
+      "Hardcoded comments on every work order",
+      "Currency exchange rates"
+    ],
+    "answer": 1,
+    "explain": "Custom Fields bound to specific Equipment Classes appear dynamically only when an asset carries that Class, avoiding screen clutter and UDF slot exhaustion."
+  },
+  {
+    "id": "Q147",
+    "module": "Administration",
+    "lesson": "Audit setup",
+    "q": "An administrator enables Update auditing on R5OBJECTS.OBJ_CRITICALITY today via Audit Setup and runs Refresh Audit Triggers. What will the audit log show?",
+    "options": [
+      "Every criticality change made over the past five years retroactively",
+      "Only criticality updates executed from the moment the audit trigger became active going forward",
+      "All user passwords in plain text",
+      "Every column across all 1,713 tables automatically"
+    ],
+    "answer": 1,
+    "explain": "Audit triggers capture insert/update/delete events at execution time; they cannot retroactively reconstruct historical edits made before triggers existed."
+  },
+  {
+    "id": "Q148",
+    "module": "Administration",
+    "lesson": "Adding users to organizations",
+    "q": "A planner is authorized for both PLANT01 (primary site) and PLANT02 (occasional backup). What risk occurs if PLANT02 is accidentally flagged as the user's Default Organization?",
+    "options": [
+      "The user cannot log in to EAM",
+      "New work orders or requisitions created quickly will default into PLANT02 instead of PLANT01 unless changed manually",
+      "PLANT01 equipment records delete automatically",
+      "All currencies reset to zero"
+    ],
+    "answer": 1,
+    "explain": "The Default Organization flag populates initial session context on new records; misconfiguring it leads users to create transactions under the wrong plant."
+  },
+  {
+    "id": "Q149",
+    "module": "Administration",
+    "lesson": "User groups and assigned users",
+    "q": "In User Group screen permissions, why should standard maintenance Technician and Planner groups normally have Delete unchecked on Work Orders?",
+    "options": [
+      "Because Delete converts work orders into purchase orders",
+      "To preserve operational and financial audit trails—forcing unwanted orders into an auditable Cancelled status instead of permanently erasing records",
+      "Because EAM prohibits Query if Delete is unchecked",
+      "Because Delete resets all meter readings"
+    ],
+    "answer": 1,
+    "explain": "Restricting Delete protects audit traceability so erroneous or aborted work orders transition to Cancelled status rather than disappearing without evidence."
+  },
+  {
+    "id": "Q150",
+    "module": "Administration",
+    "lesson": "Approval workflow setup",
+    "q": "A site configures an Approval Workflow requiring Director signoff for Requisitions >= $500. Which test suite proves the workflow is production-ready?",
+    "options": [
+      "Testing one $100 approval only",
+      "Testing below boundary ($499), at/above boundary ($500 & $501), and a rejected request path to verify exact transition and editability",
+      "Deleting all existing requisitions first",
+      "Testing only with a System Administrator account"
+    ],
+    "answer": 1,
+    "explain": "Boundary-value and negative (rejection) testing expose off-by-one threshold rules and verify rejected documents recover cleanly."
+  },
+  {
+    "id": "Q151",
+    "module": "Customization and integration",
+    "lesson": "Messenger setup",
+    "q": "Immediately after cloning a Production EAM database into a QA/Test environment, what must an administrator verify before enabling Messenger email notifications?",
+    "options": [
+      "That all asset serial numbers are deleted",
+      "That production user email addresses and outbound SMTP/Messenger rules are sanitized or redirected so QA tests do not spam real plant personnel",
+      "That all currencies convert to USD",
+      "That Audit Setup triggers are dropped"
+    ],
+    "answer": 1,
+    "explain": "Cloned databases retain real employee emails; sanitizing or redirecting outbound mail settings prevents QA tests from blasting live staff."
+  },
+  {
+    "id": "Q152",
+    "module": "Customization and integration",
+    "lesson": "Grid definitions",
+    "q": "An analyst writes a custom Grid Definition intended to show one row per Open Work Order, but includes a direct join to R5ACTIVITIES in the FROM clause. What visual bug appears?",
+    "options": [
+      "Work orders with zero activities disappear if INNER JOIN is used, and work orders with 3 activities appear repeated 3 times in the list",
+      "All columns convert to uppercase automatically",
+      "Dataspies stop working for Administrators",
+      "The grid automatically creates Child Work Orders"
+    ],
+    "answer": 0,
+    "explain": "Joining a 1:N child table directly inside a grid's FROM clause changes the output grain, repeating multi-activity work orders (and dropping 0-activity ones on INNER JOIN)."
+  },
+  {
+    "id": "Q153",
+    "module": "Customization and integration",
+    "lesson": "Web service prompts",
+    "q": "Why should a simplified custom entry screen use Web Service Prompts (R5WSPROMPTS) instead of bypassing application logic with direct raw SQL table updates?",
+    "options": [
+      "Because SQL tables do not store numbers",
+      "Because Web Service Prompts invoke EAM's delivered validation, status security, and audit rules safely behind the simplified UI",
+      "Because Web Service Prompts automatically publish external REST Swagger docs",
+      "Because they turn off Multi-Org Security"
+    ],
+    "answer": 1,
+    "explain": "Web Service Prompts keep simplified custom screens anchored to delivered application business validation and security checks."
+  },
+  {
+    "id": "Q154",
+    "module": "Customization and integration",
+    "lesson": "Infor Data Lake field selection",
+    "q": "When adding an equipment UDF column (`UDFCHAR01`) to an Infor Data Lake extraction schedule, why is setting a clear, stable 'Client Field Name' important?",
+    "options": [
+      "It updates the physical SQL Server column name inside R5OBJECTS",
+      "It gives downstream BI/analytics pipelines a clear, stable business column name without breaking whenever internal UDF meanings are documented",
+      "It bypasses all security permissions inside EAM",
+      "It reduces equipment depreciation"
+    ],
+    "answer": 1,
+    "explain": "Client Field Name defines the external analytics schema label cleanly so BI dashboards aren't stuck deciphering opaque names like UDFCHAR01."
+  },
+  {
+    "id": "Q155",
+    "module": "Database and SQL",
+    "lesson": "Joining equipment and work orders",
+    "q": "In a multi-organization EAM 11.6 database where both PLANT01 and PLANT02 have an asset coded 'PUMP-001', what happens if a SQL report joins R5EVENTS to R5OBJECTS using ONLY `OBJ_CODE = EVT_OBJECT` (omitting `OBJ_ORG`)?",
+    "options": [
+      "SQL Server throws a syntax error",
+      "Each work order matches both plants' PUMP-001 rows, duplicating work order rows and corrupting cost sums",
+      "EAM automatically filters to PLANT01",
+      "The join converts into a UNION"
+    ],
+    "answer": 1,
+    "explain": "Because R5OBJECTS is keyed by composite (OBJ_CODE, OBJ_ORG), omitting the organization column causes cross-org duplicate matches."
+  },
+  {
+    "id": "Q156",
+    "module": "Database and SQL",
+    "lesson": "Grouping and maintenance costs",
+    "q": "You write `SELECT o.OBJ_CODE, COUNT(*) AS wo_count FROM R5OBJECTS o LEFT JOIN R5EVENTS e ON e.EVT_OBJECT = o.OBJ_CODE GROUP BY o.OBJ_CODE`. Asset PUMP-999 has ZERO work orders. What does `wo_count` erroneously show?",
+    "options": [
+      "0",
+      "1, because COUNT(*) counts the NULL-padded placeholder row created by LEFT JOIN",
+      "NULL",
+      "SQLite throws a division-by-zero error"
+    ],
+    "answer": 1,
+    "explain": "LEFT JOIN keeps unmatched left rows with NULL right columns; COUNT(*) counts rows regardless of NULLs, whereas COUNT(e.EVT_CODE) accurately returns 0."
+  },
+  {
+    "id": "Q157",
+    "module": "Database and SQL",
+    "lesson": "Inventory shortage reporting",
+    "q": "In R5STOCK, SEAL has Qty=3 / Reorder=5 in MAIN and Qty=8 / Reorder=2 in REMOTE. Why must a shortage report evaluate `STO_QTY < STO_ORDLEV` per `(STO_PART, STO_STORE)` row rather than summing by `STO_PART` first?",
+    "options": [
+      "Because SQLite forbids `SUM` on integer columns",
+      "Because summing across stores (11 vs 7) allows REMOTE's surplus to hide MAIN's local shortage below reorder level",
+      "Because `STO_ORDLEV` is stored in R5PARTS",
+      "Because REMOTE store always transfers automatically at midnight"
+    ],
+    "answer": 1,
+    "explain": "Stock availability and reorder thresholds are warehouse-local; cross-store summation conceals genuine storeroom shortages."
+  },
+  {
+    "id": "Q158",
+    "module": "Database and SQL",
+    "lesson": "Purchase receipt reconciliation",
+    "q": "Purchase Order 301 Line 1 ordered 5 seals and received two partial shipments (3 on Monday, 2 on Friday) in R5DOCKLINES. What bug occurs if an analyst computes outstanding balance as `SUM(p.ORL_ORDQTY) - SUM(r.DKL_RECVQTY)`?",
+    "options": [
+      "It accurately outputs 0 outstanding",
+      "It outputs 5 outstanding because `p.ORL_ORDQTY` (5) repeats on both receipt rows, doubling `SUM(p.ORL_ORDQTY)` to 10",
+      "It deletes Monday's receipt",
+      "It rejects LEFT JOIN syntax"
+    ],
+    "answer": 1,
+    "explain": "Because two receipt rows match one PO line, summing the parent `ORL_ORDQTY` counts 5 twice; keep `ORL_ORDQTY` un-summed or pre-aggregate `R5DOCKLINES`."
+  },
+  {
+    "id": "Q159",
+    "module": "Database and SQL",
+    "lesson": "Organization scope in reports",
+    "q": "Why should an EAM SQL report filter by `REQ_ORG = 'PLANT01'` instead of `ORG_DESC = 'Manufacturing plant'`?",
+    "options": [
+      "Because SQLite cannot filter on text columns over 10 characters",
+      "Because `ORG_CODE` (`PLANT01`) is the immutable organizational key, whereas display descriptions (`ORG_DESC`) can be edited or duplicated across sites",
+      "Because `ORG_DESC` always contains NULL",
+      "Because `REQ_ORG` automatically bypasses `WHERE`"
+    ],
+    "answer": 1,
+    "explain": "Report predicates and joins must anchor on stable primary/foreign keys (`*_ORG` / `ORG_CODE`) rather than mutable human-facing descriptions."
+  },
+  {
+    "id": "Q160",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Organization design and security testing",
+    "q": "Why must an EAM security test plan include explicit Negative Tests using ordinary non-admin role accounts?",
+    "options": [
+      "Because Admin users cannot view Work Orders",
+      "Because verifying a user CAN open their own plant's screens proves nothing about whether unauthorized cross-plant data or restricted status transitions are properly blocked",
+      "Because negative tests delete unused User Groups",
+      "Because negative tests disable Multi-Org Security"
+    ],
+    "answer": 1,
+    "explain": "Security assurance requires proving both positive capability AND explicit denial of unauthorized cross-org visibility, store rights, and status transitions."
+  },
+  {
+    "id": "Q161",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Equipment master data migration",
+    "q": "When migrating 100 pumps, positions, locations, and systems from legacy spreadsheets into EAM, which load sequence satisfies structural dependencies cleanly?",
+    "options": [
+      "Assets first, then hierarchies, then Classes and Organizations last",
+      "Organizations/Classes/Departments first, followed by parent Locations & Systems, then Positions & Assets, and finally Structure hierarchy links",
+      "All records in one random unsorted file",
+      "Meters first, then Assets"
+    ],
+    "answer": 1,
+    "explain": "EAM master data has strict referential dependencies: lookup governance and parent equipment nodes must exist before child assets and structure links."
+  },
+  {
+    "id": "Q162",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Inventory opening balance reconciliation",
+    "q": "During inventory cutover from a legacy ERP into EAM, why must physical counts, Stocking UOMs, and extended dollar valuations (`Qty × Price`) be reconciled against Finance BEFORE signoff?",
+    "options": [
+      "Because EAM prohibits storing parts priced under $10",
+      "Because loading unverified legacy balances or mismatched UOMs puts phantom stock on shelves and creates immediate General Ledger balance-sheet discrepancies",
+      "Because Non-PO receipts delete equipment hierarchies",
+      "Because bins cannot be created after cutover"
+    ],
+    "answer": 1,
+    "explain": "Opening balances initialize both physical inventory availability and accounting asset value; discrepancies must reconcile cleanly with Finance."
+  },
+  {
+    "id": "Q163",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Work request approval design",
+    "q": "During Work Request Approval Design, why is keeping the number of status codes lean and testing a Technician attempting to move 'Request → Approved' essential?",
+    "options": [
+      "Because EAM limits tables to 5 statuses globally",
+      "Lean statuses minimize user error and R5AUTH maintenance, while negative testing proves Technicians cannot self-approve requests",
+      "Because Technicians cannot enter equipment descriptions",
+      "Because lean statuses bypass work order closeout"
+    ],
+    "answer": 1,
+    "explain": "Minimal clear state machines cut operational friction, and negative testing confirms separation of duties holds in R5AUTH."
+  },
+  {
+    "id": "Q164",
+    "module": "Implementation and troubleshooting",
+    "lesson": "PM readiness and forecast testing",
+    "q": "During cutover setup for a 500-hour compressor PM, COMP-001 currently sits at 1,450 hours and actually received its last service at 1,400 hours. What happens on Go-Live Day 1 if the migrated PM equipment record leaves 'Last Meter Reading' at 0?",
+    "options": [
+      "Nothing generates until 2,000 hours",
+      "EAM treats COMP-001 as overdue past 500 hours and falsely generates an immediate PM work order on Go-Live morning",
+      "EAM resets the physical compressor meter to 0",
+      "PM schedules delete themselves"
+    ],
+    "answer": 1,
+    "explain": "Accurate initial due/last-service baselines on R5PPMOBJECTS are critical during cutover to prevent false Day-1 overdue bursts."
+  },
+  {
+    "id": "Q165",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Procure-to-receive acceptance testing",
+    "q": "In Procure-to-Receive Acceptance Testing, why should UAT include receiving 3 of 5 ordered seals first and attempting to match a 5-unit invoice before the final 2 arrive?",
+    "options": [
+      "To stress-test partial open PO line balances, stock increments, and three-way invoice quantity variance protections",
+      "To delete the supplier catalog reference",
+      "To bypass buyer approval limits",
+      "Because EAM prohibits full receipts"
+    ],
+    "answer": 0,
+    "explain": "Testing partial receipts and invoice mismatches verifies real-world backorder tracking and three-way AP variance guards."
+  },
+  {
+    "id": "Q166",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Integration design and error handling",
+    "q": "When designing an ERP-to-EAM integration that automatically retries failed HTTP/BOD messages after network timeouts, what design property prevents creating duplicate records on retry?",
+    "options": [
+      "Disabling authentication headers",
+      "Idempotency keyed on unique business identifiers (e.g., Upsert by Organization + Code) paired with structured error logging",
+      "Increasing the email timeout setting",
+      "Running ABC analysis before each message"
+    ],
+    "answer": 1,
+    "explain": "Idempotent message handling ensures repeating the same message after a transient timeout updates or confirms cleanly without duplicating records."
+  },
+  {
+    "id": "Q167",
+    "module": "Implementation and troubleshooting",
+    "lesson": "User acceptance testing",
+    "q": "Why does executing User Acceptance Testing (UAT) solely with an Administrator account pose a major risk to Go-Live?",
+    "options": [
+      "Because Admin accounts cannot view work orders",
+      "Because Admin bypasses User Group screen restrictions, status authorizations (R5AUTH), and store security—hiding real role-blocking bugs and excess-privilege loopholes until Go-Live",
+      "Because Admin accounts delete test data",
+      "Because Admin runs SQLite instead of SQL Server"
+    ],
+    "answer": 1,
+    "explain": "UAT must validate real end-user roles across both permitted workflows and denied security restrictions."
+  },
+  {
+    "id": "Q168",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Configuration migration and rollback",
+    "q": "Before importing a configuration package of new Task Plans and Screen Layouts into Production during a weekend maintenance window, what two safeguards are essential?",
+    "options": [
+      "Disabling Multi-Organization Security and deleting old KPIs",
+      "Confirming prerequisite lookup codes/dependencies already exist in target AND taking a verified pre-change backup/rollback snapshot",
+      "Testing only after Monday morning users log in",
+      "Exporting unfiltered test drafts from Dev"
+    ],
+    "answer": 1,
+    "explain": "Verifying prerequisite dependencies and securing a pre-change backup/rollback plan protect Production from broken imports or irreversible overwrites."
+  },
+  {
+    "id": "Q169",
+    "module": "Implementation and troubleshooting",
+    "lesson": "Go-live readiness and cutover",
+    "q": "During cutover weekend, all CSV master files and opening balances finished importing with zero errors. Why is the team NOT ready to declare Go-Live until Sunday smoke tests finish?",
+    "options": [
+      "Because CSV imports expire after 12 hours",
+      "Because data loading alone does not prove non-admin user logins, security roles, mobile sync, background jobs, and live end-to-end transactions work in Production",
+      "Because Sunday smoke tests delete old data",
+      "Because EAM prohibits weekend logins"
+    ],
+    "answer": 1,
+    "explain": "Operational Go-Live readiness requires verifying live end-user security, background jobs, and cross-module transactions—not just clean CSV imports."
+  },
+  {
+    "id": "Q170",
+    "module": "Work management",
+    "lesson": "Work request approval",
+    "q": "Three shift operators submit separate Work Requests for the same leaking flange on PUMP-001. What is the correct action during Work Request Approval?",
+    "options": [
+      "Approve all three into separate work orders so each operator sees one",
+      "Approve one request into an active Work Order and reject the duplicates with a clear reason referencing that work order",
+      "Delete the asset record PUMP-001",
+      "Mark all three Completed without inspection"
+    ],
+    "answer": 1,
+    "explain": "Approving one master work order and rejecting duplicates with an explanation keeps requesters informed while preventing duplicate repairs."
+  },
+  {
+    "id": "Q171",
+    "module": "Materials and inventory",
+    "lesson": "Issue parts to work orders",
+    "q": "Store MAIN uses FIFO valuation. Batch 1 of SEAL-25 arrived at $15 each (2 units left), followed by Batch 2 at $24 each (5 units). When 1 seal is issued to WO-1001, what cost posts to the work order?",
+    "options": [
+      "$24 (latest price)",
+      "$15 (oldest remaining FIFO layer in R5FIFO)",
+      "$0 because it was already purchased",
+      "$19.50 simple average"
+    ],
+    "answer": 1,
+    "explain": "Under FIFO (First-In, First-Out), EAM retrieves the oldest unconsumed receipt layer ($15) from R5FIFO for the issue cost."
+  },
+  {
+    "id": "Q172",
+    "module": "Materials and inventory",
+    "lesson": "Return unused materials",
+    "q": "A technician issues 2 seals to WO-1001, uses 1, and places the unused unopened seal back on the warehouse shelf without logging a Return in EAM. What are the two immediate errors?",
+    "options": [
+      "The pump serial number changes and PM schedules stop",
+      "WO-1001 remains overcharged for 2 seals and MAIN bin records understate physical shelf count by 1",
+      "The purchase order reopens automatically",
+      "Both seals convert into Equipment assets"
+    ],
+    "answer": 1,
+    "explain": "Omitting the Return transaction leaves an inflated material cost on WO-1001 and creates an unrecorded surplus on the physical bin."
+  },
+  {
+    "id": "Q173",
+    "module": "Work management",
+    "lesson": "Creating task plans",
+    "q": "Why is referencing a central approved Task Plan across 30 pump PMs better than copying step instructions manually into each PM Activity?",
+    "options": [
+      "Because PM Activities prohibit instructions unless a Task Plan exists",
+      "Because updating and approving one Task Plan revision standardizes labor estimates, instructions, and checklists across every linked PM cleanly",
+      "Because Task Plans automatically issue store parts",
+      "Because Task Plans eliminate Equipment hierarchies"
+    ],
+    "answer": 1,
+    "explain": "Central Task Plans act as a single maintained standard for labor, instructions, and checklists across PMs, Standard WOs, and ad-hoc work."
+  },
+  {
+    "id": "Q174",
+    "module": "Work management",
+    "lesson": "Creating job plans",
+    "q": "When introducing reusable Job Plans alongside existing Task Plans, what should a planning team verify first in their test environment?",
+    "options": [
+      "Whether supplier invoices automatically generate",
+      "Site standards for when to use Task Plans vs. Job Plans and which resource fields inherit onto work activities in the installed release",
+      "Whether currencies convert daily",
+      "Whether physical bins change names"
+    ],
+    "answer": 1,
+    "explain": "Teams need clear governance separating Task vs. Job plans and must verify exact release-specific resource inheritance on a test work order."
+  },
+  {
+    "id": "Q175",
+    "module": "Work management",
+    "lesson": "Creating material lists",
+    "q": "When a planner saves an approved Material List containing 1 SEAL-25 and 2 bearings, what happens to MAIN storeroom inventory balances?",
+    "options": [
+      "MAIN on-hand drops by 1 seal and 2 bearings immediately",
+      "No inventory moves; a Material List is strictly a reusable planning bill of parts until attached to a work order and physically issued",
+      "MAIN automatically generates a PO for 100 kits",
+      "The parts convert into Equipment records"
+    ],
+    "answer": 1,
+    "explain": "Material Lists only define reusable planned spare requirements; physical stock changes only when concrete work orders issue items."
+  },
+  {
+    "id": "Q176",
+    "module": "Administration",
+    "lesson": "Creating user groups and permissions",
+    "q": "When creating a new User Group for Maintenance Planners, why is copying a minimal Read-Only baseline and granting needed planning screens safer than copying the Admin group and trying to revoke sensitive menus?",
+    "options": [
+      "Because Admin groups cannot set a Default WO Type",
+      "Because whitelist (add-what-is-needed) design avoids accidentally leaving hidden admin privileges, audit editors, or security screens accessible",
+      "Because Copy From deletes the source group",
+      "Because Read-Only baselines skip R5ORGANIZATION checks"
+    ],
+    "answer": 1,
+    "explain": "Building upward from a minimal baseline prevents oversight of hidden privileged functions during security setup."
+  },
+  {
+    "id": "Q177",
+    "module": "Equipment management",
+    "lesson": "Risk matrix and consequence setup",
+    "q": "In EAM Risk Matrix consequence setup, what type of failure event warrants selecting the 'Black Swan' option?",
+    "options": [
+      "Any routine daily light-bulb burnout",
+      "An unlikely event with severe, high-impact operational, environmental, or safety consequences",
+      "Any part stocked in REMOTE store",
+      "A duplicate Dataspy filter"
+    ],
+    "answer": 1,
+    "explain": "Black Swan identifies rare, low-probability events carrying extreme consequences that ordinary frequency metrics could undervalue."
+  },
+  {
+    "id": "Q178",
+    "module": "Equipment management",
+    "lesson": "RCM templates and failure modes",
+    "q": "Before revising an existing RCM template's mitigation interval, what should a reliability engineer check on the RCM Templates screen to understand the blast radius?",
+    "options": [
+      "The Purchase Order Receipts tab",
+      "The Where Used tab showing all equipment and templates inheriting from that header",
+      "The Account Preferences timeout setting",
+      "The Store-to-Store Issues log"
+    ],
+    "answer": 1,
+    "explain": "The Where Used tab reveals every equipment record and nested template referencing that RCM header before changes propagate."
+  },
+  {
+    "id": "Q179",
+    "module": "Equipment management",
+    "lesson": "Asset depreciation tracking",
+    "q": "COMP-001 reaches $0 net depreciation book value on the accounting schedule, yet condition inspections show healthy bearings and minimal repair spend. What does EAM depreciation tell you?",
+    "options": [
+      "The compressor must immediately be placed Out of Service",
+      "Its capitalized accounting cost is fully depreciated, which is an accounting milestone distinct from physical mechanical health",
+      "All closed work orders will be deleted",
+      "Preventive maintenance intervals double automatically"
+    ],
+    "answer": 1,
+    "explain": "Financial book depreciation measures accounting allocation of original cost, not physical asset condition or reliability."
+  },
+  {
+    "id": "Q180",
+    "module": "Equipment management",
+    "lesson": "Asset performance formulas",
+    "q": "An engineering team creates a Performance Formula weighting Condition, Capacity, MTBF, and MTTR, but technicians leave work order downtime and completion dates inaccurate. What is the consequence?",
+    "options": [
+      "The UI automatically hides MTBF fields",
+      "Garbage-in failure and repair timestamps distort MTBF/MTTR calculations and invalidate the asset health score",
+      "Equipment classes are automatically deleted",
+      "Calibration tolerances expand"
+    ],
+    "answer": 1,
+    "explain": "Performance formulas rely on clean underlying inspection, failure, and repair-time data; noisy inputs corrupt composite scores."
+  },
+  {
+    "id": "Q181",
+    "module": "Materials and inventory",
+    "lesson": "Alternate supplier catalog references",
+    "q": "Supplier SUP-01 renames external code SP-025A to SP-025B without changing the physical seal fit/function. How should PLANT01 handle this in EAM?",
+    "options": [
+      "Retire SEAL-25 and build a new Part, Material List, and PM entry",
+      "Keep internal code SEAL-25, update the active catalog reference to SP-025B, and preserve SP-025A as an Alternate Supplier Catalog Reference",
+      "Delete all past purchase orders referencing SP-025A",
+      "Put SP-025B in Bin comments"
+    ],
+    "answer": 1,
+    "explain": "Keeping the internal Part code intact and tracking legacy vendor codes as alternate catalog references preserves BOMs, replenishment history, and searchability."
+  },
+  {
+    "id": "Q182",
+    "module": "Materials and inventory",
+    "lesson": "Internal repair receipts",
+    "q": "PLANT01's in-house shop rebuilds a failed core-tracked pump assembly on an internal work order. What final step officially returns the tested unit to serviceable MAIN shelf stock?",
+    "options": [
+      "Simply typing 'Fixed' in the work order Comments",
+      "Creating and approving an Internal Repair Receipt returning the unit to a serviceable store bin",
+      "Submitting a Purchase Requisition",
+      "Running ABC inventory analysis"
+    ],
+    "answer": 1,
+    "explain": "An approved Internal Repair Receipt records the return of internally repaired core-tracked spares back into serviceable inventory."
+  },
+  {
+    "id": "Q183",
+    "module": "Work management",
+    "lesson": "Supplier trade rates",
+    "q": "Vendor SUP-03 has an active 2026 MECH wildcard (*) rate of $80/hr and a specific PLANT01-SHUTDOWN department rate of $95/hr in Supplier Trade Rates. What should planners verify before estimating hired-labor shutdown activities?",
+    "options": [
+      "Whether bin locations contain wildcard characters",
+      "Department-specific vs. wildcard (*) rate precedence and Start/End date coverage against the shutdown dates",
+      "Whether the vendor uses EUR exchange rates regardless of currency",
+      "Whether all PM permits are deleted"
+    ],
+    "answer": 1,
+    "explain": "Specific department rates and active Start/End effective date windows determine which contracted hourly rate applies to hired labor."
+  },
+  {
+    "id": "Q184",
+    "module": "Work management",
+    "lesson": "Operator checklists",
+    "q": "Why do many plants use Operator Checklists for daily shift walkdowns instead of generating daily PM work orders for every pump?",
+    "options": [
+      "Because PM work orders cannot contain checklists",
+      "To avoid flooding the maintenance backlog with thousands of closed zero-repair work orders while still capturing readings and spawning work orders only when defects appear",
+      "Because Operator Checklists bypass all equipment records",
+      "Because operators are prohibited from viewing equipment codes"
+    ],
+    "answer": 1,
+    "explain": "Operator Checklists capture routine shift observations and meter readings cleanly without bloated daily PM work orders, spawning follow-up WOs when faults occur."
+  },
+  {
+    "id": "Q185",
+    "module": "Work management",
+    "lesson": "Service requests and call center intake",
+    "q": "Why do facility operations separate front-desk Service Requests (R5SERVICEREQUESTS) from back-office Work Orders (R5EVENTS)?",
+    "options": [
+      "Because Work Orders cannot store descriptions",
+      "To capture caller identity, response SLAs, and duplicate/non-repair triage cleanly at intake before dispatching shop labor",
+      "Because Service Requests bypass Multi-Org Security",
+      "Because Work Orders delete caller phone numbers"
+    ],
+    "answer": 1,
+    "explain": "Service Requests manage caller communications, SLAs, and intake triage cleanly without forcing non-maintenance calls or duplicates straight into mechanic work orders."
+  },
+  {
+    "id": "Q186",
+    "module": "Inspection, safety and calibration",
+    "lesson": "Incident requests and safety follow-up",
+    "q": "Why should an incident investigation record involving personnel injury remain separate from—yet linked to—the maintenance repair Work Order fixing the physical leak?",
+    "options": [
+      "Because repair work orders cannot attach Equipment records",
+      "To protect confidential personnel/investigation data behind restricted HSE permissions while allowing normal maintenance crews to execute the physical repair",
+      "Because incident records automatically pay supplier invoices",
+      "Because incident requests delete Equipment hierarchies"
+    ],
+    "answer": 1,
+    "explain": "Keeping incident dossiers separated from shop-floor work orders enforces personnel privacy while preserving traceable physical remediation."
+  },
+  {
+    "id": "Q187",
+    "module": "Specialized modules",
+    "lesson": "Customer billing and invoice generation",
+    "q": "Before running month-end Customer Invoice Generation for billable tenant maintenance work orders, what operational check prevents unbilled revenue leakage?",
+    "options": [
+      "Confirming all technician labor bookings and material issues/receipts for the period are posted and reconciled before invoice generation",
+      "Deleting all warranty claims",
+      "Setting all customer records to Out of Service",
+      "Clearing all Dataspy filters"
+    ],
+    "answer": 0,
+    "explain": "Running final customer billing before labor and material postings complete leaves late charges unbilled or forces messy credit/rebill adjustments."
+  },
+  {
+    "id": "Q188",
+    "module": "Specialized modules",
+    "lesson": "Fleet billing schedules",
+    "q": "Before running period-end Fleet Billing for shared Motor Pool vehicles, why should coordinators review billing Exceptions and shift boundaries?",
+    "options": [
+      "To convert trucks into pump positions",
+      "To catch tickets missing billing codes and verify tickets crossing shift/off-shift boundaries price accurately before bills finalize",
+      "To delete odometer history",
+      "To cancel vendor blanket orders"
+    ],
+    "answer": 1,
+    "explain": "Checking exception warnings and shift-boundary test cases ensures missing billing codes and overnight off-shift holds bill accurately."
+  },
+  {
+    "id": "Q189",
+    "module": "Administration",
+    "lesson": "User-defined screens",
+    "q": "Before building a new User Defined Screen in R5UDFSCREENS for a daily backlog overview, what simpler native alternative should a consultant evaluate first?",
+    "options": [
+      "Rewriting stored triggers in SQL",
+      "Whether a saved Dataspy filter, cloned existing screen, or Grid Definition already satisfies the need with delivered business rules",
+      "Deleting unused organizations",
+      "Editing R5PRODUCTVERSION"
+    ],
+    "answer": 1,
+    "explain": "Evaluated in order—Dataspies, cloned screens, and Grids deliver faster, lower-maintenance results before creating custom User Defined Screens."
+  },
+  {
+    "id": "Q190",
+    "module": "Administration",
+    "lesson": "GL accounting setup",
+    "q": "PLANT01 adds a new Maintenance Department 'INST' (Instrumentation) after go-live without updating GL Accounting Setup. What is the likely downstream effect?",
+    "options": [
+      "INST technicians automatically become administrators",
+      "Transactions under Department INST may generate incomplete or unmapped GL account segments that fail ERP accounting reconciliation",
+      "All PM schedules reset to 1 day",
+      "Equipment hierarchies invert"
+    ],
+    "answer": 1,
+    "explain": "When GL segments derive from operational fields like Department, any new operational code requires a matching GL mapping rule."
+  },
+  {
+    "id": "Q191",
+    "module": "Administration",
+    "lesson": "Security filters and store rights",
+    "q": "A warehouse manager wants external contractors to see MAIN store stock availability while planning, but strictly prevent them from posting Issues, Returns, or Store-to-Store transfers. Which control enforces this?",
+    "options": [
+      "Equipment Rankings",
+      "Store Security (R5STORESECURITY) configured per User Group and Store",
+      "Changing currency to EUR",
+      "Enabling AUTOANUM"
+    ],
+    "answer": 1,
+    "explain": "R5STORESECURITY controls store-specific transaction privileges (Issues, Returns, Store-to-Store) per User Group independently of catalog inquiry."
+  },
+  {
+    "id": "Q192",
+    "module": "Administration",
+    "lesson": "Start Center KPIs and ranges",
+    "q": "Why must custom SQL backing a Start Center KPI include explicit organization security checks and indexed predicates?",
+    "options": [
+      "Because KPIs only display equipment images",
+      "Because dashboards execute repeatedly across user logins—unindexed queries slow logins down and missing org filters risk leaking cross-plant counts",
+      "Because R5KPISCORES converts currencies automatically",
+      "Because KPIs delete overdue work orders"
+    ],
+    "answer": 1,
+    "explain": "Start Center KPIs run frequently for every logged-in user; fast indexed filters and proper organization security prevent latency and data leakage."
+  },
+  {
+    "id": "Q193",
+    "module": "Customization and integration",
+    "lesson": "Alert before-SQL statements",
+    "q": "What serious governance rule applies when writing Alert Before-SQL statements in R5ALERTSQL?",
+    "options": [
+      "Always update R5EVENTS statuses directly in Before-SQL to skip R5AUTH",
+      "Avoid destructive or unauthorized DML mutations against core operational R5 tables; keep Before-SQL fast, documented, and strictly tested with Preview settings",
+      "Disable the ALRT job driver permanently",
+      "Store passwords inside SQL comments"
+    ],
+    "answer": 1,
+    "explain": "Alert Before-SQL runs outside interactive screen validation and audit trails; mutating core R5 tables directly creates integrity and compliance hazards."
+  },
+  {
+    "id": "Q194",
+    "module": "Customization and integration",
+    "lesson": "OAuth 2.0 integration configuration",
+    "q": "When setting up an OAuth 2.0 profile for an ERP-to-EAM parts synchronization integration, which security practice protects the enterprise best?",
+    "options": [
+      "Reuse a human administrator's interactive password and paste it into the README",
+      "Assign a dedicated OAuth client with least-privilege API scopes, test token refresh, and keep secrets masked out of screenshots and repositories",
+      "Disable authentication in Production so sync runs faster",
+      "Store tokens inside Equipment Comments"
+    ],
+    "answer": 1,
+    "explain": "Dedicated least-privilege OAuth clients, verified token refresh handling, and strict secret hygiene prevent credential leaks and limit blast radius."
+  }
 ]

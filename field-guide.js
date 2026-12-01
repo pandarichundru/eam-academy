@@ -3,12 +3,18 @@ function workshopCards(items) {
 }
 function workshopPage(moduleName) {
   const w = workshops.find(x => x.module === moduleName);
-  if (!w) return H('Guided practice','Functional workshops','Choose a business question. Work through the decisions, inspect the source lesson and test your conclusion.') + workshopCards(workshops);
-  return H(w.role,w.title,w.situation) + (w.module==='Work management'?laborLifecycle():'') + '<div class="reader">' + w.choices.map(([id,title,body],i) => {
+  if (!w) return H('Guided practice','Functional workshops','Choose a business question. Strip away assumptions with the First-Principles axiom, pause on the Socratic hint, then verify the source records.') + workshopCards(workshops);
+  const fpCard = w.axiom
+    ? `<section class="fp-card" aria-label="First principles framing"><h3>First-Principles framing</h3><p class="fp-bedrock">${E(w.axiom)}</p>${w.assumptionTrap ? `<div class="fp-autopsy-col"><span class="fp-tag myth">Common assumption trap</span><p>${E(w.assumptionTrap)}</p></div>` : ''}</section>`
+    : '';
+  const hintBox = w.socraticHint
+    ? `<details class="mb-sm"><summary>Claude Method · Pause &amp; Predict hint</summary><p>${E(w.socraticHint)}</p></details>`
+    : '';
+  return H(w.role,w.title,w.situation) + fpCard + (w.module==='Work management'?laborLifecycle():'') + '<div class="reader">' + w.choices.map(([id,title,body],i) => {
     const l = lessons.find(x => x.id === id);
     return '<section class="decision"><small>Decision ' + (i+1) + '</small><h2>' + E(title) + '</h2><p>' + E(body) + '</p><div class="row">' + lessonLink(l) + sourceLink(l.source.hex.id,'HxGN · p. ' + l.source.hex.page) + '</div></section>';
-  }).join('') + '<section class="section"><h2>Test your reasoning</h2><p>' + E(w.check) + '</p><details><summary>Compare your answer</summary><p>' + E(w.answer) + '</p></details></section>'
-    + '<div class="row">' + (w.sql ? A('lesson/' + w.sql,'Study the related SQL lesson','button primary') : '') + A('workshops','Browse workshops','button') + A('practice','SQL Practice · 110','button')+'<a class="button" href="data/database-reference.html">Database Reference</a>'+ A('practice/Hard~Joins','Hard join exercises')+'</div></div>';
+  }).join('') + '<section class="section"><h2>Test your reasoning</h2><p>' + E(w.check) + '</p>' + hintBox + '<details><summary>Compare your answer</summary><p>' + E(w.answer) + '</p></details></section>'
+    + '<div class="row">' + (w.sql ? A('lesson/' + w.sql,'Study the related SQL lesson','button primary') : '') + A('workshops','Browse workshops','button') + A('method','Study Method guide','button') + A('practice','SQL Practice · 110','button')+'<a class="button" href="data/database-reference.html">Database Reference</a>'+ A('practice/Hard~Joins','Hard join exercises')+'</div></div>';
 }
 function activityDay(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
@@ -59,16 +65,26 @@ function fitLifecycleFrame(frame) {
 function fieldHome() {
   const resume = nextLearningTask();
   const entryTiles = [
-    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with diagrams and sources.'],
-    ['sql-real', 'Real 11.6 SQL Lab', '1,681 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises.'],
+    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with First Principles, Socratic checkpoints, diagrams and sources.'],
+    ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises grounded in R5 schema keys.'],
     ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A(resumeLink(resume),resume.label,'button primary') + A('practice','SQL Practice · 110','button') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump','Explore the pump case study') + '</div></section>'
+  const methodStrip = '<section class="method-hero" aria-label="First Principles and Claude Method">'
+    + '<div class="row between"><div><div class="eyebrow">Pedagogy upgrade · 187 lessons · 194 quizzes</div><h2>Built on First Principles &amp; the Claude Method</h2></div>'
+    + A('method', 'Read the Method Guide &amp; Study Prompts', 'button primary') + '</div>'
+    + '<div class="merrill-strip">'
+    + '<div class="merrill-step"><small>1. Deconstruct</small><strong>Irreducible Bedrock</strong><span>Every lesson starts from physical plant reality &amp; R5 table truth—not UI clicks.</span></div>'
+    + '<div class="merrill-step"><small>2. Challenge</small><strong>Assumption Autopsy</strong><span>Separates hard software invariants from site config policies &amp; common myths.</span></div>'
+    + '<div class="merrill-step"><small>3. Pause &amp; Predict</small><strong>Claude Socratic Loop</strong><span>Predict what happens in EAM before revealing solutions or running SQL.</span></div>'
+    + '<div class="merrill-step"><small>4. Explain Plainly</small><strong>Feynman &amp; Scenario Check</strong><span>Teach the concept to a shift operator in plain words, then pass a scenario quiz.</span></div>'
+    + '</div></section>';
+  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Master EAM from first principles—from physical equipment identity and inventory invariants to SQL reconciliation and troubleshooting.</p><div class="hero-links">' + A(resumeLink(resume),resume.label,'button primary') + A('method','First Principles &amp; Claude Method','button') + A('practice','SQL Practice · 110','button') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump','Explore the pump case study') + '</div></section>'
     + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
     + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
     + '</div></section>'
+    + methodStrip
     + learningDashboard()
     + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
 }
