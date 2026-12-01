@@ -99,31 +99,58 @@ document.addEventListener('click', ev => {
   }
 });
 
+function getIstGreeting(now = new Date()) {
+  try {
+    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }).format(now));
+    return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
+  } catch {
+    return 'Welcome back.';
+  }
+}
+
 function profileWelcomeScreen() {
-  const cards = window.EAMProfiles.LEARNERS.map(p => {
+  const ringLen = 163.36;
+  const cards = window.EAMProfiles.LEARNERS.map((p, idx) => {
     const s = window.EAMProfiles.getProfileSummary(p.id, lessons.length);
+    const certs = window.EAMProfiles.readFor(p.id, 'certificates', []);
+    const certCount = Array.isArray(certs) ? certs.length : 0;
     const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}`
+      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}${certCount ? ` · ${certCount} cert${certCount > 1 ? 's' : ''}` : ''}`
       : 'Ready to start';
-    return `<button type="button" class="profile-card" data-select-profile="${E(p.id)}">`
-      + `<span class="profile-avatar lg" aria-hidden="true">${E(p.initials)}</span>`
-      + `<span class="profile-card-text"><strong>${E(p.name)}</strong><small>${E(meta)}</small></span>`
+    const dashOffset = (ringLen - ((s.pct || 0) / 100) * ringLen).toFixed(2);
+    return `<button type="button" class="profile-row" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">`
+      + `<div class="profile-av" aria-hidden="true">`
+      + `<svg viewBox="0 0 56 56"><circle class="profile-ring-bg" cx="28" cy="28" r="26" fill="none" stroke-width="3"/><circle class="profile-ring-fill" cx="28" cy="28" r="26" fill="none" stroke-width="3" stroke-dasharray="${ringLen}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 28 28)"/></svg>`
+      + `<span>${E(p.initials)}</span>`
+      + `</div>`
+      + `<div class="profile-meta"><b>${E(p.name)}</b><em>${E(meta)}</em></div>`
+      + `<span class="profile-key mono">${idx + 1}</span>`
+      + `<svg class="profile-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
       + `</button>`;
   }).join('');
+  const themeBtn = document.querySelector('button[data-appearance]')?.outerHTML || '';
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
-    + `<div class="profile-welcome-panel">`
-    + `<div class="profile-welcome-logo"><span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2.5"></rect><path d="M5.5 6h5M5.5 8.2h3.5M5.5 10.4h5"></path></svg></span><span class="brand-text">EAM <b>Academy</b> <small class="muted">Field Manual</small></span></div>`
-    + `<div class="welcome-ist-wrap"><div class="welcome-ist-clock" id="welcomeIstClock" aria-label="Current India Standard Time"></div></div>`
-    + `<h1 id="welcomeHeading">Who's learning today?</h1>`
-    + `<p class="muted">Choose your profile to enter EAM Academy with your own progress, notes, quizzes, and SQL practice.</p>`
-    + `<div class="profile-grid">${cards}</div><div class="welcome-theme">${document.querySelector('[data-appearance]').outerHTML}</div>`
+    + `<div class="profile-login-hero">`
+    + `<div class="profile-login-brand"><div class="profile-login-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg></div><span>EAM <b>Academy</b> <small>Field Manual</small></span></div>`
+    + `<div><h1 class="profile-greet" id="welcomeGreeting">${E(getIstGreeting())}</h1><p class="profile-hero-sub">Pick up where you left off: lessons, notes, quizzes and SQL practice.</p></div>`
+    + `<div><div class="profile-ist-clock mono" id="welcomeIstClock" aria-label="Current India Standard Time"><i>IST</i><b id="welcomeIstTime">--:--:--</b><span id="welcomeIstDate"></span></div>`
+    + `<div class="profile-tip"><span class="mono">Field tip</span>Press 1, 2 or 3 to jump straight into your profile.</div></div>`
+    + `</div>`
+    + `<div class="profile-login-pick">`
+    + `<h2 id="welcomeHeading">Who’s learning today?</h2>`
+    + `<p class="profile-pick-sub">Choose your profile to continue with your own progress.</p>`
+    + `<div class="profile-list">${cards}</div>`
+    + `<div class="profile-foot"><span>Progress is saved per profile</span>${themeBtn}</div>`
     + `</div>`
     + `</section>`;
 }
 
 let istClockTimer = null;
+let welcomeCleanup = () => {};
 function stopWelcomeIstClock() {
   if (istClockTimer) { clearInterval(istClockTimer); istClockTimer = null; }
+  welcomeCleanup();
+  welcomeCleanup = () => {};
 }
 function startWelcomeIstClock() {
   stopWelcomeIstClock();
@@ -134,7 +161,7 @@ function startWelcomeIstClock() {
     second: '2-digit',
     hour12: true
   });
-  const dateFmt = new Intl.DateTimeFormat('en-IN', {
+  const dateFmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
     weekday: 'short',
     day: '2-digit',
@@ -142,10 +169,14 @@ function startWelcomeIstClock() {
     year: 'numeric'
   });
   const renderTick = () => {
-    const el = document.getElementById('welcomeIstClock');
-    if (!el) { stopWelcomeIstClock(); return; }
+    const timeEl = document.getElementById('welcomeIstTime');
+    const dateEl = document.getElementById('welcomeIstDate');
+    const greetEl = document.getElementById('welcomeGreeting');
+    if (!timeEl || !dateEl) { stopWelcomeIstClock(); return; }
     const now = new Date();
-    el.innerHTML = `<span class="ist-badge">IST</span><span class="ist-time">${E(timeFmt.format(now))}</span><span class="ist-sep" aria-hidden="true">·</span><span class="ist-date">${E(dateFmt.format(now))}</span>`;
+    timeEl.textContent = timeFmt.format(now);
+    dateEl.textContent = '· ' + dateFmt.format(now);
+    if (greetEl && !greetEl.dataset.locked) greetEl.textContent = getIstGreeting(now);
   };
   renderTick();
   istClockTimer = setInterval(renderTick, 1000);
@@ -2084,18 +2115,58 @@ async function route() {
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
     startWelcomeIstClock();
+    const cards = [...main.querySelectorAll('[data-select-profile]')];
     const active = window.EAMProfiles.getActiveProfileId();
-    const selected = [...main.querySelectorAll('[data-select-profile]')].find(btn => btn.dataset.selectProfile === active);
-    (selected || main.querySelector('[data-select-profile]'))?.focus({preventScroll:true});
-    main.querySelectorAll('[data-select-profile]').forEach(btn => {
-      btn.onclick = async () => {
+    const selected = cards.find(btn => btn.dataset.selectProfile === active);
+    (selected || cards[0])?.focus({preventScroll:true});
+    const heroEl = main.querySelector('.profile-login-hero');
+    const onPointerMove = e => {
+      if (!heroEl) return;
+      const rect = heroEl.getBoundingClientRect();
+      heroEl.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+      heroEl.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+    };
+    const onKeyDown = e => {
+      if (document.body.dataset.view !== 'profiles' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const idx = Number(e.key) - 1;
+      if (Number.isInteger(idx) && idx >= 0 && idx < cards.length) {
+        e.preventDefault();
+        cards[idx].click();
+      }
+    };
+    heroEl?.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('keydown', onKeyDown);
+    welcomeCleanup = () => {
+      heroEl?.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+    let selecting = false;
+    cards.forEach(btn => {
+      btn.onclick = () => {
+        if (selecting) return;
+        selecting = true;
         const pid = btn.dataset.selectProfile;
-        window.EAMProfiles.setActiveProfileId(pid);
-        reloadProfileState();
-        renderProfileMenu();
-        window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
-        if (r === 'profiles') location.hash = 'home';
-        else route();
+        const name = btn.dataset.profileName || '';
+        cards.forEach(c => c.classList.remove('on'));
+        btn.classList.add('on');
+        const statusEl = btn.querySelector('em');
+        if (statusEl) statusEl.textContent = 'Opening your workspace…';
+        const greetEl = $('welcomeGreeting');
+        if (greetEl && name) {
+          greetEl.dataset.locked = '1';
+          greetEl.textContent = 'Welcome, ' + name + '.';
+        }
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => {
+          stopWelcomeIstClock();
+          window.EAMProfiles.setActiveProfileId(pid);
+          reloadProfileState();
+          renderProfileMenu();
+          window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
+          if (r === 'profiles') location.hash = 'home';
+          else route();
+        }, reduced ? 0 : 200);
       };
     });
     return;
