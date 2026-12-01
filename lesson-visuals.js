@@ -111,11 +111,15 @@ document.addEventListener('change', event => {
 
 function presentLesson(lesson) {
   const diagram = lesson.diagram;
+  const fp = typeof firstPrinciples !== 'undefined' ? firstPrinciples[lesson.id] : null;
   const labels = diagram?.labels || (lesson.walkthrough?.length ? lesson.walkthrough.map((_,i)=>'Step '+(i+1)) : ['Query','Check the result']);
   const notes = diagram ? lesson.diagramNotes : (lesson.walkthrough?.length ? lesson.walkthrough : [lesson.sql,lesson.verify]);
+  const fpCallout = fp
+    ? `<details class="mb-sm"><summary>First Principle &amp; Socratic checkpoint</summary><p><strong>Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>Pause &amp; Predict:</strong> ${E(fp.socratic?.question || '')}</p><p class="muted"><em>Hint:</em> ${E(fp.socratic?.hint || '')}</p></details>`
+    : '';
   const dialog = document.createElement('dialog');
   dialog.className = 'trainer-screen'; dialog.setAttribute('aria-label','Present '+lesson.title);
-  dialog.innerHTML = `<div class="trainer-inner"><header><span>${E(lesson.module)}</span><button data-exit>End presentation</button></header><h2>${E(lesson.title)}</h2><p>${E(diagram?.question || lesson.concept)}</p><div class="trainer-map" data-kind="${E(diagram?.kind||'flow')}"></div><div class="trainer-answer" aria-live="polite"></div><footer><button data-prev>Previous</button><span data-count></span><button data-next>Next</button><button data-reveal>Show explanation</button></footer></div>`;
+  dialog.innerHTML = `<div class="trainer-inner"><header><span>${E(lesson.module)}</span><button data-exit>End presentation</button></header><h2>${E(lesson.title)}</h2><p>${E(diagram?.question || lesson.concept)}</p>${fpCallout}<div class="trainer-map" data-kind="${E(diagram?.kind||'flow')}"></div><div class="trainer-answer" aria-live="polite"></div><footer><button data-prev>Previous</button><span data-count></span><button data-next>Next</button><button data-reveal>Show explanation</button></footer></div>`;
   let current = 0, revealed = false;
   const find = selector => dialog.querySelector(selector);
   function draw() {

@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (`improvement/all-phases`)
+## Unreleased (`feat/first-principles-claude-method`)
+
+### Enhanced — First Principles & Claude Method Curriculum Upgrade
+- **100% Curriculum & Introduction Rewrite (`curriculum.json`, `introduction.json`, `enrichment.json`)**: Upgraded all 187 lessons (`INTRO01`–`INTRO07` and `L001`–`L180`) with irreducible first principles, realistic `PLANT01` operational scenarios, concrete process diagrams/flows, and worked examples across functional, technical SQL, intro, and consulting tracks.
+- **First Principles + Claude Method Dataset (`first-principles.json`)**: Added structured guides for all 187 lessons featuring `bedrock` axioms, under-the-hood R5 table mental models, 3-way Assumption Autopsies (`hard` constraint vs. `config` policy vs. `myth`), Socratic *Pause & Predict* checkpoints (`question`, progressive `hint`, `reasoning`), plain-English Feynman prompts (`strongSignal` & `jargonTrap`), and explicit production `failureMode` diagnostics.
+- **Full Scenario Quiz Coverage (`quizzes.json`)**: Expanded from 51 to 194 scenario-based quizzes (100% coverage across all 187 lessons).
+- **Pedagogy Guide & Interactive UI (`app.js`, `field-guide.js`, `lesson-visuals.js`, `workshops.js`, `sql-tutorial.js`, `study.css`, `index.html`)**:
+  - Added the `#method` study guide page with research synthesis and copyable EAM Socratic/First-Principles study prompts.
+  - Added interactive Socratic hints/reasoning drawers, per-profile prediction tracking (`socraticDone`), Feynman self-explanation draft persistence (`feynmanDrafts`), and First Principles presentation/workshop cards across all 12 workshops and lesson screens.
+- **Static Build & Schema Validation (`scripts/build.py`, `scripts/validate-schemas.py`, `scripts/check-content.py`, `scripts/check-links.py`, `sw.js`)**: Enforced schema/completeness validation for `first-principles.json`, 187-lesson enrichment, and 100% quiz coverage, plus pre-rendered First Principles/Socratic/Feynman sections in `/dist/learn/<slug>/index.html`.
+
+## Previous (`improvement/all-phases`)
 
 ### Added
 - **Static pre-rendering (`scripts/build.py`)**: Generates `/dist` with static HTML for the home page, 187 individual lesson pages (`/learn/<slug>/index.html`), `sitemap.xml`, `robots.txt`, `404.html`, `search-index.json`, and per-lesson JSON chunks (`/learn/_chunks/`), plus a hash-route redirect shim.

@@ -84,7 +84,7 @@ def main():
     required_assets = [
         'style.css', 'app.js', 'sw.js', 'academy.svg',
         'manifest.webmanifest', 'social-preview.png',
-        'curriculum.json', 'challenges.json',
+        'curriculum.json', 'first-principles.json', 'enrichment.json', 'challenges.json',
     ]
     for asset in required_assets:
         if not (DIST / asset).exists():

@@ -24,6 +24,7 @@ const files = [
   "challenges.json",
   "code_meta.json",
   "curriculum.json",
+  "first-principles.json",
   "introduction.json",
   "lesson-diagrams.json",
   "data/lesson-illustrations.svg",

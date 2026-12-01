@@ -130,7 +130,50 @@ def validate_quizzes(all_lessons):
         if lesson_title not in title_map:
             err(f'{prefix}: lesson title "{lesson_title}" not found in curriculum or introduction')
 
-    print(f'  quizzes.json: {len(quizzes)} quizzes OK')
+    covered = {(q.get('lesson', ''), q.get('module', '')) for q in quizzes}
+    for l in all_lessons:
+        mod = l.get('module', 'Introduction to EAM')
+        if (l['title'], mod) not in covered:
+            err(f'quizzes.json: missing quiz coverage for {l["id"]} ({l["title"]})')
+
+    print(f'  quizzes.json: {len(quizzes)} quizzes OK (100% lesson coverage)')
+
+def validate_first_principles(all_lessons):
+    fp = load('first-principles.json')
+    if not isinstance(fp, dict):
+        err('first-principles.json must be an object keyed by lesson ID')
+        return
+    expected = {l['id'] for l in all_lessons}
+    missing = sorted(expected - set(fp.keys()))
+    extra = sorted(set(fp.keys()) - expected)
+    if missing:
+        err(f'first-principles.json missing IDs: {missing[:5]}')
+    if extra:
+        err(f'first-principles.json unknown IDs: {extra[:5]}')
+    for lid in sorted(expected & set(fp.keys())):
+        item = fp[lid]
+        for k in ('bedrock', 'mentalModel', 'failureMode'):
+            if not isinstance(item.get(k), str) or not item[k].strip():
+                err(f'first-principles.json[{lid}]: invalid "{k}"')
+        for sub, keys in [('constraints', ('hard', 'config', 'myth')), ('socratic', ('question', 'hint', 'reasoning')), ('feynman', ('prompt', 'strongSignal', 'jargonTrap'))]:
+            obj = item.get(sub, {})
+            if not isinstance(obj, dict) or not all(isinstance(obj.get(k), str) and obj[k].strip() for k in keys):
+                err(f'first-principles.json[{lid}]: invalid "{sub}"')
+    print(f'  first-principles.json: {len(fp)} guides OK')
+
+def validate_enrichment(all_lessons):
+    enr = load('enrichment.json')
+    if not isinstance(enr, dict):
+        err('enrichment.json must be an object')
+        return
+    missing = [l['id'] for l in all_lessons if l['id'] not in enr]
+    if missing:
+        err(f'enrichment.json missing lesson entries: {missing[:5]}')
+    for lid in [l['id'] for l in all_lessons if l['id'] in enr]:
+        item = enr[lid]
+        if not item.get('context') or not item.get('flow') or not item.get('example') or not item.get('check'):
+            err(f'enrichment.json[{lid}]: incomplete First Principles enrichment fields')
+    print(f'  enrichment.json: {len(enr)} entries OK ({len(all_lessons)} lesson IDs covered)')
 
 # ─── challenges.json ──────────────────────────────────────────────────────────
 
@@ -212,6 +255,8 @@ def main():
     all_lessons.extend(curriculum)
 
     validate_quizzes(all_lessons)
+    validate_first_principles(all_lessons)
+    validate_enrichment(all_lessons)
     validate_challenges()
     validate_catalog()
 
