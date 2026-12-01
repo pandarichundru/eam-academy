@@ -11,6 +11,7 @@ const files = [
   "appearance.js",
   "theme-toggle.css",
   "lesson-visuals.js",
+  "certificates.js",
   "pump-scene.js",
   "lesson-notes.json",
   "lesson-records.json",

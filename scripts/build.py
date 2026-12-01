@@ -226,20 +226,20 @@ def build_home(lessons, groups):
           <a class="button" href="/eam-academy/#sql">Try the SQL Lab</a>
           <a class="button" href="/eam-academy/#practice/Hard~Joins">Hard join exercises</a>
           <a class="button" href="/eam-academy/data/database-reference.html">Database Reference</a>
+          <a href="/eam-academy/#method" class="about-method-link" data-about-method>About this method</a>
         </div>
       </div>
     </div>
 
     <section class="section">
-      <h2>What you will learn — First Principles &amp; Claude Method</h2>
-      <p>EAM Academy covers the full HxGN EAM and Infor EAM application lifecycle across {n_modules} modules and {n_lessons} lessons — upgraded with First Principles axioms, 3-way Assumption Autopsies, Claude Socratic Pause &amp; Predict checkpoints, and Feynman plain-English checks:</p>
+      <h2>What you will learn</h2>
+      <p>EAM Academy covers the full HxGN EAM and Infor EAM application lifecycle across {n_modules} modules and {n_lessons} lessons:</p>
       <ul>
-        <li><strong>First Principles &amp; Claude Method</strong> — irreducible domain bedrock, R5 mental models, Socratic guided discovery, and explicit production failure modes across all {n_lessons} lessons</li>
         <li><strong>Functional curriculum</strong> — asset registration, work orders, PM schedules, inventory, purchasing, inspections, administration and integration</li>
         <li><strong>SQL Lab</strong> — write and run read-only SQLite queries against a 28-table training database, plus the 1,713-table Restored 11.6 SQL Lab</li>
         <li><strong>110 SQL exercises</strong> — graded against two independent datasets at four difficulty levels</li>
         <li><strong>Technical Library</strong> — 1,713 R5 table definitions, triggers, stored procedures and an interactive ER diagram</li>
-        <li><strong>194 Quizzes &amp; 12 Workshops</strong> — 100% scenario-quiz coverage plus interactive First-Principles decision workshops</li>
+        <li><strong>194 Quizzes &amp; 12 Workshops</strong> — scenario-based active recall covering all {n_lessons} lessons plus interactive decision workshops</li>
       </ul>
     </section>
 
@@ -248,11 +248,7 @@ def build_home(lessons, groups):
       <div class="grid home-tiles">
         <a class="tile entry-tile" href="/eam-academy/#learn">
           <h3>Functional curriculum</h3>
-          <p>{n_lessons} lessons across {n_modules} modules with First Principles, Socratic checkpoints and source evidence.</p>
-        </a>
-        <a class="tile entry-tile" href="/eam-academy/#method">
-          <h3>First Principles &amp; Claude Method</h3>
-          <p>Explore the 5-pillar study pedagogy and copyable EAM Socratic prompts.</p>
+          <p>{n_lessons} lessons across {n_modules} modules, with business scenarios and source evidence.</p>
         </a>
         <a class="tile entry-tile" href="/eam-academy/#practice">
           <h3>SQL Exercises</h3>
@@ -504,7 +500,7 @@ def render_lesson_body(l, enrichment, groups):
         <div class="row lesson-meta">
           <span class="pill">{e("Academy introduction" if ltype == "intro" else "HxGN primary")}</span>
           {'<span class="pill">Infor supporting</span>' if source.get('infor') else ''}
-          <span class="pill">First Principles + Claude Method</span>
+          <a href="/eam-academy/#method" class="about-method-link" data-about-method>About this method</a>
         </div>
         <div class="row lesson-actions">
           <button data-mark="{e(lesson_id)}" aria-label="Bookmark lesson">Bookmark</button>
@@ -694,6 +690,7 @@ def copy_assets():
         'sql-tutorial.js',
         'profiles.js',
         'learning-tools.js',
+        'certificates.js',
         'challenges.js',
         'workshops.js',
         'library.js',

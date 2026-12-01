@@ -17,7 +17,8 @@
     'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
     'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
-    'resumeTask', 'workspaceDrafts', 'readingPositions'
+    'resumeTask', 'workspaceDrafts', 'readingPositions',
+    'socraticDone', 'feynmanDrafts', 'certificates', 'learnerFullName'
   ];
 
   function getSupabaseConfig() {

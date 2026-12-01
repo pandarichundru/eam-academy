@@ -218,3 +218,43 @@ function wireTrace(id) {
     });
   }).catch(error => { out.append(document.createTextNode(error.message)); });
 }
+
+const METHOD_STAGES = [
+  ['Bedrock & Model', 'Understand the fundamentals and build a mental model.'],
+  ['Pause & Predict', 'Stop and predict what will happen before revealing the next step.'],
+  ['Execute Walkthrough', 'Practise the concept through a step-by-step practical walkthrough.'],
+  ['Check Failure Mode', 'Understand possible errors, failure scenarios, and troubleshooting approaches.'],
+  ['Feynman & Quiz', 'Explain the concept in your own words and test your understanding through a quiz.']
+];
+
+function aboutMethodLink(className = '') {
+  return '<a href="#method" class="about-method-link' + (className ? ' ' + className : '') + '" data-about-method>About this method</a>';
+}
+
+function methodStagesHtml() {
+  return '<p class="muted">Every lesson follows a five-stage First Principles and Claude Method learning loop:</p>'
+    + '<ol class="method-modal-list">'
+    + METHOD_STAGES.map(([name, desc]) => '<li><strong>' + E(name) + ':</strong> ' + E(desc) + '</li>').join('')
+    + '</ol>';
+}
+
+function openMethodModal(origin) {
+  if (document.querySelector('dialog[open]')) document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  const dialog = learningDialog(
+    'About this method',
+    methodStagesHtml() + '<div class="row between mt-md"><a href="#method" data-full-method>Open study prompts &amp; examples</a><button type="button" class="primary" data-close-method>Got it</button></div>',
+    origin || document.activeElement,
+    'method-dialog'
+  );
+  dialog.querySelector('[data-close-method]').onclick = () => dialog.close();
+  dialog.querySelector('[data-full-method]').onclick = () => dialog.close();
+  return dialog;
+}
+
+document.addEventListener('click', e => {
+  const trigger = e.target.closest('[data-about-method]');
+  if (!trigger) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  openMethodModal(trigger);
+});
