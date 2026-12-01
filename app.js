@@ -764,7 +764,7 @@ function stageLinks(stage) {
 }
 function sqlCourse() {
   return H('SQL learning', 'Read, explain and test a query', 'Master EAM SQL from first principles: logical execution order, relational grain, composite keys, anti-patterns, and performance. Practice in the Synthetic Lab or jump to the Restored EAM 11.6 Lab (1,713 real tables).')
-    + '<div class="row footer-links">' + A('sql-tutorial', 'SQL Tutorial (A–Z · 32 chapters)', 'button primary') + A('method', 'First Principles Method Guide', 'button') + A('practice', 'Open SQL Exercises', 'button') + A('sql', 'Synthetic SQL Lab', 'button') + A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables)', 'button') + A('technical', 'Technical library', 'button') + A('workshop/' + U('Database and SQL'), 'Join troubleshooting workshop', 'button') + '</div>'
+    + '<div class="row footer-links">' + A('sql-tutorial', 'SQL Tutorial (A–Z · 32 chapters)', 'button primary') + A('practice', 'Open SQL Exercises', 'button') + A('sql', 'Synthetic SQL Lab', 'button') + A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables)', 'button') + A('technical', 'Technical library', 'button') + A('workshop/' + U('Database and SQL'), 'Join troubleshooting workshop', 'button') + aboutMethodLink() + '</div>'
     + `<section class="section"><h2>Logical SQL Execution Pipeline</h2><p class="muted">SQL is written top-to-bottom (<code>SELECT ... FROM ... WHERE ...</code>), but the engine executes it in the order below — which explains why <code>WHERE</code> cannot reference a <code>SELECT</code> alias and why <code>LEFT JOIN</code> filters in <code>WHERE</code> drop NULL rows.</p><div class="diagram"><span>1. FROM / JOIN</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>2. WHERE</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>3. GROUP BY</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>4. HAVING</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>5. SELECT</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>6. WINDOW (OVER)</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>7. ORDER BY / LIMIT</span></div></section>`
     + `<section class="section"><h2>EAM 11.6 Join Grain Cheat Sheet</h2>${table(['Pattern', 'When to use in EAM', 'Classic bug if done wrong'], [
       ['N:1 Lookup (INNER JOIN)', 'Work order → Equipment (EVT_OBJECT = OBJ_CODE)', 'Joining on description instead of key causes duplicates.'],
@@ -782,18 +782,20 @@ function sqlCourse() {
 function sqlTutorialPage(id) {
   const tut = window.SQL_TUTORIAL;
   if (!tut) return H('SQL Tutorial', 'Tutorial data unavailable', 'Ensure sql-tutorial.js is loaded.');
+  window.EAMCertificates?.checkAndIssueCertificates({ notify: false });
   const tutDone = new Set(read('sqlTutorialDone', []));
   const total = tut.chapters.length;
   const doneCount = tut.chapters.filter(c => tutDone.has(c.id)).length;
 
   // Overview / A-to-Z Index when no chapter ID is specified
   if (!id) {
-    const fpBanner = tut.pedagogy
-      ? `<div class="fp-card mb-md"><h3>First-Principles SQL Study Method</h3><p class="fp-bedrock">${E(tut.pedagogy.axiom)}</p><div class="merrill-strip">${tut.pedagogy.loop.map(step => `<div class="merrill-step"><strong>${E(step)}</strong></div>`).join('')}</div></div>`
-      : '';
+    const sqlCert = window.EAMCertificates?.findCertificate('sql-tutorial');
+    const certNote = sqlCert
+      ? `<div class="note ok mb-md"><div><strong>SQL Tutorial Certificate earned (${E(sqlCert.completionDate)}) · ${E(sqlCert.id)}</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-preview="${E(sqlCert.id)}">Preview Certificate</button><button type="button" data-cert-pdf="${E(sqlCert.id)}">Download PDF</button><button type="button" data-cert-print="${E(sqlCert.id)}">Print</button></div></div></div>`
+      : (doneCount === total ? `<div class="note ok mb-md"><div><strong>All ${total} chapters completed!</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-claim="sql-tutorial">Claim Certificate</button></div></div></div>` : '');
     return H('SQL Tutorial · A to Z', 'Complete EAM SQL Reference & Tutorial', '32 in-depth chapters from SELECT basics and NULL 3-valued logic to composite joins, recursive CTEs, window functions, and EXPLAIN QUERY PLAN — with live-runnable Infor EAM 11.6 examples.')
-      + fpBanner
-      + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong>${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
+      + certNote
+      + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong><div class="row">${aboutMethodLink()}${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div></div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
       + `<div id="tutOverviewSections">`
       + tut.sections.map(sec => {
           const chaps = tut.chapters.filter(c => c.section === sec.id);
@@ -814,7 +816,7 @@ function sqlTutorialPage(id) {
   const isDone = tutDone.has(chap.id);
 
   return H(`SQL Tutorial · ${sec ? sec.title : 'A to Z'}`, chap.title, chap.summary)
-    + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
+    + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}${aboutMethodLink()}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
     + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
     + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
     + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
@@ -860,6 +862,7 @@ function wireSqlTutorial(id, curGen) {
       markBtn.className = doneState ? '' : 'primary';
       markBtn.innerHTML = `${ICON_CHECK}<span>${doneState ? 'Completed' : 'Mark Complete'}</span>`;
     }
+    if (doneState) window.EAMCertificates?.checkAndIssueCertificates({ notify: true, origin: markBtn });
   };
   if (markBtn) {
     markBtn.onclick = () => {
@@ -965,11 +968,19 @@ const moduleAxioms = {
 function modulePage(m) {
   const ls = groups[m];
   if (!ls) return H('Not found', 'Module not found');
+  window.EAMCertificates?.checkAndIssueCertificates({ notify: false });
   const comp = ls.filter(l => done.includes(l.id)).length;
   const socComp = ls.filter(l => socraticDone.includes(l.id)).length;
+  const modCert = window.EAMCertificates?.findCertificate('module:' + m);
+  const modTrack = window.EAMCertificates?.getCertificateTracks().find(t => t.key === 'module:' + m);
+  const modEval = modTrack ? modTrack.evaluate() : null;
+  const certBar = modCert
+    ? `<div class="note ok mt-sm"><div><strong>Certificate earned (${E(modCert.completionDate)}) · ${E(modCert.id)}</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-preview="${E(modCert.id)}">Preview Certificate</button><button type="button" data-cert-pdf="${E(modCert.id)}">Download PDF</button><button type="button" data-cert-print="${E(modCert.id)}">Print</button></div></div></div>`
+    : (modEval?.eligible ? `<div class="note ok mt-sm"><div><strong>Module requirements complete!</strong> ${aboutMethodLink()}<div class="row mt-sm"><button type="button" class="primary" data-cert-claim="module:${E(m)}">Claim Certificate</button></div></div></div>` : '');
   return H('Curriculum', m, moduleOutcomes[m] || ls[0].concept)
     + (moduleAxioms[m] ? `<div class="module-axiom"><strong>First-Principles Axiom:</strong> ${E(moduleAxioms[m])}</div>` : '')
-    + `<div class="panel mt-md"><div class="row between mb-sm"><strong class="tabular">${comp} of ${ls.length} lessons completed · ${socComp} Socratic predicted</strong>${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Study ' + (ls.find(l => !done.includes(l.id)) || ls[0]).title, 'button primary')}</div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => {
+    + certBar
+    + `<div class="panel mt-md"><div class="row between mb-sm"><div><strong class="tabular">${comp} of ${ls.length} lessons completed · ${socComp} Socratic predicted</strong>${modEval ? `<div class="muted"><small>Certificate criteria: ${E(modEval.statusText)}</small></div>` : ''}</div><div class="row">${aboutMethodLink()}${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Study ' + (ls.find(l => !done.includes(l.id)) || ls[0]).title, 'button primary')}</div></div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => {
       const lfp = firstPrinciples[l.id];
       return `<div class="lesson-row"><div class="row between"><div class="lesson-row-title"><span class="pill tabular">${E(l.id)}</span>${lessonLink(l)}</div><div class="row">${socraticDone.includes(l.id) ? `<span class="pill ok">${ICON_CHECK}<span>Predicted</span></span>` : ''}<span class="pill">${E(l.level)}</span></div></div><p class="muted">${E(l.concept)}</p>${lfp ? `<small class="muted"><strong>Pause &amp; Predict:</strong> ${E(lfp.socratic.question)}</small>` : ''}</div>`;
     }).join('')}</div></div>`;
@@ -994,27 +1005,27 @@ When I ask about an EAM screen, workflow, or SQL query (for example: PO receivin
 - Flag any software jargon or vague menu-name hand-waving ("Jargon trap").
 - Give one short plant scenario at PLANT01 to stress-test my understanding.`;
 
-  return H('Pedagogy & Study System', 'First Principles & the Claude Method', 'How every one of EAM Academy’s 187 lessons, 12 workshops, and SQL labs turns passive menu clicking into durable engineering reasoning.')
-    + `<section class="method-hero"><div class="eyebrow">Synthesis of 5 Proven Learning Frameworks</div><h2>Deconstruct → Pause &amp; Predict → Execute → Teach Back</h2><p>Traditional ERP manuals teach <em>where to click</em> without explaining <em>what invariant changes underneath</em>. When a status transition blocks you or a SQL total doubles overnight, step-lists fail. Every lesson here has been upgraded using the synthesis below.</p><div class="merrill-strip"><div class="merrill-step"><small>Pillar 1 · Deconstruct</small><strong>First-Principles Reduction</strong><span>Strip away screen labels to reach physical equipment reality &amp; composite database keys.</span></div><div class="merrill-step"><small>Pillar 2 · Challenge</small><strong>3-Way Assumption Autopsy</strong><span>Classify every behavior as Hard Invariant, Site Configuration, or Common Myth.</span></div><div class="merrill-step"><small>Pillar 3 · Claude Mode</small><strong>Socratic Pause &amp; Predict</strong><span>Think through a pointed prediction puzzle with optional hints before reading solutions.</span></div><div class="merrill-step"><small>Pillar 4 · Mechanics</small><strong>Under-the-Hood R5 Truth</strong><span>Connect functional UI actions directly to R5TABLES and explicit production failure modes.</span></div><div class="merrill-step"><small>Pillar 5 · Feynman</small><strong>Plain-English + Recall</strong><span>Explain without jargon in your own draft box, then pass 194 scenario-based quizzes.</span></div></div></section>`
-    + `<section class="section"><h2>How the five research pillars work together</h2><div class="method-grid">`
-    + `<div class="panel"><h3>1. First-Principles &amp; Shannon Reduction</h3><p>Inspired by Aristotle’s fundamental truths and Claude Shannon’s problem-reduction method: reduce complex workflows (e.g., pump swapouts, multi-store shortages, partial PO receipts) down to unbreakable axioms like <code>Physical Serial ≠ Duty Position</code> or <code>Available = On-Hand − Store Reservations</code>.</p></div>`
-    + `<div class="panel"><h3>2. Claude Learning Mode (Socratic Loop)</h3><p>Modeled on Anthropic’s Claude Learning Mode: answers stick only when you predict first. Before seeing steps or SQL, every lesson puts a <strong>Pause &amp; Predict</strong> prompt in front of you with progressive <em>Need a hint?</em> and <em>Reveal reasoning</em> toggles—tracked per profile as you learn.</p></div>`
-    + `<div class="panel"><h3>3. Mechanics-First &amp; Error Awareness</h3><p>Rather than hiding the engine behind forms, every lesson pairs a functional walkthrough with its exact R5 table mental model (<code>R5OBJECTS</code>, <code>R5EVENTS</code>, <code>R5TRANSLINES</code>, <code>R5ORDERS</code>) plus a stark <strong>Production Failure Mode</strong> warning showing what silently breaks when teams take shortcuts.</p></div>`
-    + `<div class="panel"><h3>4. Merrill’s Cycle + Feynman Synthesis</h3><p>Rooted in David Merrill’s Problem-Centered instruction and Richard Feynman’s teaching technique: start in a concrete <code>PLANT01</code> crisis, compare beliefs vs. reality, execute, explain it simply to a shift worker, and confirm with a scenario quiz.</p></div>`
+  return H('Pedagogy & Study System', 'About this method', 'EAM Academy pairs First Principles reasoning with Claude Socratic Discovery across five consistent learning stages.')
+    + `<section class="panel mb-md"><h2>The 5-Stage Learning Loop</h2>${methodStagesHtml()}</section>`
+    + `<section class="section"><h2>How the five stages work together</h2><div class="method-grid">`
+    + `<div class="panel"><h3>1. First-Principles &amp; Shannon Reduction</h3><p>Reduce complex workflows (pump swapouts, multi-store shortages, partial PO receipts) down to unbreakable invariants like <code>Physical Serial ≠ Duty Position</code> or <code>Available = On-Hand − Store Reservations</code>.</p></div>`
+    + `<div class="panel"><h3>2. Claude Learning Mode (Socratic Loop)</h3><p>Modeled on Socratic tutoring: predictions stick better than passive reading. Before steps or SQL appear, pause on the prediction prompt with optional hints and reasoning toggles.</p></div>`
+    + `<div class="panel"><h3>3. Mechanics-First &amp; Error Awareness</h3><p>Connect every operational workflow to its underlying R5 tables (<code>R5OBJECTS</code>, <code>R5EVENTS</code>, <code>R5TRANSLINES</code>, <code>R5ORDERS</code>) plus an explicit <strong>Failure Mode</strong> check so you diagnose silent production errors.</p></div>`
+    + `<div class="panel"><h3>4. Feynman + Active Recall</h3><p>Draft a plain-English explanation for a shift operator in your own words, compare against the rubric, and verify mastery via 194 scenario quizzes.</p></div>`
     + `</div></section>`
-    + `<section class="section"><h2>Side-by-side comparison: Traditional Help vs. First Principles</h2>${table(['Dimension', 'Conventional EAM Manual', 'EAM Academy (First Principles + Claude Method)'], [
+    + `<section class="section"><h2>Side-by-side comparison: Traditional Help vs. First Principles</h2>${table(['Dimension', 'Conventional EAM Manual', 'EAM Academy Study Method'], [
       ['Starting point', 'Menu path: Equipment > Assets > New', 'Physical question: Is the seal leaking on P-101A specifically, or at position CW-DUTY?'],
       ['Handling rules', 'Mixes hard software bugs with plant policy choices', 'Explicit Assumption Autopsy: Hard Invariant vs. Site Config vs. Common Myth'],
-      ['Active cognition', 'Passive read → copy → forget in 48 hours', 'Pause & Predict Socratic checkpoint BEFORE procedural steps appear'],
+      ['Active cognition', 'Passive read → copy → forget', 'Pause & Predict Socratic checkpoint BEFORE procedural steps appear'],
       ['SQL & Reporting', 'Provides sample query without row-grain warning', 'Forces grain prediction first to catch Cartesian fan-out before JOINing'],
-      ['Verification', '"Click Save and check message banner"', 'Reconcile key balances, audit logs, Feynman explanation, and scenario quiz']
+      ['Verification', '"Click Save and check message banner"', 'Reconcile key balances, failure modes, Feynman explanation, and scenario quiz']
     ])}</section>`
     + `<section class="section"><h2>Copyable Claude Study Prompts for Self-Directed Practice</h2><p class="muted">Use these prompts alongside EAM Academy’s 187 lessons or when troubleshooting real EAM scenarios with Claude.</p>`
     + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 1 · Socratic EAM Study Coach</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptSocratic)}</pre></div>`
     + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 2 · First-Principles R5 SQL Debugger</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptSql)}</pre></div>`
     + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 3 · Feynman Plain-English Grader</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptFeynman)}</pre></div>`
     + `</section>`
-    + `<div class="row footer-links">${A('lesson/INTRO01', 'Start Lesson INTRO01 with this method', 'button primary')}${A('workshops', 'Try a 1-on-1 Decision Workshop', 'button')}${A('sql-tutorial', 'SQL Tutorial (A–Z)', 'button')}${A('assess', 'Practice 194 Scenario Quizzes', 'button')}</div>`;
+    + `<div class="row footer-links">${A('lesson/INTRO01', 'Start Lesson INTRO01 with this method', 'button primary')}${A('workshops', 'Try a Decision Workshop', 'button')}${A('sql-tutorial', 'SQL Tutorial (A–Z)', 'button')}${A('assess', 'Practice 194 Scenario Quizzes', 'button')}</div>`;
 }
 
 function sourcePanel(l) {
@@ -1059,9 +1070,8 @@ function lessonPage(id) {
   const feynmanBox = fp?.feynman ? `<div class="feynman-box"><h3>Feynman Check · Teach It Plainly</h3><p>${E(fp.feynman.prompt)}</p><div class="row between mb-sm"><label for="feynman_${E(id)}"><strong>Your plain-English explanation</strong></label><small class="save-state" id="feynSave_${E(id)}">Saved in browser</small></div><textarea id="feynman_${E(id)}" data-feynman="${E(id)}" placeholder="Explain the core mechanism in plain operational terms before checking the rubric…">${E(feynmanDrafts[id] || '')}</textarea><details class="mt-sm"><summary>Compare against Strong Signal &amp; Jargon Trap</summary><div class="feynman-rubric"><div><strong>Strong signal:</strong><p>${E(fp.feynman.strongSignal)}</p></div><div><strong>Avoid this jargon trap:</strong><p>${E(fp.feynman.jargonTrap)}</p></div></div></details></div>` : `<p><strong>Written scenario prompt:</strong> Explain how you would address this scenario: ${E(l.scenario)} What evidence would demonstrate success?</p><details><summary>Review answer guidance</summary><p>${E(l.concept)}</p><p>${E(l.verify)}</p></details>`;
 
   return `<div class="lesson-layout"><article class="lesson-content">${H(l.module, l.title, `${l.id} · ${l.level} · ${l.type === 'technical' ? 'Technical SQL lesson' : l.type === 'consulting' ? 'Consultant guidance' : 'Written functional tutorial'}`)}`
-    + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}<span class="pill">First Principles + Claude Method</span></div><div class="row lesson-actions"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button><button data-mark="${id}" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button><button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button></div></div>`
+    + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}${aboutMethodLink()}</div><div class="row lesson-actions"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button><button data-mark="${id}" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button><button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button></div></div>`
     + '<progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress>'
-    + (fp ? `<div class="study-mode-bar" aria-label="Lesson learning loop"><strong>5-Step Study Loop:</strong><span>1. Bedrock &amp; Model</span><span>2. Pause &amp; Predict</span><span>3. Execute Walkthrough</span><span>4. Check Failure Mode</span><span>5. Feynman &amp; Quiz</span>${A('method', 'About this method')}</div>` : '')
     + (['L068','L130','L152'].includes(id)?laborLifecycle():'')
     + lessonVisual(l)
     + (id === 'L129' ? groupingWalkthrough() : '')
@@ -1998,7 +2008,9 @@ function realSqlPage(selectedTable = '', selectedExerciseId = '') {
 }
 
 function progressPage() {
+  window.EAMCertificates?.checkAndIssueCertificates({ notify: false });
   const profile = window.EAMProfiles?.getActiveProfile();
+  const certs = window.EAMCertificates ? window.EAMCertificates.readCertificates() : [];
   const valid = lessons.filter(l => done.includes(l.id));
   const qTot = Object.keys(quizState).length;
   const qOk = Object.values(quizState).filter(Boolean).length;
@@ -2016,23 +2028,24 @@ function progressPage() {
       : task.route === 'exercise' ? 'Continue SQL exercise'
         : (/^Continue/i.test(nextTitle) ? 'Continue lesson' : 'Start lesson');
 
-  return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', `${window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local storage'} · Progress, bookmarks, notes, and saved SQL exercises.`)
+  return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', `${window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local storage'} · Progress, certificates, bookmarks, notes, and saved SQL exercises.`)
     + `<section class="panel mb-md"><div class="dashboard-head"><div><div class="eyebrow">Next step</div><h2>${E(nextTitle)}</h2><div class="row mt-sm">${A(nextHref, nextCta, 'button primary')}</div></div>${progressRing(valid.length, lessons.length)}</div></section>`
     + `<div class="grid mb-md">`
     + `<section class="panel"><h3>Recently visited lessons</h3>${recentItems.length ? recentItems.map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') : '<p class="muted">No lessons visited yet.</p>'}</section>`
     + `<section class="panel"><h3>Saved SQL exercises (${solved.length}/110 synthetic · ${realSolved.length}/55 real)</h3><p class="muted">${draftIds.length} in-progress draft(s)</p>${draftIds.length ? `<div class="row">${draftIds.slice(0, 8).map(id => A('exercise/' + id, 'Exercise #' + id, 'taglink')).join('')}</div>` : '<p class="muted">No saved drafts yet.</p>'}<div class="row mt-sm">${A('practice', 'Browse 110 SQL exercises', 'button')}${A('sql-real', 'Real-Data SQL Lab (55)', 'button')}</div></section>`
     + `</div>`
+    + (window.EAMCertificates ? window.EAMCertificates.renderCertificatesSection() : '')
     + `<h2>Bookmarks (${marks.length})</h2>${lessons.filter(l => marks.includes(l.id)).map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') || '<p class="muted">No bookmarks yet.</p>'}`
     + (Array.isArray(dbKeys)&&dbKeys.length?'<section class="panel"><h2>Database bookmarks on this device</h2>'+dbKeys.filter(k=>typeof k==='string').map(k=>'<div class="list-item"><a href="data/database-reference.html#'+U(k)+'">'+E(k)+'</a></div>').join('')+'</section>':'')
     + `<h2>Revision notes</h2>${lessons.filter(l => notes[l.id]).map(l => `<div class="list-item">${lessonLink(l)}<p>${E(notes[l.id])}</p></div>`).join('') || '<p class="muted">No notes yet.</p>'}`
-    + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(socraticDone.length + '/' + lessons.length, 'Socratic predicted')}${metric(Object.keys(feynmanDrafts).filter(k => feynmanDrafts[k]?.trim()).length, 'Feynman drafts')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
+    + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(certs.length, 'Certificates')}${metric(socraticDone.length + '/' + lessons.length, 'Socratic predicted')}${metric(Object.keys(feynmanDrafts).filter(k => feynmanDrafts[k]?.trim()).length, 'Feynman drafts')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
     + `<details class="mt-md"><summary>Module progress (${Object.keys(groups).length} modules)</summary>${Object.entries(groups).map(([m, ls]) => `<div class="list-item"><div class="row between">${A('module/' + U(m), m)}<small>${ls.filter(l => done.includes(l.id)).length}/${ls.length}</small></div>${progress(ls.filter(l => done.includes(l.id)).length, ls.length)}</div>`).join('')}</details>`
     + `<div class="row mt-lg"><button id="exportProgress" class="primary">Export progress JSON</button><label class="button" for="importFile">Import progress JSON</label><input id="importFile" type="file" accept=".json,application/json" ><button id="resetProgress">Reset local progress</button></div><div id="importMsg" class="mt-sm"></div>`;
 }
 
 function assess() {
   return H('Assessments & Quizzes', 'Interactive quizzes & Feynman checks', 'Test your understanding with 194 scenario-based quizzes across all 187 lessons, then verify First-Principles Feynman explanations.')
-    + `<div class="row"><label for="assessPick">Module</label><select id="assessPick">${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><label><input id="missedOnly" type="checkbox" ${read('missedOnly', false) ? 'checked' : ''}> Review missed questions</label></div><div id="quizScore" class="score-strip" aria-live="polite"></div><div id="assessList"></div>`;
+    + `<div class="row between"><div class="row"><label for="assessPick">Module</label><select id="assessPick">${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><label><input id="missedOnly" type="checkbox" ${read('missedOnly', false) ? 'checked' : ''}> Review missed questions</label></div>${aboutMethodLink()}</div><div id="quizScore" class="score-strip" aria-live="polite"></div><div id="assessList"></div>`;
 }
 function quizReport(items) {
   const correct = items.filter(q => quizState[q.id] === true).length;
@@ -2104,8 +2117,8 @@ async function route() {
         $('coverageModule').onchange = e => { location.hash = 'coverage/' + U(e.target.value); };
         break;
       case 'learn':
-        main.innerHTML = H('Curriculum', 'Tutorials', `${lessons.length} written lessons across ${Object.keys(groups).length} modules — every lesson rebuilt around First Principles, Claude Socratic Discovery, Assumption Autopsy, and Feynman active recall.`)
-          + '<div class="row footer-links">' + A('lesson/INTRO01', 'Start here · What is EAM?', 'button primary') + A('method', 'Study Method Guide', 'button') + A('paths', 'Learning paths', 'button') + A('assess', 'Assessments (' + quizzes.length + ')', 'button') + A('coverage', 'Lesson coverage', 'button') + '</div>'
+        main.innerHTML = H('Curriculum', 'Tutorials', `${lessons.length} written lessons across ${Object.keys(groups).length} modules.`)
+          + '<div class="row footer-links">' + A('lesson/INTRO01', 'Start here · What is EAM?', 'button primary') + A('paths', 'Learning paths', 'button') + A('assess', 'Assessments (' + quizzes.length + ')', 'button') + A('coverage', 'Lesson coverage', 'button') + aboutMethodLink() + '</div>'
           + '<div class="grid">' + Object.entries(groups).map(([m, ls]) => {
             const comp = ls.filter(l => done.includes(l.id)).length;
             const modQ = quizzes.filter(q => q.module === m).length;
@@ -2503,7 +2516,8 @@ async function route() {
       case 'progress':
         main.innerHTML = progressPage();
         $('exportProgress').onclick = () => {
-          const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ resumeTask: read('resumeTask', null), workspaceDrafts: read('workspaceDrafts', {}), readingPositions: read('readingPositions', {}), activity: read('activity', []), lastLesson: read('lastLesson', ''), activePath: read('activePath', ''), sqlHist, done, marks, notes, quiz: quizState, socraticDone, feynmanDrafts, practiceSolved: read('practiceSolved', []), realSolved: read('realSolved', []), practiceDrafts: read('practiceDrafts', {}) }, null, 2)], { type: 'application/json' }));
+          const certs = window.EAMCertificates ? window.EAMCertificates.readCertificates() : read('certificates', []);
+          const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ resumeTask: read('resumeTask', null), workspaceDrafts: read('workspaceDrafts', {}), readingPositions: read('readingPositions', {}), activity: read('activity', []), lastLesson: read('lastLesson', ''), activePath: read('activePath', ''), learnerFullName: read('learnerFullName', ''), sqlHist, done, marks, notes, quiz: quizState, socraticDone, feynmanDrafts, certificates: certs, practiceSolved: read('practiceSolved', []), realSolved: read('realSolved', []), practiceDrafts: read('practiceDrafts', {}) }, null, 2)], { type: 'application/json' }));
           a.href = url; a.download = 'eam-learning-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
         $('importFile').onchange = async e => {
@@ -2527,7 +2541,11 @@ async function route() {
             if (d.readingPositions && typeof d.readingPositions === 'object') write('readingPositions',
               Object.fromEntries(Object.entries(d.readingPositions).filter(([key, pos]) => key.startsWith('lesson/') && Number.isFinite(pos) && pos >= 0)));
             if (Array.isArray(d.activity)) write('activity', d.activity.filter(v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)));
-            for (const key of ['lastLesson', 'activePath']) if (typeof d[key] === 'string') write(key, d[key]);
+            for (const key of ['lastLesson', 'activePath', 'learnerFullName']) if (typeof d[key] === 'string') write(key, d[key]);
+            if (Array.isArray(d.certificates)) {
+              const validCerts = d.certificates.filter(c => c && typeof c === 'object' && typeof c.id === 'string' && typeof c.courseKey === 'string' && typeof c.recipientName === 'string');
+              write('certificates', validCerts);
+            }
             if (Array.isArray(d.sqlHist)) { sqlHist = d.sqlHist.filter(v => typeof v === 'string').slice(0, 10); write('sqlhist', sqlHist); }
             if (Array.isArray(d.practiceSolved)) write('practiceSolved', [...new Set(d.practiceSolved.filter(id => Number.isInteger(id) && id >= 1))]);
             if (Array.isArray(d.realSolved)) write('realSolved', [...new Set(d.realSolved.filter(id => typeof id === 'string' && id.trim() && id.length <= 64))]);
@@ -2542,10 +2560,10 @@ async function route() {
           } catch (err) { $('importMsg').innerHTML = `<p class="warning">Invalid JSON: ${E(err.message)}</p>`; }
         };
         $('resetProgress').onclick = () => {
-          if (!confirm('Clear all local completion, bookmarks, notes, quiz scores, and SQL practice history?')) return;
+          if (!confirm('Clear all local completion, bookmarks, notes, quiz scores, certificates, and SQL practice history?')) return;
           done = []; marks = []; notes = {}; quizState = {}; sqlHist = []; socraticDone = []; feynmanDrafts = {};
           write('sqlhist', []); write('activity', []);
-          write('practiceSolved', []); write('realSolved', []); write('practiceDrafts', {}); write('lastExercise', 0); write('resumeTask', null); write('workspaceDrafts', {}); write('readingPositions', {}); write('dbBookmarks', []); write('dbLast', null); write('activePath', ''); write('lastLesson', '');
+          write('practiceSolved', []); write('realSolved', []); write('practiceDrafts', {}); write('lastExercise', 0); write('resumeTask', null); write('workspaceDrafts', {}); write('readingPositions', {}); write('dbBookmarks', []); write('dbLast', null); write('activePath', ''); write('lastLesson', ''); write('learnerFullName', ''); write('certificates', []);
           write('done', done); write('marks', marks); write('notes', notes); write('quiz', quizState); write('socraticDone', socraticDone); write('feynmanDrafts', feynmanDrafts);
           route();
         };
@@ -2614,6 +2632,7 @@ $('main').addEventListener('click', e => {
       ? (has ? `${ICON_BOOKMARK}<span>Bookmark</span>` : `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>`)
       : (has ? `${ICON_CHECK_CIRCLE}<span>Mark complete</span>` : `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>`);
     renderNav('lesson', id);
+    if (k === 'done' && !has) window.EAMCertificates?.checkAndIssueCertificates({ notify: true, origin: b });
     return;
   }
   const sh = e.target.closest('button[data-socratic-hint]');
@@ -2676,6 +2695,7 @@ $('main').addEventListener('click', e => {
     const status = qb.closest('.quiz-box').querySelector('.pill');
     if (status) status.remove();
     fb.innerHTML = `<div class="note ${ok ? 'ok' : 'warn'}">${ok ? ICON_CHECK : ICON_ALERT} <span><strong>${ok ? 'Correct.' : 'Not quite.'}</strong> ${E(q.explain)}</span></div>`;
+    if (ok) window.EAMCertificates?.checkAndIssueCertificates({ notify: true, origin: qb });
   }
 });
 
