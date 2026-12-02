@@ -411,6 +411,13 @@ function enhanceCodeBlocks(root) {
 
 const H = (tag, title, desc = '') => `<div class="eyebrow">${E(tag)}</div><h1>${E(title)}</h1>${desc ? `<p class="muted">${E(desc)}</p>` : ''}`;
 const A = (route, label, cls = '') => `<a ${cls ? `class="${cls}"` : ''} href="#${route}">${E(label)}</a>`;
+// Sidebar "Up next" card: first lesson in curriculum order the learner has not completed.
+function sideUpNext(currentId) {
+  if (!done.length) return '';
+  const next = Object.values(groups).flat().find(l => !done.includes(l.id));
+  if (!next || next.id === currentId) return '';
+  return `<a class="up-next" href="#lesson/${E(next.id)}"><small>Up next</small><span>${E(next.title)}</span></a>`;
+}
 const ext = (url, label) => `<a class="ext-link" href="${E(url)}" target="_blank" rel="noopener noreferrer"><span>${E(label)}</span>${ICON_EXTERNAL}</a>`;
 const table = (headers, rows) => `<div class="scroll"><table><thead><tr>${headers.map(v => `<th scope="col">${E(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? 'num' : ''}">${v === null || v === undefined ? '<span class="null-val">NULL</span>' : v==='' ? '<span class="empty-value">Empty string</span>' : E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const tiles = items => `<div class="grid">${items.map(([r, t, d]) => `<a class="tile" href="#${r}"><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')}</div>`;
@@ -499,15 +506,18 @@ function renderNav(route, id) {
       + A('glossary', 'EAM Glossary', route === 'glossary' ? 'active' : '');
   } else {
     if (menuBtnLabel) menuBtnLabel.textContent = 'Curriculum';
+    const visited = new Set(read('visitedLessons', []));
     $('side').innerHTML = '<div class="eyebrow">Pedagogy &amp; Curriculum</div>'
-      + A('method', 'First Principles &amp; Claude Method', route === 'method' ? 'active' : '')
+      + A('method', 'First Principles & Claude Method', route === 'method' ? 'active' : '')
       + '<hr><div class="eyebrow">Course curriculum</div>'
+      + sideUpNext(route === 'lesson' ? id : '')
+      + '<input type="search" id="sideFilter" class="side-filter" placeholder="Filter lessons" aria-label="Filter lessons" autocomplete="off">'
       + Object.entries(groups).map(([m, ls]) => {
         const doneCnt = ls.filter(l => done.includes(l.id)).length;
-        return `<details class="module" ${selected?.module === m || (route === 'module' && id === m) ? 'open' : ''}><summary>${E(m)} <span class="${doneCnt === ls.length && ls.length ? 'mod-complete' : ''}">${doneCnt}/${ls.length}</span></summary>${A('module/' + U(m), 'Module overview')}${ls.map(l => {
+        return `<details class="module" ${selected?.module === m || (route === 'module' && id === m) ? 'open' : ''}><summary>${E(m)} <span class="${doneCnt === ls.length && ls.length ? 'mod-complete' : ''}">${doneCnt}/${ls.length}</span><i class="mod-bar" style="--pct:${ls.length ? Math.round(100 * doneCnt / ls.length) : 0}%" aria-hidden="true"></i></summary>${A('module/' + U(m), 'Module overview')}${ls.map(l => {
           const isDone = done.includes(l.id);
-          const cls = [l.id === id ? 'active' : '', isDone ? 'is-done' : ''].filter(Boolean).join(' ');
-          return `<a ${cls ? `class="${cls}"` : ''} href="#lesson/${E(l.id)}">${isDone ? ICON_CHECK : ''}<span>${E(l.title)}</span></a>`;
+          const cls = [l.id === id ? 'active' : '', isDone ? 'is-done' : visited.has(l.id) ? 'is-started' : ''].filter(Boolean).join(' ');
+          return `<a ${cls ? `class="${cls}"` : ''} aria-label="${E(l.title)} · ${isDone ? 'Complete' : visited.has(l.id) || l.id === id ? 'In progress' : 'Not started'}" href="#lesson/${E(l.id)}"${l.id === id ? ' aria-current="page"' : ''}>${isDone ? ICON_CHECK : '<i class="lesson-dot" aria-hidden="true"></i>'}<span>${E(l.title)}</span></a>`;
         }).join('')}</details>`;
       }).join('');
   }
@@ -1078,10 +1088,21 @@ function quizBlock(qList) {
   }).join('');
 }
 
+function glossaryText(value) {
+  const definitions = {
+    'system of record': 'The authoritative source used to verify a specific piece of information.',
+    'work order': 'The record that authorizes and tracks a maintenance job, including its tasks, labor and materials.'
+  };
+  return E(value).replace(/\b(system of record|work order)s?\b/gi, (label, term) =>
+    `<button type="button" class="gloss-term" aria-expanded="false">${label}</button><span class="gloss-definition" role="tooltip" hidden>${definitions[term.toLowerCase()]}</span>`);
+}
+
 function lessonPage(id) {
   const l = lessons.find(v => v.id === id);
   if (!l) return H('Not found', 'Lesson not found');
   write('lastLesson', l.id);
+  const visited = read('visitedLessons', []);
+  if (!visited.includes(id)) write('visitedLessons', [...visited, id]);
   const recent = read('recentLessons', []);
   write('recentLessons', [l.id, ...(Array.isArray(recent) ? recent.filter(x => x !== l.id) : [])].slice(0, 5));
   logActivity();
@@ -1101,10 +1122,13 @@ function lessonPage(id) {
   const feynmanBox = fp?.feynman ? `<div class="feynman-box"><h3>Feynman Check · Teach It Plainly</h3><p>${E(fp.feynman.prompt)}</p><div class="row between mb-sm"><label for="feynman_${E(id)}"><strong>Your plain-English explanation</strong></label><small class="save-state" id="feynSave_${E(id)}">Saved in browser</small></div><textarea id="feynman_${E(id)}" data-feynman="${E(id)}" placeholder="Explain the core mechanism in plain operational terms before checking the rubric…">${E(feynmanDrafts[id] || '')}</textarea><details class="mt-sm"><summary>Compare against Strong Signal &amp; Jargon Trap</summary><div class="feynman-rubric"><div><strong>Strong signal:</strong><p>${E(fp.feynman.strongSignal)}</p></div><div><strong>Avoid this jargon trap:</strong><p>${E(fp.feynman.jargonTrap)}</p></div></div></details></div>` : `<p><strong>Written scenario prompt:</strong> Explain how you would address this scenario: ${E(l.scenario)} What evidence would demonstrate success?</p><details><summary>Review answer guidance</summary><p>${E(l.concept)}</p><p>${E(l.verify)}</p></details>`;
 
   return `<div class="lesson-layout"><article class="lesson-content">${H(l.module, l.title, `${l.id} · ${l.level} · ${l.type === 'technical' ? 'Technical SQL lesson' : l.type === 'consulting' ? 'Consultant guidance' : 'Written functional tutorial'}`)}`
-    + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}${aboutMethodLink()}</div><div class="row lesson-actions"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button><button data-mark="${id}" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button><button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button></div></div>`
-    + '<progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress>'
+    + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}${i >= 0 ? `<small class="tabular">Lesson ${i + 1} of ${sequence.length}</small>` : ''}</div><div class="row lesson-actions"><details class="view-menu"><summary>View</summary><div class="view-menu-list"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button></div></details><button data-mark="${id}" title="Bookmark this lesson" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button></div></div>`
+    + '<div class="lesson-sticky"><div class="lesson-sticky-row"><strong>' + E(l.title) + '</strong><button type="button" class="primary" data-sticky-done></button></div><progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress></div>'
     + (['L068','L130','L152'].includes(id)?laborLifecycle():'')
+    + `<div class="reader-takeaway"><strong>Key takeaway</strong><p>${glossaryText(l.diagram?.answer || l.concept)}</p></div>`
     + lessonVisual(l)
+    + `<details class="reader-check"><summary>Check yourself · ${E(l.diagram?.question || 'What evidence would verify the result?')}</summary><p>${glossaryText(l.diagram?.answer || l.verify)}</p></details><div class="reader-links">${aboutMethodLink()}<button type="button" data-ask-lesson>Ask Claude about this lesson</button></div>
+      <dialog class="lesson-coach" aria-labelledby="coachTitle"><form method="dialog"><button aria-label="Close lesson coach">Close</button></form><h2 id="coachTitle">Ask Claude about this lesson</h2><p>Open Claude and paste this lesson prompt. You can edit it first.</p><label for="coachPrompt">Lesson prompt</label><textarea id="coachPrompt">${E('Help me understand ' + l.title + '. ' + l.concept + '\nScenario: ' + l.scenario + '\nAsk me one question at a time and help me verify my reasoning.')}</textarea><div class="row"><button type="button" data-copy-coach>Copy prompt</button><a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Open Claude ↗</a></div><small aria-live="polite"></small></dialog>`
     + (id === 'L129' ? groupingWalkthrough() : '')
     + (workshops.some(w => w.module === l.module) ? '<p class="mt-md">' + A('workshop/' + U(l.module), 'Open module workshop') + '</p>' : '')
     + sqlStages.filter(stage => [stage.sql, stage.functional].includes(id)).map(stage => '<section class="section"><h2>' + E(stage.title) + '</h2>' + stageLinks(stage) + '</section>').join('')
@@ -1113,8 +1137,8 @@ function lessonPage(id) {
     + (sqlResults[id] ? '<details class="sql-output"><summary>Inspect the expected training output</summary>' + table(sqlResults[id].columns, sqlResults[id].rows) + '</details>' : '')
     + (sqlReading[id] ? '<section class="section"><h2>How to read this query</h2><div class="callout-panel"><strong>' + E(sqlReading[id][0]) + '</strong><p class="mt-sm">' + E(sqlReading[id][1]) + '</p><h3>Try a variation</h3><p class="mb-sm">' + E(sqlReading[id][2]) + '</p></div></section>' : '')
     + (sqlDeepDive[id] ? `<section class="section"><h2>Engineering deep-dive · Grain, Execution &amp; Anti-Patterns</h2><div class="panel mb-md"><p><strong>Output grain:</strong> ${E(sqlDeepDive[id].grain)}</p><p><strong>Logical execution order:</strong> <code>${E(sqlDeepDive[id].execOrder)}</code></p><p class="muted mb-sm"><strong>Performance &amp; indexing:</strong> ${E(sqlDeepDive[id].perf)}</p>${sqlDeepDive[id].realTable ? A('sql-real/' + U(sqlDeepDive[id].realTable), 'Inspect ' + sqlDeepDive[id].realTable + ' in Real-Data SQL Lab', 'button') : ''}</div><h3>Clause-by-clause breakdown</h3>${table(['SQL Clause', 'What it does & why'], sqlDeepDive[id].clauses)}<h3 class="mt-md">Column meanings in EAM 11.6</h3>${table(['Column', 'Meaning & key role'], sqlDeepDive[id].columns)}<h3 class="mt-md">Broken anti-pattern vs. production rule</h3><div class="note warn">${ICON_ALERT}<div><pre class="mb-sm">${E(sqlDeepDive[id].antiPattern.bad)}</pre><p class="mb-sm">${E(sqlDeepDive[id].antiPattern.why)}</p></div></div><details class="mt-sm"><summary>Senior engineer self-check: ${E(sqlDeepDive[id].interview[0])}</summary><p>${E(sqlDeepDive[id].interview[1])}</p></details></section>` : '')
-    + `<section class="section"><h2>What you will learn</h2><p>${E(l.concept)}</p>${fpCard}</section>`
-    + `<section class="section"><h2>Business scenario</h2><div class="scenario">${E(l.scenario)}</div><p class="muted">Fictional PLANT01 example for learning; not a live EAM transaction.</p></section>`
+    + `<section class="section"><h2>What you will learn</h2><p>${glossaryText(l.concept)}</p>${fpCard}</section>`
+    + `<section class="section"><h2>Business scenario</h2><div class="scenario">${glossaryText(l.scenario)}</div><p class="muted">Fictional PLANT01 example for learning; not a live EAM transaction.</p></section>`
     + socraticBox
     + (l.reading ? '<section class="section"><h2>Read the sources</h2><ul>' + l.reading.map(([label, url]) => '<li>' + ext(url, label) + '</li>').join('') + '</ul></section>' : '')
     + `${more.context ? `<section class="section"><h2>How it works</h2>${more.context.map(x => `<p>${E(x)}</p>`).join('')}${more.flow ? `<div class="diagram">${more.flow.map((v, idx) => `${idx ? `<span class="diagram-arrow" aria-hidden="true">${ICON_FLOW_ARROW}</span>` : ''}<span>${E(v)}</span>`).join('')}</div>` : ''}</section>` : ''}`
@@ -1125,7 +1149,7 @@ function lessonPage(id) {
     + `${l.type === 'functional' ? `<section class="section"><h2>Documentation reading</h2><p class="muted">Selected local source text for verification. The extract is partial; use the linked full pages for exact field requirements, notes, and remaining steps.</p><details open><summary>HxGN source context · p. ${s.hex.page}</summary><p>${E(ev.intro)}</p>${ev.steps.length ? `<h3>Selected numbered instructions</h3><ul class="steps">${ev.steps.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : '<p>No numbered instructions extracted at this heading. See full pages for nested procedures.</p>'}</details></section>` : ''}`
     + `<section class="section"><h2>Knowledge check</h2>${quizBlock(lQuizzes)}${feynmanBox}<div class="notes-card"><div class="row between mb-sm"><label for="lessonNotes"><strong>Your revision notes</strong></label><small class="save-state" id="noteSaveState">Saved in browser</small></div><textarea id="lessonNotes" data-note="${id}" placeholder="Record important terms and questions…">${E(notes[id] || '')}</textarea></div></section>`
     + `<section class="section"><h2>Related lessons</h2><div class="related-grid">${related.map(x => `<a class="related-card" href="#lesson/${E(x.id)}"><span class="pill tabular">${E(x.id)}</span><strong>${E(x.title)}</strong><small>${E(x.level)}</small></a>`).join('')}</div></section>`
-    + `<div class="row between lesson-nav">${i ? `<a class="button" href="#lesson/${E(sequence[i - 1].id)}">${ICON_ARROW_LEFT}<span><small>Previous lesson</small>${E(sequence[i - 1].title)}</span></a>` : ''}${i < sequence.length - 1 ? `<a class="button primary" href="#lesson/${E(sequence[i + 1].id)}"><span><small>Next lesson</small>${E(sequence[i + 1].title)}</span>${ICON_ARROW_RIGHT}</a>` : ''}</div></article><aside class="rail" aria-label="Lesson references">${l.reference ? '<h2>Further reading</h2>' + lessonLink(lessons.find(item => item.id === l.reference)) : sourcePanel(l)}</aside></div>`;
+    + `<button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button><div class="row between lesson-nav">${i ? `<a class="button" rel="prev" href="#lesson/${E(sequence[i - 1].id)}">${ICON_ARROW_LEFT}<span><small>Previous lesson</small>${E(sequence[i - 1].title)}</span></a>` : ''}${i < sequence.length - 1 ? `<a class="button" rel="next" href="#lesson/${E(sequence[i + 1].id)}"><span><small>Next lesson</small>${E(sequence[i + 1].title)}</span>${ICON_ARROW_RIGHT}</a>` : ''}</div><small class="lesson-shortcuts">Previous / next lesson · Alt + Shift + ← / →</small></article><aside class="rail" aria-label="Lesson references">${l.reference ? '<h2>Further reading</h2>' + lessonLink(lessons.find(item => item.id === l.reference)) : sourcePanel(l)}</aside></div>`;
 }
 
 function paths() {
@@ -2657,9 +2681,10 @@ async function route() {
         const article=main.querySelector('article');
         const estimate=document.createElement('small');
         estimate.textContent=Math.max(1,Math.ceil(article.innerText.trim().split(/\s+/).length/220))+' min read';
-        main.querySelector('.lesson-meta').append(estimate);
+        main.querySelector('.lesson-meta small').prepend(estimate.textContent + ' · ');
         $('focusLesson').onclick=e=>{const on=document.body.classList.toggle('reader-focus');e.currentTarget.setAttribute('aria-pressed',String(on));document.dispatchEvent(new Event('readerlayout'));};
-        attachCompanion(article);
+        // Keep the teaching figure and knowledge check in reading order at every width.
+        setupLessonSticky();
         updateReadingProgress();
       }
       document.body.classList.toggle('nav-folded',read('navFolded',false));
@@ -2933,5 +2958,64 @@ function updateReadingProgress(){
   const bar=document.querySelector('.reader-progress');if(!bar)return;
   const rect=bar.closest('article').getBoundingClientRect();
   bar.value=100*Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-innerHeight)));
+  // Reveal the compact title + "Mark complete" bar once the main toolbar has scrolled out of view.
+  const toolbar=document.querySelector('.lesson-toolbar'),sticky=bar.closest('.lesson-sticky');
+  if(toolbar&&sticky)sticky.classList.toggle('is-stuck',toolbar.getBoundingClientRect().bottom<=(parseFloat(getComputedStyle(sticky).top)||0));
 }
+let stickyDoneObserver;
+function setupLessonSticky(){
+  const src=document.querySelector('button[data-done]'),dst=document.querySelector('[data-sticky-done]');
+  if(!src||!dst)return;
+  const sync=()=>{dst.innerHTML=src.innerHTML;dst.classList.toggle('is-completed',src.classList.contains('is-completed'));};
+  sync();
+  stickyDoneObserver?.disconnect();
+  stickyDoneObserver=new MutationObserver(sync);
+  stickyDoneObserver.observe(src,{childList:true,attributes:true,attributeFilter:['class']});
+  dst.onclick=()=>src.click();
+}
+// Sidebar lesson filter (delegated: the sidebar is re-rendered on every navigation).
+document.addEventListener('input',e=>{
+  if(!e.target.matches||!e.target.matches('#sideFilter'))return;
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#side details.module').forEach(d=>{
+    if(!('wasOpen' in d.dataset))d.dataset.wasOpen=d.open;
+    let hits=0;
+    d.querySelectorAll('a[href^="#lesson/"]').forEach(a=>{const m=!q||a.textContent.toLowerCase().includes(q);a.hidden=!m;if(m)hits++;});
+    d.hidden=!!q&&!hits;
+    d.open=q?hits>0:d.dataset.wasOpen==='true';
+    if(!q)delete d.dataset.wasOpen;
+  });
+});
+// Close the toolbar "View" menu after choosing an item or clicking elsewhere.
+document.addEventListener('click',e=>{
+  document.querySelectorAll('details.view-menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.view-menu-list button'))d.open=false;});
+});
 window.addEventListener('scroll',updateReadingProgress,{passive:true});
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('button');
+  const term = button?.closest('.gloss-term');
+  document.querySelectorAll('.gloss-term[aria-expanded="true"]').forEach(open => {
+    if (open !== term) { open.setAttribute('aria-expanded', 'false'); open.nextElementSibling.hidden = true; }
+  });
+  if (term) {
+    const show = term.nextElementSibling.hidden;
+    term.nextElementSibling.hidden = !show;
+    term.setAttribute('aria-expanded', String(show));
+  }
+  if (button?.matches('[data-ask-lesson]')) document.querySelector('.lesson-coach').showModal();
+  if (button?.matches('[data-copy-coach]')) {
+    const prompt = document.querySelector('#coachPrompt');
+    const status = button.closest('dialog').querySelector('small');
+    try { await navigator.clipboard.writeText(prompt.value); status.textContent = 'Prompt copied.'; }
+    catch { prompt.select(); status.textContent = 'Prompt selected. Use your copy shortcut.'; }
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
+      event.target.closest('input, textarea, select, dialog, [contenteditable=true]')) return;
+  const direction = { ArrowLeft: 'prev', ArrowRight: 'next' }[event.key];
+  const link = direction && document.querySelector(`.lesson-nav [rel="${direction}"]`);
+  if (link) { event.preventDefault(); link.click(); }
+});

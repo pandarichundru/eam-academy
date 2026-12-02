@@ -467,3 +467,95 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
   body.printing-certificate .certificate-sheet{box-shadow:none;page-break-inside:avoid}
  }
 }
+
+/* ===== Lesson page enhancements: sidebar, toolbar, sticky bar, diagram ===== */
+
+/* Sidebar */
+aside a[hidden],aside details[hidden]{display:none}
+aside a{padding-block:7px}
+aside a.active{box-shadow:inset 3px 0 0 var(--lab-accent)}
+aside a .lesson-dot{flex:none;width:6px;height:6px;margin-inline:1px 1px;border-radius:50%;border:1.5px solid var(--text-muted);opacity:.7}
+aside a.active .lesson-dot{background:var(--lab-accent);border-color:var(--lab-accent);opacity:1}
+aside summary{flex-wrap:wrap}
+aside .mod-bar{flex:0 0 100%;order:9;height:3px;margin:2px 0 1px;border-radius:2px;background:var(--border);background-image:linear-gradient(var(--lab-accent),var(--lab-accent));background-repeat:no-repeat;background-size:var(--pct,0%) 100%}
+.side-filter{width:100%;box-sizing:border-box;min-height:34px;margin:0 0 var(--s-2);padding:0 var(--s-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)}
+aside a.up-next{flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 var(--s-3);padding:8px var(--s-2);border:1px solid var(--lab-edge);background:var(--lab-tint);color:var(--text)}
+aside a.up-next small{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--lab-accent)}
+aside a.up-next span{white-space:normal}
+
+/* Toolbar: one filled action, quieter metadata, merged progress rule */
+.lesson-content .lesson-toolbar{border-bottom:0;margin-bottom:var(--s-2)}
+.lesson-meta{align-items:center;gap:var(--s-2) var(--s-3)}
+.lesson-meta .pill{background:transparent;border-color:transparent;padding-inline:0;font-size:13px}
+.lesson-meta .pill+.pill::before{content:"";width:3px;height:3px;border-radius:50%;background:var(--text-muted);margin-inline-end:var(--s-2)}
+.lesson-meta small{color:var(--text-secondary);font-size:13px}
+.lesson-actions{align-items:center;gap:var(--s-2)}
+.lesson-actions [data-mark]{padding-inline:10px}
+.lesson-actions [data-mark] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.view-menu{position:relative}
+.view-menu>summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer;list-style:none;color:var(--text);background:var(--bg)}
+.view-menu>summary::-webkit-details-marker{display:none}
+.view-menu>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.view-menu>summary:hover{background:var(--bg-hover);border-color:var(--border-strong)}
+.view-menu-list{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:grid;gap:2px;min-width:11rem;padding:4px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--bg-elevated);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.view-menu-list button{justify-content:flex-start;border-color:transparent;background:transparent}
+.view-menu-list button:hover{background:var(--bg-hover)}
+
+/* Sticky progress rule + compact title bar (floats over content: no layout shift) */
+.lesson-sticky{position:sticky;top:var(--sticky-top);z-index:6;margin-bottom:var(--s-4)}
+.reader-progress{display:block;appearance:none;-webkit-appearance:none;border:0;border-radius:0;background:var(--border);color:var(--lab-accent)}
+.reader-progress::-webkit-progress-bar{background:var(--border)}
+.reader-progress::-webkit-progress-value{background:var(--lab-accent)}
+.reader-progress::-moz-progress-bar{background:var(--lab-accent)}
+.lesson-sticky-row{position:absolute;inset-inline:0;top:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:6px var(--s-3);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--r-md) var(--r-md);background:var(--bg-elevated);box-shadow:0 6px 16px rgba(0,0,0,.08);visibility:hidden;opacity:0}
+.lesson-sticky.is-stuck .lesson-sticky-row{visibility:visible;opacity:1}
+.lesson-sticky-row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.lesson-sticky-row button{flex:none}
+.lesson-sticky-row button.is-completed{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+@media(prefers-reduced-motion:no-preference){.lesson-sticky-row{transition:opacity .15s ease-out,visibility .15s}}
+
+/* Hero diagram */
+.figure-hint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;margin:.4rem 0 0;font-size:.9rem;color:var(--text-secondary)}
+.figure-progress{font-variant-numeric:tabular-nums;font-weight:600;color:var(--lab-accent)}
+.diagram-node{position:relative;cursor:pointer}
+.diagram-node:not([aria-pressed=true]):hover{background:var(--bg);border-color:var(--lab-accent);box-shadow:0 0 0 1px var(--lab-edge)}
+.node-dot{position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;border-radius:50%;background:var(--lab-accent)}
+.diagram-node[data-seen] .node-dot{display:none}
+.diagram-explanation b{display:block}
+@supports (color:color-mix(in srgb,red,blue)){.study-figure{--lab-edge:color-mix(in srgb,var(--lab-accent) 50%,var(--bg))}}
+.diagram-flow::before,.work-timeline::before{height:3px}
+.diagram-tree>.diagram-node::after{width:3px;transition:background-color .15s}
+.diagram-branches .diagram-node::before{width:3px;transition:background-color .15s}
+.diagram-branches{border-top-width:3px}
+.diagram-tree>.diagram-node[aria-pressed=true]::after,.diagram-branches .diagram-node[aria-pressed=true]::before{background:var(--lab-accent)}
+@media(max-width:640px){.diagram-tree .diagram-branches{border-inline-start-width:3px}.diagram-branches .diagram-node::before{height:3px;width:.8rem}}
+@media(prefers-reduced-motion:no-preference){.diagram-explanation.is-swapping{animation:labReveal .24s ease-out}}
+
+.lesson-content h1{font-size:clamp(1.75rem,3vw,2.65rem);line-height:1.12}
+.lesson-content :is(p,.steps li,.scenario){max-inline-size:72ch}
+.lesson-content>h1+p,.lesson-meta small,.figure-hint{color:var(--text-secondary)}
+.lesson-content .lesson-toolbar{padding-block:.3rem;margin-block:.25rem}
+.lesson-sticky{margin-bottom:.5rem}
+.reader-takeaway{border-inline-start:3px solid var(--lab-accent);padding:.4rem .8rem;margin:.5rem 0}
+.reader-takeaway p,.reader-check p{margin:.25rem 0}
+.reader-links{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-block:.75rem}
+.reader-links button,.gloss-term{font:inherit;background:transparent;color:var(--link);border:0;text-decoration:underline;cursor:pointer}
+button.gloss-term{display:inline;min-height:0;padding:0;text-decoration-style:dotted}
+.gloss-definition{padding:.2em .45em;background:var(--lab-tint);color:var(--text)}
+.lesson-coach{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(28rem,100%);box-sizing:border-box;padding:1.5rem;border:1px solid var(--border);color:var(--text);background:var(--bg)}
+.lesson-coach::backdrop{background:#1119}
+.lesson-coach textarea{display:block;width:100%;min-height:14rem;margin-block:.5rem}
+.lesson-coach form{text-align:end}
+aside a.is-started .lesson-dot{background:var(--lab-accent)}
+.lesson-content :focus-visible,#side :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.diagram-root{cursor:default;text-align:center}
+.study-figure .diagram-node[aria-pressed=true]{background:var(--lab-accent);color:var(--bg);border-color:var(--lab-accent)}
+.study-figure .diagram-explanation{background:var(--bg-elevated);padding:1rem;border:1px solid var(--lab-edge);border-top:3px solid var(--lab-accent);border-radius:.4rem}
+@media(prefers-reduced-motion:no-preference){.rail-outline a,.diagram-node{transition:background-color .16s,color .16s,box-shadow .16s}}
+
+.study-figure .diagram-node{border-color:var(--lab-accent)}
+.diagram-tree>.diagram-root{cursor:default}
+.lesson-content .muted,.lesson-shortcuts{color:var(--text-secondary)}
+.lesson-content h2[id]{scroll-margin-top:calc(var(--sticky-top) + 4rem)}
+@media(hover:none){.lesson-shortcuts{display:none}}
+@media(prefers-reduced-motion:reduce){.diagram-node::before,.diagram-node::after{transition:none}}
