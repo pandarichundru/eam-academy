@@ -42,25 +42,25 @@
       panelHtml = `<section class="panel mb-md"><h2>Work Orders (Simulated R5EVENTS)</h2>`
         + `<p class="muted mb-sm">Create a work order or advance status. Closing requires a closing code.</p>`
         + table(['EVT_CODE', 'EVT_ORG', 'EVT_OBJECT', 'EVT_DESC', 'EVT_STATUS', 'Closing Code'], simState.workOrders.map(w => [String(w.code), w.org, w.equip, w.desc, w.status, w.closingCode || '—']))
-        + `<form id="simWoForm" class="row mt-md"><input id="simWoEquip" value="PUMP-001" placeholder="Equipment" required><input id="simWoDesc" placeholder="Work order description" required><button type="submit" class="primary">Create Open WO</button></form>`
-        + `<div class="row mt-sm"><select id="simWoPick">${simState.workOrders.map(w => `<option value="${w.code}">WO ${w.code} (${E(w.status)})</option>`).join('')}</select><input id="simWoCloseCode" placeholder="Closing code (e.g. MECH-SEAL)"><button type="button" id="simWoCloseBtn">Close Selected WO</button></div></section>`;
+        + `<form id="simWoForm" class="row mt-md"><label class="sim-field">Equipment<input id="simWoEquip" value="PUMP-001" placeholder="Equipment" required></label><label class="sim-field">Work order description<input id="simWoDesc" placeholder="Work order description" required></label><button type="submit" class="primary">Create Open WO</button></form>`
+        + `<div class="row mt-sm"><label class="sim-field">Work order<select id="simWoPick">${simState.workOrders.map(w => `<option value="${w.code}">WO ${w.code} (${E(w.status)})</option>`).join('')}</select></label><label class="sim-field">Closing code<input id="simWoCloseCode" placeholder="Closing code (e.g. MECH-SEAL)"></label><button type="button" id="simWoCloseBtn">Close Selected WO</button></div></section>`;
     } else if (activeTab === 'stock') {
       panelHtml = `<section class="panel mb-md"><h2>Stores &amp; Issues (Simulated R5STOCK / R5TRANSLINES)</h2>`
         + `<p class="muted mb-sm">Available = On-Hand − Reserved at the (Part + Store) grain.</p>`
         + table(['STO_PART', 'STO_STORE', 'On-Hand', 'Reserved', 'Available'], simState.stock.map(s => [s.part, s.store, String(s.onHand), String(s.reserved), String(s.onHand - s.reserved)]))
-        + `<div class="row mt-md"><select id="simStockPick">${simState.stock.map((s, idx) => `<option value="${idx}">${E(s.part)} @ ${E(s.store)} (Avail: ${s.onHand - s.reserved})</option>`).join('')}</select><input id="simIssueQty" type="number" min="1" max="10" value="1" style="width:80px"><button type="button" id="simIssueBtn" class="primary">Issue to WO 101</button></div>`
+        + `<div class="row mt-md"><label class="sim-field">Part and store<select id="simStockPick">${simState.stock.map((s, idx) => `<option value="${idx}">${E(s.part)} @ ${E(s.store)} (Avail: ${s.onHand - s.reserved})</option>`).join('')}</select></label><label class="sim-field">Quantity to issue<input id="simIssueQty" type="number" min="1" max="10" value="1" style="width:80px"></label><button type="button" id="simIssueBtn" class="primary">Issue to WO 101</button></div>`
         + (simState.transLines.length ? `<h3 class="mt-md">Transaction Ledger (R5TRANSLINES)</h3>` + table(['WO', 'Part', 'Store', 'Type', 'Qty'], simState.transLines.map(t => [String(t.wo), t.part, t.store, t.type, String(t.qty)])) : '')
         + `</section>`;
     } else if (activeTab === 'po') {
       panelHtml = `<section class="panel mb-md"><h2>Purchase Order Receipts (Simulated R5ORDERLINES / R5RECEIPTS)</h2>`
         + table(['PO', 'Line', 'Part', 'Store', 'Ordered', 'Received', 'Outstanding'], simState.poLines.map(p => [String(p.order), String(p.line), p.part, p.store, String(p.ordered), String(p.received), String(p.ordered - p.received)]))
-        + `<div class="row mt-md"><input id="simRecQty" type="number" min="1" max="5" value="1" style="width:80px"><button type="button" id="simRecBtn" class="primary">Post Receipt on PO 301 Line 1</button></div></section>`;
+        + `<div class="row mt-md"><label class="sim-field">Quantity received<input id="simRecQty" type="number" min="1" max="5" value="1" style="width:80px"></label><button type="button" id="simRecBtn" class="primary">Post Receipt on PO 301 Line 1</button></div></section>`;
     } else {
       panelHtml = `<section class="panel mb-md"><h2>Flex SQL Rule Sandbox (Educational Simulation)</h2>`
         + `<p class="muted mb-sm">Simulated Pre-Update rule on <code>R5EVENTS</code>. This is an educational simulation, not actual EAM server runtime.</p>`
-        + `<textarea id="simFlexSql" rows="5" style="width:100%;font-family:var(--font-mono)">${E(simState.flexSql)}</textarea>`
-        + `<div class="row mt-sm"><select id="simFlexStatus"><option value="Open">New Status: Open</option><option value="Closed">New Status: Closed</option></select><input id="simFlexClosing" placeholder="EVT_CLOSING (blank or MECH)"><button type="button" id="simFlexRun" class="primary">Test Flex SQL Rule</button></div>`
-        + (simState.flexResult ? `<div class="note ${simState.flexResult.startsWith('BLOCKED') ? 'warn' : 'ok'} mt-sm">${E(simState.flexResult)}</div>` : '')
+        + `<label class="sim-field">Flex SQL rule<textarea id="simFlexSql" rows="5" style="width:100%;font-family:var(--font-mono)">${E(simState.flexSql)}</textarea></label>`
+        + `<div class="row mt-sm"><label class="sim-field">New status<select id="simFlexStatus"><option value="Open">New Status: Open</option><option value="Closed">New Status: Closed</option></select></label><label class="sim-field">Closing code<input id="simFlexClosing" placeholder="EVT_CLOSING (blank or MECH)"></label><button type="button" id="simFlexRun" class="primary">Test Flex SQL Rule</button></div>`
+
         + `</section>`;
     }
 
@@ -71,22 +71,36 @@
     return H('Synthetic Training Environment', 'Interactive EAM Simulator', 'Practice representative EAM operations on synthetic records and inspect before-and-after database changes. Simulated educational behavior only.')
       + `<div class="row between mb-md"><div class="row">${tabs}</div><button type="button" id="simResetBtn">Reset Simulator</button></div>`
       + panelHtml
+      + `<p id="simFeedback" role="status">${activeTab === 'flex' ? E(simState.flexResult) : ''}</p>`
       + diffHtml;
   }
 
   function wireSimulator(tab = 'wo') {
+    const showError = (fieldId, message) => {
+      const field = $(fieldId);
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', 'simFeedback');
+      $('simFeedback').textContent = message;
+      field.focus();
+    };
+    const refresh = async (controlId, message) => {
+      const currentPage = location.hash;
+      await route();
+      if (location.hash !== currentPage || !$('simFeedback')) return;
+      $(controlId)?.focus();
+      $('simFeedback').textContent = message;
+    };
     const resetBtn = $('simResetBtn');
-    if (resetBtn) resetBtn.onclick = () => { simState = defaultState(); route(); };
+    if (resetBtn) resetBtn.onclick = () => { simState = defaultState(); refresh('simResetBtn', 'Simulator reset.'); };
 
     const woForm = $('simWoForm');
     if (woForm) woForm.onsubmit = e => {
       e.preventDefault();
       const nextCode = Math.max(...simState.workOrders.map(w => w.code)) + 1;
-      const before = simState.workOrders.map(w => ({ ...w }));
       const newWo = { code: nextCode, org: 'PLANT01', equip: $('simWoEquip').value.trim() || 'PUMP-001', desc: $('simWoDesc').value.trim(), status: 'Open', closingCode: '', estHours: 1.0 };
       simState.workOrders.push(newWo);
-      simState.lastDiff = { summary: `Inserted WO ${nextCode} into R5EVENTS`, before: before.slice(-1), after: [newWo] };
-      route();
+      simState.lastDiff = { summary: `Inserted WO ${nextCode} into R5EVENTS`, before: [], after: [newWo] };
+      refresh('simWoDesc', simState.lastDiff.summary);
     };
 
     const closeBtn = $('simWoCloseBtn');
@@ -96,43 +110,41 @@
       const cc = $('simWoCloseCode').value.trim();
       if (!wo) return;
       if (!cc) {
-        simState.lastDiff = { summary: `Blocked closing WO ${code}: mandatory closing code missing`, before: wo, after: wo };
-        route();
+        showError('simWoCloseCode', `Enter a closing code for WO ${code}.`);
         return;
       }
       const before = { ...wo };
       wo.status = 'Closed';
       wo.closingCode = cc;
       simState.lastDiff = { summary: `Updated WO ${code} status Open -> Closed`, before, after: { ...wo } };
-      route();
+      refresh('simWoCloseBtn', simState.lastDiff.summary);
     };
 
     const issueBtn = $('simIssueBtn');
     if (issueBtn) issueBtn.onclick = () => {
       const idx = Number($('simStockPick').value);
-      const qty = Number($('simIssueQty').value) || 1;
+      const qty = Number($('simIssueQty').value);
       const s = simState.stock[idx];
       if (!s) return;
       const avail = s.onHand - s.reserved;
-      if (qty > avail) {
-        simState.lastDiff = { summary: `Blocked issue: requested ${qty} > available ${avail} in ${s.store}`, before: s, after: s };
-        route();
+      if (!Number.isInteger(qty) || qty < 1 || qty > avail) {
+        showError('simIssueQty', avail ? `Enter a whole quantity from 1 to ${avail} for ${s.part} in ${s.store}.` : 'No available stock. Choose another part or store.');
         return;
       }
       const before = { ...s };
       s.onHand -= qty;
       simState.transLines.push({ wo: 101, part: s.part, store: s.store, type: 'ISSUE', qty });
       simState.lastDiff = { summary: `Issued ${qty} x ${s.part} from ${s.store} to WO 101`, before, after: { ...s } };
-      route();
+      refresh('simIssueBtn', simState.lastDiff.summary);
     };
 
     const recBtn = $('simRecBtn');
     if (recBtn) recBtn.onclick = () => {
-      const qty = Number($('simRecQty').value) || 1;
+      const qty = Number($('simRecQty').value);
       const p = simState.poLines[0];
-      if (p.received + qty > p.ordered) {
-        simState.lastDiff = { summary: `Blocked over-receipt: ${p.received + qty} > ordered ${p.ordered}`, before: p, after: p };
-        route();
+      const remaining = p.ordered - p.received;
+      if (!Number.isInteger(qty) || qty < 1 || qty > remaining) {
+        showError('simRecQty', remaining ? `Enter a whole quantity from 1 to ${remaining} for this receipt.` : 'This purchase order line is fully received.');
         return;
       }
       const before = { ...p };
@@ -140,7 +152,7 @@
       const st = simState.stock.find(x => x.part === p.part && x.store === p.store);
       if (st) st.onHand += qty;
       simState.lastDiff = { summary: `Posted receipt of ${qty} on PO 301 Line 1 and updated ${p.store} stock`, before, after: { ...p } };
-      route();
+      refresh('simRecBtn', simState.lastDiff.summary);
     };
 
     const flexBtn = $('simFlexRun');
@@ -153,7 +165,10 @@
       } else {
         simState.flexResult = `PASSED (Simulated Flex SQL): Status=${st}, Closing=${cl || 'none'}.`;
       }
-      route();
+      const result = $('simFeedback');
+      result.textContent = simState.flexResult;
+      if (simState.flexResult.startsWith('BLOCKED')) showError('simFlexClosing', simState.flexResult);
+      else $('simFlexClosing').removeAttribute('aria-invalid');
     };
   }
 
