@@ -432,9 +432,9 @@ function findLessonByTitle(t) {
 
 function renderNav(route, id) {
   const groupMap = {
-    learn: ['home', 'method', 'learn', 'lesson', 'module', 'paths', 'path', 'workshops', 'workshop', 'pump', 'flows', 'progress', 'assess', 'coverage'],
+    learn: ['home', 'method', 'learn', 'lesson', 'module', 'paths', 'path', 'workshops', 'workshop', 'troubleshoot', 'pump', 'flows', 'progress', 'assess', 'coverage'],
     sql: ['sql-tutorial', 'sql-course', 'practice', 'exercise', 'sql', 'sql-real'],
-    library: ['technical', 'triggers', 'procedures', 'codes', 'code', 'tables', 'table', 'er', 'crosswalk', 'reference', 'doc', 'search', 'glossary', 'fields', 'topics']
+    library: ['technical', 'architecture', 'triggers', 'procedures', 'codes', 'code', 'tables', 'table', 'er', 'crosswalk', 'reference', 'doc', 'search', 'glossary', 'fields', 'topics']
   };
   const activeGroup = Object.keys(groupMap).find(g => groupMap[g].includes(route)) || 'learn';
   document.querySelectorAll('.nav-group-btn').forEach(btn => {
@@ -2202,6 +2202,8 @@ async function route() {
     switch (r) {
       case 'home': main.innerHTML = fieldHome(); break;
       case 'method': main.innerHTML = methodPage(); break;
+      case 'architecture': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.architecturePage(id) : H('Architecture', 'Unavailable'); break;
+      case 'troubleshoot': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.troubleshootPage(id) : H('Troubleshooting', 'Unavailable'); break;
       case 'workshops': case 'workshop': main.innerHTML = workshopPage(id); break;
       case 'pump': main.innerHTML = pumpPage(); break;
       case 'practice': case 'exercise': await showPractice(r, id, current); break;

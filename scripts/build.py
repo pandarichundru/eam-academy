@@ -691,6 +691,7 @@ def copy_assets():
         'profiles.js',
         'learning-tools.js',
         'certificates.js',
+        'architecture-academy.js',
         'challenges.js',
         'workshops.js',
         'library.js',
