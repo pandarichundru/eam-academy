@@ -1,16 +1,19 @@
 /* Interactive figures for the Academy's fictional worked examples. */
 function diagramExplorer(lesson) {
   const {kind, question, labels, icons, answer} = lesson.diagram;
-  const nodes = labels.map((label, i) => `<button type="button" class="diagram-node" data-diagram-node="${i}" aria-pressed="${i === 0}" data-note="${E(lesson.diagramNotes[i])}">${kind === 'flow' ? `<span class="node-number" aria-hidden="true">${i + 1}</span>` : ''}${E(label)}</button>`);
+  const first = kind === 'tree' ? 1 : 0;
+  const pumpReasons = ['','Use the history to decide whether this is a recurring fault.','Use the order to verify the repair and its labor cost.','Use the issue to trace the spare from stores to this repair.'];
+  const reason = index => lesson.id === 'INTRO01' ? pumpReasons[index] : answer || lesson.verify;
+  const nodes = labels.map((label, i) => `<button type="button" class="diagram-node" data-diagram-node="${i}" aria-pressed="${i === first}"${i === first ? ' data-seen' : ''} data-note="${E(lesson.diagramNotes[i])}" data-reason="${E(reason(i))}"><i class="node-dot" aria-hidden="true"></i>${kind === 'flow' ? `<span class="node-number" aria-hidden="true">${i + 1}</span>` : ''}${E(label)}</button>`);
   let drawing;
   if (kind === 'pair') {
     drawing = [0, 2].map(i => `<div class="diagram-half">${icons ? `<svg class="slide-icon" aria-hidden="true"><use href="data/lesson-illustrations.svg#${E(icons[i / 2])}"></use></svg>` : ''}${nodes[i]}${nodes[i + 1]}</div>`).join('');
   } else if (kind === 'tree') {
-    drawing = `${nodes[0]}<div class="diagram-branches">${nodes.slice(1).join('')}</div>`;
+    drawing = `<span class="diagram-node diagram-root">${E(labels[0])}</span><div class="diagram-branches">${nodes.slice(1).join('')}</div>`;
   } else {
     drawing = nodes.join('');
   }
-  return `<figure class="study-figure" data-diagram><figcaption>${E(question)}</figcaption><div role="group" aria-label="${E(question)}" class="diagram-canvas diagram-${kind}">${drawing}</div><div class="diagram-explanation" aria-live="polite"><b>${E(labels[0])}</b><p>${E(lesson.diagramNotes[0])}</p></div>${answer ? `<p class="figure-takeaway">${E(answer)}</p>` : ''}</figure>`;
+  return `<figure class="study-figure" data-diagram><figcaption>${E(question)}</figcaption><p class="figure-hint"><span>${lesson.id === 'INTRO01' ? 'Tap a record to see what it tells you.' : 'Select a tile to explore it.'}</span><span class="figure-progress" data-explored>Explored 1 of ${labels.length - first}</span></p><div role="group" aria-label="${E(question)}" class="diagram-canvas diagram-${kind}">${drawing}</div><div class="diagram-explanation" aria-live="polite"><b>${E(labels[first])}</b><p>${E(lesson.diagramNotes[first])}</p><small><strong>Why it matters</strong> · <span data-reason-text>${E(reason(first))}</span></small></div></figure>`;
 }
 
 const workStages = [
@@ -58,9 +61,9 @@ function recordsBehind(lesson) {
     const key = r.keys ? recordMetric(r.keys.kind,r.keys.columns.join(' + ')) : '';
     const edge = r.relationship;
     const relationship = edge ? `<div class="schema-edge"><b>${E(edge.kind)}</b><p>${edge.columns.map(([child,parent])=>`<code>${E(child)}</code> pairs with <code>${E(edge.target)}.${E(parent)}</code>`).join('<br>')}</p><small>${E(edge.evidence)}</small></div>` : '';
-    return `<li><h3><a href="#table/${U(r.table)}">${E(r.meaning)}</a></h3><code>${E(r.table)}</code><p>${E(r.basis)}</p>${key ? `<dl class="record-key">${key}</dl>` : ''}${relationship}<a href="data/database-reference.html#${U('Table:'+r.table)}">Inspect table definition</a></li>`;
+    return `<li><h3><a href="#table/${U(r.table)}">${E(r.meaning)}</a></h3><code>${E(r.table)}</code><p>${E(r.basis)}</p>${key ? `<dl class="record-key">${key}</dl>` : ''}${relationship}<a href="data/database-reference.html#${U('Table:'+r.table)}">Inspect table definition</a> · <a href="#sql-real/${U(r.table)}">View SQL</a></li>`;
   }).join('');
-  return `<details class="lesson-records"><summary>See the records behind this step</summary><ul>${cards}</ul></details>`;
+  return `<details class="lesson-records"><summary>${lesson.records.length} ${lesson.records.length === 1 ? 'record' : 'records'} · Explore tables and SQL</summary><ul>${cards}</ul></details>`;
 }
 function lessonVisual(lesson) {
   if (!lesson.diagram) return '';
@@ -84,6 +87,12 @@ document.addEventListener('click', event => {
     const output = figure.querySelector('.diagram-explanation');
     output.querySelector('b').textContent = node.lastChild.textContent;
     output.querySelector('p').textContent = node.dataset.note;
+    output.querySelector('[data-reason-text]').textContent = node.dataset.reason;
+    output.classList.remove('is-swapping'); void output.offsetWidth; output.classList.add('is-swapping');
+    node.setAttribute('data-seen','');
+    const total = figure.querySelectorAll('[data-diagram-node]').length, seen = figure.querySelectorAll('[data-seen]').length;
+    const counter = figure.querySelector('[data-explored]');
+    if (counter) counter.textContent = seen === total ? 'All explored ✓' : `Explored ${seen} of ${total}`;
     return;
   }
   const stage = event.target.closest('[data-stage]');

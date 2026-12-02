@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (`design/lesson-page-enhancements`)
+
+### Enhanced — Lesson page UX
+- **Bug fix (`app.js`)**: sidebar link "First Principles &amp; Claude Method" rendered a literal `&amp;` because `A()` already escapes labels.
+- **Sidebar**: per-module progress bar, status dot per lesson, accent bar and `aria-current` on the active lesson, "Up next" card, and a lesson filter.
+- **Lesson toolbar**: single filled primary action; Focus mode and Present lesson grouped in a "View" menu; icon-only Bookmark; flat metadata with "Lesson N of M"; the reading-progress bar now replaces the toolbar's bottom rule and sticks under the header, revealing a compact title + "Mark complete" bar after scrolling.
+- **Hero diagram (`lesson-visuals.js`, `study.css`)**: hint line, "Explored N of M" counter, unexplored dots, distinct hover vs selected styles, thicker connectors with the active branch highlighted, and a reduced-motion-safe explanation swap.
+- `sw.js` cache version bumped; `study.css` cache-buster updated.
+
 ## Unreleased (`feat/first-principles-claude-method`)
 
 ### Enhanced — First Principles & Claude Method Curriculum Upgrade

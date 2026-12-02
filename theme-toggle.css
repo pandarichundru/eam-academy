@@ -15,3 +15,4 @@ button.theme-toggle:focus-visible { outline:3px solid #349b90; outline-offset:2p
   .theme-toggle svg > g { transition:opacity 160ms ease,transform 230ms ease-out }
   button.theme-toggle { transition:background-color 180ms,color 180ms,border-color 180ms }
 }
+header button.theme-toggle, [data-theme=dark] header button.theme-toggle{background:transparent;color:inherit;border-color:currentColor;border-radius:.55rem}
