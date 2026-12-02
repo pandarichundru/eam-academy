@@ -630,6 +630,9 @@ def build_lesson_chunks(lessons):
 def build_sitemap(lessons):
     urls = [
         f'<url><loc>{SITE_URL}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>',
+        f'<url><loc>{SITE_URL}/architecture/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
+        f'<url><loc>{SITE_URL}/troubleshoot/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
+        f'<url><loc>{SITE_URL}/simulator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
     ]
     for l in lessons:
         slug = l['id'].lower()
@@ -755,6 +758,17 @@ def main():
     # Build pages
     build_home(lessons, groups)
     build_lessons(lessons, groups, enrichment)
+    for slug, title, desc in [
+        ('architecture', 'Technical Architecture Tracer – EAM Academy', 'Trace EAM operations from UI through validation, configuration, and R5 database records.'),
+        ('troubleshoot', 'Troubleshooting Academy – EAM Academy', 'Investigate real EAM failures by symptom with diagnostic SQL and root-cause steps.'),
+        ('simulator', 'Interactive EAM Simulator – EAM Academy', 'Practice work orders, stock issues, PO receipts, and Flex SQL rules on synthetic records.'),
+    ]:
+        shell = (ROOT / 'index.html').read_text(encoding='utf-8')
+        shell = shell.replace('<head>', '<head>\n  <base href="../">', 1)
+        shell = shell.replace('<body>', f'<body data-initial-route="{slug}">', 1)
+        shell = re.sub(r'<title>.*?</title>', lambda _: f'<title>{e(title)}</title>', shell, count=1)
+        shell = re.sub(r'(<meta name="description"\s+content=")[^"]*', lambda m: m[1] + e(desc), shell, count=1)
+        write(DIST / slug / 'index.html', shell)
     build_search_index(lessons, groups)
     build_lesson_chunks(lessons)
     build_sitemap(lessons)
