@@ -583,6 +583,7 @@ def build_lessons(lessons, groups, enrichment):
 def build_search_index(lessons, groups):
     index = []
     for l in lessons:
+        fp = l.get('fp', {})
         index.append({
             'id': l['id'],
             'title': l['title'],
@@ -590,6 +591,8 @@ def build_search_index(lessons, groups):
             'level': l.get('level', ''),
             'type': l.get('type', ''),
             'summary': l.get('concept', '')[:200],
+            'bedrock': fp.get('bedrock', '')[:160],
+            'mentalModel': fp.get('mentalModel', '')[:160],
             'url': f'/eam-academy/learn/{l["id"].lower()}/',
         })
     write(DIST / 'search-index.json', json.dumps(index, separators=(',', ':')))
