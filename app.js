@@ -11,7 +11,7 @@ const read = (k, d) => {
 const write = (k, v) => {
   const pid = window.EAMProfiles?.getActiveProfileId();
   if (pid) { window.EAMProfiles.writeFor(pid, k, v); return; }
-  try { localStorage.setItem('eam3:' + k, JSON.stringify(v)); } catch {}
+  try { localStorage.setItem('eam3:' + k, JSON.stringify(v)); } catch { }
 };
 
 let recoveryAudit;
@@ -146,11 +146,11 @@ function profileWelcomeScreen() {
 }
 
 let istClockTimer = null;
-let welcomeCleanup = () => {};
+let welcomeCleanup = () => { };
 function stopWelcomeIstClock() {
   if (istClockTimer) { clearInterval(istClockTimer); istClockTimer = null; }
   welcomeCleanup();
-  welcomeCleanup = () => {};
+  welcomeCleanup = () => { };
 }
 function startWelcomeIstClock() {
   stopWelcomeIstClock();
@@ -419,7 +419,7 @@ function sideUpNext(currentId) {
   return `<a class="up-next" href="#lesson/${E(next.id)}"><small>Up next</small><span>${E(next.title)}</span></a>`;
 }
 const ext = (url, label) => `<a class="ext-link" href="${E(url)}" target="_blank" rel="noopener noreferrer"><span>${E(label)}</span>${ICON_EXTERNAL}</a>`;
-const table = (headers, rows) => `<div class="scroll"><table><thead><tr>${headers.map(v => `<th scope="col">${E(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? 'num' : ''}">${v === null || v === undefined ? '<span class="null-val">NULL</span>' : v==='' ? '<span class="empty-value">Empty string</span>' : E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (headers, rows) => `<div class="scroll"><table><thead><tr>${headers.map(v => `<th scope="col">${E(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? 'num' : ''}">${v === null || v === undefined ? '<span class="null-val">NULL</span>' : v === '' ? '<span class="empty-value">Empty string</span>' : E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const tiles = items => `<div class="grid">${items.map(([r, t, d]) => `<a class="tile" href="#${r}"><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')}</div>`;
 const progress = (n, total) => `<div class="bar" role="progressbar" aria-label="Completion" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${total ? n / total * 100 : 0}%"></i></div>`;
 const lessonLink = l => `<a class="lesson-link${done.includes(l.id) ? ' is-done' : ''}" href="#lesson/${E(l.id)}">${done.includes(l.id) ? ICON_CHECK : ''}<span>${E(l.title)}</span></a>`;
@@ -839,12 +839,12 @@ function sqlTutorialPage(id) {
       + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong><div class="row">${aboutMethodLink()}${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div></div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
       + `<div id="tutOverviewSections">`
       + tut.sections.map(sec => {
-          const chaps = tut.chapters.filter(c => c.section === sec.id);
-          return `<section class="section tut-section"><h2>${E(sec.title)}</h2><p class="muted mb-sm">${E(sec.desc)}</p><div class="grid">${chaps.map((c, idx) => {
-            const isDone = tutDone.has(c.id);
-            return `<a class="tile tut-card${isDone ? ' is-done' : ''}" href="#sql-tutorial/${E(c.id)}" data-tut-search="${E((c.title + ' ' + c.summary + ' ' + c.level).toLowerCase())}"><div class="row between mb-sm"><span class="pill">${E(c.level)}</span>${isDone ? `<span class="pill ok">${ICON_CHECK} Done</span>` : ''}</div><h3>${E(c.title)}</h3><p>${E(c.summary)}</p></a>`;
-          }).join('')}</div></section>`;
-        }).join('')
+        const chaps = tut.chapters.filter(c => c.section === sec.id);
+        return `<section class="section tut-section"><h2>${E(sec.title)}</h2><p class="muted mb-sm">${E(sec.desc)}</p><div class="grid">${chaps.map((c, idx) => {
+          const isDone = tutDone.has(c.id);
+          return `<a class="tile tut-card${isDone ? ' is-done' : ''}" href="#sql-tutorial/${E(c.id)}" data-tut-search="${E((c.title + ' ' + c.summary + ' ' + c.level).toLowerCase())}"><div class="row between mb-sm"><span class="pill">${E(c.level)}</span>${isDone ? `<span class="pill ok">${ICON_CHECK} Done</span>` : ''}</div><h3>${E(c.title)}</h3><p>${E(c.summary)}</p></a>`;
+        }).join('')}</div></section>`;
+      }).join('')
       + `</div>`;
   }
 
@@ -977,34 +977,34 @@ function coveragePage(moduleName) {
 }
 
 const moduleOutcomes = {
-  'Introduction to EAM':'Trace how equipment identity, work orders, storeroom ledgers, and asset history lock together by primary key.',
-  'Fundamentals':'Master record identity, organizational scope, status pipelines, and deterministic grid filters before touching data.',
-  'Equipment management':'Separate physical serialized assets from operational duty positions, parent hierarchies, and criticality classification.',
-  'Materials and inventory':'Control store-scoped balances, hard reservations, FIFO valuation, cycle counts, and storeroom transfers.',
-  'Purchasing management':'Trace requisitions, RFQ comparisons, PO commercial limits, UOP-to-UOM conversion, receipts, and invoice matching.',
-  'Work management':'Decompose work orders into activities, craft estimates, actual labor bookings, issue reversals, and auditable closeout.',
-  'Preventive maintenance':'Engineer time-based and meter-driven PM schedules, eligibility windows, nested patterns, and backlog leveling.',
-  'Inspection, safety and calibration':'Tie sensor points, calibrated instruments, isolation LOTO permits, and deviations back to repeatable acceptance limits.',
-  'Specialized modules':'Operate fleet tires, linear mileage, facility SLAs, turnaround project budgets, call centers, and reliability analytics.',
-  'Administration':'Enforce least-privilege org/group security, status state machines, approval ceilings, and auditable install parameters.',
-  'Customization and integration':'Design idempotent REST/ION/flex extensions and trace interface payloads across extract watermarks and queues.',
-  'Database and SQL':'Write grain-safe SQL against R5 tables using composite keys, CTE pre-aggregation, windows, and execution-plan checks.',
-  'Implementation and troubleshooting':'Lead structured UAT, financial ledger cutover reconciliation, defect isolation, and post-go-live stabilization.'
+  'Introduction to EAM': 'Trace how equipment identity, work orders, storeroom ledgers, and asset history lock together by primary key.',
+  'Fundamentals': 'Master record identity, organizational scope, status pipelines, and deterministic grid filters before touching data.',
+  'Equipment management': 'Separate physical serialized assets from operational duty positions, parent hierarchies, and criticality classification.',
+  'Materials and inventory': 'Control store-scoped balances, hard reservations, FIFO valuation, cycle counts, and storeroom transfers.',
+  'Purchasing management': 'Trace requisitions, RFQ comparisons, PO commercial limits, UOP-to-UOM conversion, receipts, and invoice matching.',
+  'Work management': 'Decompose work orders into activities, craft estimates, actual labor bookings, issue reversals, and auditable closeout.',
+  'Preventive maintenance': 'Engineer time-based and meter-driven PM schedules, eligibility windows, nested patterns, and backlog leveling.',
+  'Inspection, safety and calibration': 'Tie sensor points, calibrated instruments, isolation LOTO permits, and deviations back to repeatable acceptance limits.',
+  'Specialized modules': 'Operate fleet tires, linear mileage, facility SLAs, turnaround project budgets, call centers, and reliability analytics.',
+  'Administration': 'Enforce least-privilege org/group security, status state machines, approval ceilings, and auditable install parameters.',
+  'Customization and integration': 'Design idempotent REST/ION/flex extensions and trace interface payloads across extract watermarks and queues.',
+  'Database and SQL': 'Write grain-safe SQL against R5 tables using composite keys, CTE pre-aggregation, windows, and execution-plan checks.',
+  'Implementation and troubleshooting': 'Lead structured UAT, financial ledger cutover reconciliation, defect isolation, and post-go-live stabilization.'
 };
 const moduleAxioms = {
-  'Introduction to EAM':'Asset history, maintenance work, spare parts, and financial cost only reconcile when linked by explicit keys rather than free text.',
-  'Fundamentals':'Screen visibility and security actions are always the intersection of user, organization, group role, status rule, and datasource filter.',
-  'Equipment management':'What broke (physical serialized asset) and where it ran (functional position) are independent dimensions.',
-  'Materials and inventory':'Stock availability lives strictly at the (Part + Store) grain: On-Hand minus Hard Store Reservations.',
-  'Purchasing management':'Headers hold commercial commitment while lines hold item quantities; aggregate partial receipts before computing open balance.',
-  'Work management':'Work order activities share sequential keys across orders—always scope joins by Work Order + Activity.',
-  'Preventive maintenance':'PM generation is gated by schedule status, asset link, due lead window, and blocking open PM orders.',
-  'Inspection, safety and calibration':'Valid trend detection requires matching point ID, engineering unit, gauge calibration state, and acceptance tolerance.',
-  'Specialized modules':'Turnaround, linear, and fleet modules reuse core EAM ledgers scoped by dedicated relational keys (Project, Milepost, Vehicle).',
-  'Administration':'Permissions evaluate sequentially: Organization scope → Screen permission → Status authorization (From → To).',
-  'Customization and integration':'Every interface bug sits at a specific seam: extract timestamp, key mapping, serialization format, or error queue.',
-  'Database and SQL':'Identify target row grain before writing a single JOIN; aggregate child streams independently to prevent Cartesian multiplication.',
-  'Implementation and troubleshooting':'Reproducible evidence—exact user, role, record key, timestamp, and invariant balance—beats screen demos every time.'
+  'Introduction to EAM': 'Asset history, maintenance work, spare parts, and financial cost only reconcile when linked by explicit keys rather than free text.',
+  'Fundamentals': 'Screen visibility and security actions are always the intersection of user, organization, group role, status rule, and datasource filter.',
+  'Equipment management': 'What broke (physical serialized asset) and where it ran (functional position) are independent dimensions.',
+  'Materials and inventory': 'Stock availability lives strictly at the (Part + Store) grain: On-Hand minus Hard Store Reservations.',
+  'Purchasing management': 'Headers hold commercial commitment while lines hold item quantities; aggregate partial receipts before computing open balance.',
+  'Work management': 'Work order activities share sequential keys across orders—always scope joins by Work Order + Activity.',
+  'Preventive maintenance': 'PM generation is gated by schedule status, asset link, due lead window, and blocking open PM orders.',
+  'Inspection, safety and calibration': 'Valid trend detection requires matching point ID, engineering unit, gauge calibration state, and acceptance tolerance.',
+  'Specialized modules': 'Turnaround, linear, and fleet modules reuse core EAM ledgers scoped by dedicated relational keys (Project, Milepost, Vehicle).',
+  'Administration': 'Permissions evaluate sequentially: Organization scope → Screen permission → Status authorization (From → To).',
+  'Customization and integration': 'Every interface bug sits at a specific seam: extract timestamp, key mapping, serialization format, or error queue.',
+  'Database and SQL': 'Identify target row grain before writing a single JOIN; aggregate child streams independently to prevent Cartesian multiplication.',
+  'Implementation and troubleshooting': 'Reproducible evidence—exact user, role, record key, timestamp, and invariant balance—beats screen demos every time.'
 };
 function modulePage(m) {
   const ls = groups[m];
@@ -1124,7 +1124,7 @@ function lessonPage(id) {
   return `<div class="lesson-layout"><article class="lesson-content">${H(l.module, l.title, `${l.id} · ${l.level} · ${l.type === 'technical' ? 'Technical SQL lesson' : l.type === 'consulting' ? 'Consultant guidance' : 'Written functional tutorial'}`)}`
     + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}${i >= 0 ? `<small class="tabular">Lesson ${i + 1} of ${sequence.length}</small>` : ''}</div><div class="row lesson-actions"><details class="view-menu"><summary>View</summary><div class="view-menu-list"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button></div></details><button data-mark="${id}" title="Bookmark this lesson" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button></div></div>`
     + '<div class="lesson-sticky"><div class="lesson-sticky-row"><strong>' + E(l.title) + '</strong><button type="button" class="primary" data-sticky-done></button></div><progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress></div>'
-    + (['L068','L130','L152'].includes(id)?laborLifecycle():'')
+    + (['L068', 'L130', 'L152'].includes(id) ? laborLifecycle() : '')
     + `<div class="reader-takeaway"><strong>Key takeaway</strong><p>${glossaryText(l.diagram?.answer || l.concept)}</p></div>`
     + lessonVisual(l)
     + `<details class="reader-check"><summary>Check yourself · ${E(l.diagram?.question || 'What evidence would verify the result?')}</summary><p>${glossaryText(l.diagram?.answer || l.verify)}</p></details><div class="reader-links">${aboutMethodLink()}<button type="button" data-ask-lesson>Ask Claude about this lesson</button></div>
@@ -1237,11 +1237,11 @@ async function doSearch(q, offset = 0) {
     $('sourceResults').innerHTML = offset ? $('sourceResults').innerHTML + h : h || '<p>No matching source pages.</p>';
     $('moreResults').innerHTML = j.more ? `<button id="loadMore">Load more results</button>` : '';
     if (!offset && q.trim() && !source && !mod) {
-      const [code, bank] = await Promise.all([api('/api/code/search?q=' + U(q)),getPractice()]);
+      const [code, bank] = await Promise.all([api('/api/code/search?q=' + U(q)), getPractice()]);
       if (token !== searchToken || !$('lessonResults')) return;
-      const queryTerms=q.trim().toLowerCase().split(/\s+/);
-      const exercises=bank.exercises.filter(x=>queryTerms.every(t=>[x.title,x.level,x.prompt,...x.tables].join(' ').toLowerCase().includes(t)));
-      if(exercises.length)$('lessonResults').insertAdjacentHTML('beforeend','<h2>SQL exercises</h2>'+exercises.slice(0,10).map(x=>'<p>'+A('exercise/'+x.id,x.title)+' · '+E(x.level)+'</p>').join(''));
+      const queryTerms = q.trim().toLowerCase().split(/\s+/);
+      const exercises = bank.exercises.filter(x => queryTerms.every(t => [x.title, x.level, x.prompt, ...x.tables].join(' ').toLowerCase().includes(t)));
+      if (exercises.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL exercises</h2>' + exercises.slice(0, 10).map(x => '<p>' + A('exercise/' + x.id, x.title) + ' · ' + E(x.level) + '</p>').join(''));
       if (code.items.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL library</h2>' +
         code.items.slice(0, 10).map(item => '<p>' + A('code/' + item.id, item.name) + '</p>').join(''));
     }
@@ -1725,15 +1725,17 @@ function groupingWalkthrough() {
     ['Count orders', 'COUNT(*)', 'Each group returns one row. Counting its members gives the work-order total.', sampleTable(['Asset', 'Work orders'], groups.map(([asset, orders]) => [asset, orders.length]))]
   ];
   return '<section class="section grouping-guide"><h2>Which assets have the most work orders?</h2><p>Teaching sample · Six assigned work orders at one site.</p><div aria-live="polite">'
-    + steps.map(([title, clause, caption, result], i) => `<div data-group-step="${i}" ${i ? 'hidden' : ''}><h3>${i+1} of 3 · ${title}</h3><code>${clause}</code><p>${caption}</p>${result}</div>`).join('')
+    + steps.map(([title, clause, caption, result], i) => `<div data-group-step="${i}" ${i ? 'hidden' : ''}><h3>${i + 1} of 3 · ${title}</h3><code>${clause}</code><p>${caption}</p>${result}</div>`).join('')
     + '</div><div class="row"><button data-group-move="-1" disabled>Previous</button><button data-group-move="1">Next</button></div>'
     + '<details><summary>Predict what a seventh order for PUMP-01 would change</summary><p>PUMP-01 rises from four to five orders. The report still has two rows.</p></details>'
     + A('sql/asset-work-counts', 'Open this example in the synthetic lab', 'button primary') + '</section>';
 }
 const vanillaReports = [
-  { id: 'asset-work-counts', title: 'Work-order counts by asset',
+  {
+    id: 'asset-work-counts', title: 'Work-order counts by asset',
     sql: 'SELECT EVT_OBJECT_ORG, EVT_OBJECT, COUNT(*) AS work_orders\nFROM R5EVENTS\nWHERE EVT_OBJECT IS NOT NULL\nGROUP BY EVT_OBJECT_ORG, EVT_OBJECT\nORDER BY work_orders DESC, EVT_OBJECT_ORG, EVT_OBJECT;',
-    verify: 'Full synthetic training database. Count assigned work orders per asset and organization, highest count first.' },
+    verify: 'Full synthetic training database. Count assigned work orders per asset and organization, highest count first.'
+  },
   {
     "id": "van-status",
     "title": "Work orders by organization and status",
@@ -1811,8 +1813,8 @@ function wireSqlCompletion(editor, tables) {
   const index = [];
   for (const t of tables) {
     const owner = t.table || t.name;
-    index.push({name:owner, kind:'Table', owner});
-    for (const c of t.columns) index.push({name:c.name, kind:'Column', owner});
+    index.push({ name: owner, kind: 'Table', owner });
+    for (const c of t.columns) index.push({ name: c.name, kind: 'Column', owner });
   }
   let start, end, active, matches = [];
   function close() {
@@ -1821,7 +1823,7 @@ function wireSqlCompletion(editor, tables) {
   }
   function highlight(i) {
     active = i;
-    [...popup.children].forEach((node,j) => node.setAttribute('aria-selected', String(j === i)));
+    [...popup.children].forEach((node, j) => node.setAttribute('aria-selected', String(j === i)));
     editor.setAttribute('aria-activedescendant', popup.children[i].id);
     const option = popup.children[i];
     if (option.offsetTop < popup.scrollTop) popup.scrollTop = option.offsetTop;
@@ -1831,9 +1833,9 @@ function wireSqlCompletion(editor, tables) {
   }
   function choose(i) {
     const name = matches[i].name;
-    const insert = /^[a-z_]\w*$/i.test(name) ? name : '"' + name.replaceAll('"','""') + '"';
+    const insert = /^[a-z_]\w*$/i.test(name) ? name : '"' + name.replaceAll('"', '""') + '"';
     editor.setRangeText(insert, start, end, 'end');
-    editor.dispatchEvent(new Event('input', {bubbles:true}));
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
     close();
   }
   function suggest() {
@@ -1852,7 +1854,7 @@ function wireSqlCompletion(editor, tables) {
         if (clause[2].toUpperCase() === qualifier) owner = clause[1].toUpperCase();
       }
     }
-    const tableOnly = !owner && /\b(?:FROM|JOIN)\s+$/i.test(code.slice(0,-prefix.length));
+    const tableOnly = !owner && /\b(?:FROM|JOIN)\s+$/i.test(code.slice(0, -prefix.length));
     matches = [];
     for (const item of index) {
       if (owner && (item.kind !== 'Column' || item.owner.toUpperCase() !== owner)) continue;
@@ -1863,7 +1865,7 @@ function wireSqlCompletion(editor, tables) {
     if (!matches.length) return;
     start = editor.selectionStart - prefix.length;
     end = editor.selectionEnd + (editor.value.slice(editor.selectionEnd).match(/^[\w$]*/)[0].length);
-    popup.innerHTML = matches.map((item,i) => '<div role="option" id="sqlOption' + i + '" data-option="' + i + '"><code>' +
+    popup.innerHTML = matches.map((item, i) => '<div role="option" id="sqlOption' + i + '" data-option="' + i + '"><code>' +
       E(item.name) + '</code> <small>' + E(item.kind === 'Table' ? 'Table' : item.owner) + '</small></div>').join('');
     popup.hidden = false;
     highlight(0);
@@ -1874,8 +1876,8 @@ function wireSqlCompletion(editor, tables) {
   editor.addEventListener('keydown', event => {
     if (popup.hidden || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey) { close(); return; }
-    if (!['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)) {
-      if (['Tab','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(event.key)) close();
+    if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
+      if (['Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) close();
       return;
     }
     event.preventDefault();
@@ -1901,13 +1903,13 @@ function wireResultGrid(host, result) {
   help.className = 'muted';
   help.textContent = 'Arrow keys move between cells. Ctrl/Cmd+C copies a cell. Add Shift to copy the row as tab-separated values.';
   grid.parentElement.before(help);
-  grid.setAttribute('role','grid');
-  grid.setAttribute('aria-label','Query results');
-  grid.setAttribute('aria-describedby',help.id);
+  grid.setAttribute('role', 'grid');
+  grid.setAttribute('aria-label', 'Query results');
+  grid.setAttribute('aria-describedby', help.id);
   let current = grid.tBodies[0].rows[0].cells[0];
   current.tabIndex = 0;
   for (const cell of grid.querySelectorAll('tbody td')) {
-    cell.setAttribute('role','gridcell');
+    cell.setAttribute('role', 'gridcell');
     if (cell !== current) cell.tabIndex = -1;
   }
   grid.onfocusin = event => {
@@ -1921,20 +1923,20 @@ function wireResultGrid(host, result) {
     const value = v => String(v ?? 'NULL');
     const text = wholeRow ? row.map(v => {
       const s = value(v);
-      return /[\t\n\r"]/.test(s) ? '"' + s.replaceAll('"','""') + '"' : s;
+      return /[\t\n\r"]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s;
     }).join('\t') : value(row[cell.cellIndex]);
     try { await navigator.clipboard.writeText(text); status.textContent = wholeRow ? 'Row copied' : 'Cell copied'; }
     catch { status.textContent = 'Clipboard unavailable'; }
   }
   grid.ondblclick = event => {
     const cell = event.target.closest('td');
-    if (cell) copy(cell,false);
+    if (cell) copy(cell, false);
   };
   grid.onkeydown = event => {
     const cell = event.target.closest('td');
     if (!cell || event.altKey) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
-      event.preventDefault(); copy(cell,event.shiftKey); return;
+      event.preventDefault(); copy(cell, event.shiftKey); return;
     }
     let r = cell.parentElement.sectionRowIndex, c = cell.cellIndex;
     switch (event.key) {
@@ -1943,7 +1945,7 @@ function wireResultGrid(host, result) {
       case 'ArrowLeft': c--; break;
       case 'ArrowRight': c++; break;
       case 'Home': c = 0; if (event.ctrlKey || event.metaKey) r = 0; break;
-      case 'End': c = result.columns.length-1; if (event.ctrlKey || event.metaKey) r = result.rows.length-1; break;
+      case 'End': c = result.columns.length - 1; if (event.ctrlKey || event.metaKey) r = result.rows.length - 1; break;
       default: return;
     }
     event.preventDefault();
@@ -1955,19 +1957,19 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
   const formatBtn = $('formatSQL'), fmtMsg = $('sqlFormatMsg'), sqlEl = $('sqlText');
   const starter = sqlEl.defaultValue;
   const syncLines = () => {
-    sqlEl.style.height=Math.min(20,Math.max(7,sqlEl.value.split('\n').length+2))*1.4+'em';
-    $('lineNums').textContent = sqlEl.value.split('\n').map((_,i)=>i+1).join('\n');
+    sqlEl.style.height = Math.min(20, Math.max(7, sqlEl.value.split('\n').length + 2)) * 1.4 + 'em';
+    $('lineNums').textContent = sqlEl.value.split('\n').map((_, i) => i + 1).join('\n');
     $('lineNums').scrollTop = sqlEl.scrollTop;
   };
-  for (const [id,value] of [['starterSQL',starter],['clearSQL','']]) $(id).onclick=()=>{
-    sqlEl.value=value;sqlEl.dispatchEvent(new Event('input',{bubbles:true}));sqlEl.focus();
+  for (const [id, value] of [['starterSQL', starter], ['clearSQL', '']]) $(id).onclick = () => {
+    sqlEl.value = value; sqlEl.dispatchEvent(new Event('input', { bubbles: true })); sqlEl.focus();
   };
-  const preview=$('sqlPreview');
-  const updatePreview=()=>{if(preview.open)preview.querySelector('code').innerHTML=highlightSQL(sqlEl.value);};
-  preview.ontoggle=updatePreview;sqlEl.addEventListener('input',updatePreview);
-  sqlEl.addEventListener('input',syncLines);
-  sqlEl.addEventListener('scroll',()=>{$('lineNums').scrollTop=sqlEl.scrollTop;});
-  queueMicrotask(()=>{if(sqlEl.isConnected)syncLines();});
+  const preview = $('sqlPreview');
+  const updatePreview = () => { if (preview.open) preview.querySelector('code').innerHTML = highlightSQL(sqlEl.value); };
+  preview.ontoggle = updatePreview; sqlEl.addEventListener('input', updatePreview);
+  sqlEl.addEventListener('input', syncLines);
+  sqlEl.addEventListener('scroll', () => { $('lineNums').scrollTop = sqlEl.scrollTop; });
+  queueMicrotask(() => { if (sqlEl.isConnected) syncLines(); });
   if (formatBtn && sqlEl) {
     formatBtn.onclick = () => {
       if (fmtMsg) fmtMsg.innerHTML = '';
@@ -1997,34 +1999,34 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
   }
   if ($('runSQL')) {
     $('runSQL').onclick = async () => {
-      const b = $('runSQL'), q = sqlEl.selectionStart!==sqlEl.selectionEnd ? sqlEl.value.slice(sqlEl.selectionStart,sqlEl.selectionEnd) : sqlEl.value;
+      const b = $('runSQL'), q = sqlEl.selectionStart !== sqlEl.selectionEnd ? sqlEl.value.slice(sqlEl.selectionStart, sqlEl.selectionEnd) : sqlEl.value;
       focusCompactResults();
       b.disabled = true; $('sqlResult').textContent = runningLabel; $('sqlCheckMsg').innerHTML = '';
       if (fmtMsg) fmtMsg.innerHTML = '';
       try {
-        const started=performance.now();
+        const started = performance.now();
         const v = await runQuery(q);
         if (curGen !== generation) return;
         sqlHist = [q, ...sqlHist.filter(x => x !== q)].slice(0, 10);
         write('sqlhist', sqlHist);
         $('queryHistory').innerHTML = historyMarkup();
         const extra = formatResultMeta ? formatResultMeta(v) : '';
-        $('sqlResult').innerHTML = `<div class="result-head"><span class="tabular"><strong>${v.rows.length} rows</strong>${v.truncated ? ' (truncated at 200)' : ''} · ${v.columns.length} columns · ${Math.round(performance.now()-started)} ms${extra}</span><button id="wideResult" aria-pressed="false">Widen results</button><button id="saveCsv">${ICON_DOWNLOAD}<span>Export CSV</span></button><button id="saveJson">Export JSON</button><button id="copyMd">Copy Markdown</button><small id="resultState" role="status"></small></div>` + (v.rows.length?table(v.columns, v.rows):'<p>No matching rows.</p>');
-        const workspace=sqlEl.closest('.sql-workspace'),wide=$('wideResult');
-        function labelWidth(){const on=workspace.classList.contains('wide-results');wide.textContent=on?'Restore schema pane':'Widen results';wide.setAttribute('aria-pressed',String(on));}
-        labelWidth();wide.onclick=()=>{workspace.classList.toggle('wide-results');labelWidth();};
+        $('sqlResult').innerHTML = `<div class="result-head"><span class="tabular"><strong>${v.rows.length} rows</strong>${v.truncated ? ' (truncated at 200)' : ''} · ${v.columns.length} columns · ${Math.round(performance.now() - started)} ms${extra}</span><button id="wideResult" aria-pressed="false">Widen results</button><button id="saveCsv">${ICON_DOWNLOAD}<span>Export CSV</span></button><button id="saveJson">Export JSON</button><button id="copyMd">Copy Markdown</button><small id="resultState" role="status"></small></div>` + (v.rows.length ? table(v.columns, v.rows) : '<p>No matching rows.</p>');
+        const workspace = sqlEl.closest('.sql-workspace'), wide = $('wideResult');
+        function labelWidth() { const on = workspace.classList.contains('wide-results'); wide.textContent = on ? 'Restore schema pane' : 'Widen results'; wide.setAttribute('aria-pressed', String(on)); }
+        labelWidth(); wide.onclick = () => { workspace.classList.toggle('wide-results'); labelWidth(); };
         $('saveCsv').onclick = () => downloadCsv(v);
-        $('saveJson').onclick=()=>{
-          const url=URL.createObjectURL(new Blob([JSON.stringify({columns:v.columns,rows:v.rows},null,2)],{type:'application/json'}));
-          const a=document.createElement('a');a.href=url;a.download='eam-query.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        $('saveJson').onclick = () => {
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ columns: v.columns, rows: v.rows }, null, 2)], { type: 'application/json' }));
+          const a = document.createElement('a'); a.href = url; a.download = 'eam-query.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
-        $('copyMd').onclick=async()=>{
-          const row=cells=>'| '+cells.map(c=>String(c??'NULL').replaceAll('|','\\|').replaceAll('\n',' ')).join(' | ')+' |';
-          try{await navigator.clipboard.writeText([row(v.columns),row(v.columns.map(()=> '---')),...v.rows.map(row)].join('\n'));$('resultState').textContent='Copied';}
-          catch{$('resultState').textContent='Clipboard unavailable';}
+        $('copyMd').onclick = async () => {
+          const row = cells => '| ' + cells.map(c => String(c ?? 'NULL').replaceAll('|', '\\|').replaceAll('\n', ' ')).join(' | ') + ' |';
+          try { await navigator.clipboard.writeText([row(v.columns), row(v.columns.map(() => '---')), ...v.rows.map(row)].join('\n')); $('resultState').textContent = 'Copied'; }
+          catch { $('resultState').textContent = 'Clipboard unavailable'; }
         };
         wireResultGrid($('sqlResult'), v);
-        sqlEl.oninput=()=>{if($('resultState'))$('resultState').textContent=sqlEl.value===q?'':'Showing the previous query';};
+        sqlEl.oninput = () => { if ($('resultState')) $('resultState').textContent = sqlEl.value === q ? '' : 'Showing the previous query'; };
         sqlEl.oninput();
       } catch (e) {
         if (curGen === generation) $('sqlResult').textContent = 'Query rejected or failed: ' + e.message;
@@ -2044,7 +2046,7 @@ function sqlPage(id) {
     + `<div class="row mb-md">${A('sql', 'Synthetic Training Lab (28 tables)', 'chip active button')}${A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables · Real Backup)', 'chip button')}<span class="pill ok">Active dataset: Synthetic Training DB</span></div>`
     + sqlMobileTabsHtml()
     + `<div class="sql-workspace" data-mobile-tab="query"><div class="panel sql-main-pane"><div class="sql-toolbar"><label for="sqlExample">Choose a report or lesson query</label><select id="sqlExample"><option value="">Custom query</option><optgroup label="EAM 11.6 vanilla reports">${vanillaReports.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup><optgroup label="Lesson queries">${lessons.filter(x => x.type === 'technical').map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup></select></div>`
-    + (id === 'asset-work-counts' ? '<p>Run the example on the full training database. Asset codes are grouped within their organization.</p><div class="row">' + A('lesson/L129','Return to grouping lesson') + A('exercise/35','Practice · Open and closed counts') + '</div>' : '')
+    + (id === 'asset-work-counts' ? '<p>Run the example on the full training database. Asset codes are grouped within their organization.</p><div class="row">' + A('lesson/L129', 'Return to grouping lesson') + A('exercise/35', 'Practice · Open and closed counts') + '</div>' : '')
     + sqlEditorMarkup('SQLite · Read-only', l?.sql || 'SELECT * FROM R5EVENTS ORDER BY EVT_CODE;', Boolean(l), 'SELECT / CTE · max 200 displayed rows')
     + `<p id="sqlExpected" class="note">${E(l?.verify || 'Select a lesson for an expected result.')}</p><div class="sql-results-pane"><div id="sqlCheckMsg"></div><div id="sqlResult"></div></div></div>`
     + '<aside class="panel sql-browser"><h2>Training schema</h2><input type="search" id="findSchema" aria-label="Filter tables and columns" placeholder="Table or column"><div id="sqlSchema">Loading schema…</div></aside></div>'
@@ -2121,7 +2123,7 @@ function progressPage() {
   const realSolved = read('realSolved', []);
   const drafts = read('practiceDrafts', {});
   const draftIds = Object.keys(drafts).filter(id => drafts[id]?.trim() && !solved.includes(Number(id)));
-  let dbKeys=[]; try { dbKeys=JSON.parse(localStorage.getItem('eam3:dbBookmarks')||'[]'); } catch {}
+  let dbKeys = []; try { dbKeys = JSON.parse(localStorage.getItem('eam3:dbBookmarks') || '[]'); } catch { }
   const recentIds = read('recentLessons', []);
   const recentItems = (Array.isArray(recentIds) ? recentIds : []).map(id => lessons.find(l => l.id === id)).filter(Boolean).slice(0, 5);
   const task = nextLearningTask();
@@ -2131,15 +2133,25 @@ function progressPage() {
       : task.route === 'exercise' ? 'Continue SQL exercise'
         : (/^Continue/i.test(nextTitle) ? 'Continue lesson' : 'Start lesson');
 
+  const missedQuizzes = quizzes.filter(q => quizState[q.id] === false).slice(0, 6);
+  const unpredictedDone = valid.filter(l => !socraticDone.includes(l.id)).slice(0, 6);
+  const reviewQueueHtml = (missedQuizzes.length || unpredictedDone.length)
+    ? `<section class="panel mb-md"><h2>Active Recall &amp; Weak-Topic Review Queue</h2>`
+      + (missedQuizzes.length ? `<p class="mb-sm"><strong>Missed quizzes to revisit:</strong> ${missedQuizzes.map(q => { const l = lessons.find(x => x.title === q.lesson && x.module === q.module); return l ? lessonLink(l) : E(q.lesson); }).join(' · ')}</p>` : '')
+      + (unpredictedDone.length ? `<p><strong>Completed lessons missing Socratic prediction:</strong> ${unpredictedDone.map(l => lessonLink(l)).join(' · ')}</p>` : '')
+      + `</section>`
+    : '';
+
   return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', `${window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local storage'} · Progress, certificates, bookmarks, notes, and saved SQL exercises.`)
     + `<section class="panel mb-md"><div class="dashboard-head"><div><div class="eyebrow">Next step</div><h2>${E(nextTitle)}</h2><div class="row mt-sm">${A(nextHref, nextCta, 'button primary')}</div></div>${progressRing(valid.length, lessons.length)}</div></section>`
+    + reviewQueueHtml
     + `<div class="grid mb-md">`
     + `<section class="panel"><h3>Recently visited lessons</h3>${recentItems.length ? recentItems.map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') : '<p class="muted">No lessons visited yet.</p>'}</section>`
     + `<section class="panel"><h3>Saved SQL exercises (${solved.length}/110 synthetic · ${realSolved.length}/55 real)</h3><p class="muted">${draftIds.length} in-progress draft(s)</p>${draftIds.length ? `<div class="row">${draftIds.slice(0, 8).map(id => A('exercise/' + id, 'Exercise #' + id, 'taglink')).join('')}</div>` : '<p class="muted">No saved drafts yet.</p>'}<div class="row mt-sm">${A('practice', 'Browse 110 SQL exercises', 'button')}${A('sql-real', 'Real-Data SQL Lab (55)', 'button')}</div></section>`
     + `</div>`
     + (window.EAMCertificates ? window.EAMCertificates.renderCertificatesSection() : '')
     + `<h2>Bookmarks (${marks.length})</h2>${lessons.filter(l => marks.includes(l.id)).map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') || '<p class="muted">No bookmarks yet.</p>'}`
-    + (Array.isArray(dbKeys)&&dbKeys.length?'<section class="panel"><h2>Database bookmarks on this device</h2>'+dbKeys.filter(k=>typeof k==='string').map(k=>'<div class="list-item"><a href="data/database-reference.html#'+U(k)+'">'+E(k)+'</a></div>').join('')+'</section>':'')
+    + (Array.isArray(dbKeys) && dbKeys.length ? '<section class="panel"><h2>Database bookmarks on this device</h2>' + dbKeys.filter(k => typeof k === 'string').map(k => '<div class="list-item"><a href="data/database-reference.html#' + U(k) + '">' + E(k) + '</a></div>').join('') + '</section>' : '')
     + `<h2>Revision notes</h2>${lessons.filter(l => notes[l.id]).map(l => `<div class="list-item">${lessonLink(l)}<p>${E(notes[l.id])}</p></div>`).join('') || '<p class="muted">No notes yet.</p>'}`
     + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(certs.length, 'Certificates')}${metric(socraticDone.length + '/' + lessons.length, 'Socratic predicted')}${metric(Object.keys(feynmanDrafts).filter(k => feynmanDrafts[k]?.trim()).length, 'Feynman drafts')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
     + `<details class="mt-md"><summary>Module progress (${Object.keys(groups).length} modules)</summary>${Object.entries(groups).map(([m, ls]) => `<div class="list-item"><div class="row between">${A('module/' + U(m), m)}<small>${ls.filter(l => done.includes(l.id)).length}/${ls.length}</small></div>${progress(ls.filter(l => done.includes(l.id)).length, ls.length)}</div>`).join('')}</details>`
@@ -2190,7 +2202,7 @@ async function route() {
     const cards = [...main.querySelectorAll('[data-select-profile]')];
     const active = window.EAMProfiles.getActiveProfileId();
     const selected = cards.find(btn => btn.dataset.selectProfile === active);
-    (selected || cards[0])?.focus({preventScroll:true});
+    (selected || cards[0])?.focus({ preventScroll: true });
     const heroEl = main.querySelector('.profile-login-hero');
     const onPointerMove = e => {
       if (!heroEl) return;
@@ -2381,14 +2393,14 @@ async function route() {
         break;
       case 'er': {
         main.innerHTML = erPage(id || 'R5EVENTS');
-        const viewport=main.querySelector('.er-wrap'), drawing=viewport.querySelector('svg');
-        const scale=()=>{drawing.style.width=$('erZoom').value+'%';drawing.style.maxWidth='none';drawing.style.minWidth='0';};
-        $('erZoom').oninput=scale;
-        $('erFit').onclick=()=>{$('erZoom').value=100;scale();viewport.scrollTo(0,0);};
+        const viewport = main.querySelector('.er-wrap'), drawing = viewport.querySelector('svg');
+        const scale = () => { drawing.style.width = $('erZoom').value + '%'; drawing.style.maxWidth = 'none'; drawing.style.minWidth = '0'; };
+        $('erZoom').oninput = scale;
+        $('erFit').onclick = () => { $('erZoom').value = 100; scale(); viewport.scrollTo(0, 0); };
         let drag;
-        viewport.onpointerdown=e=>{if(e.button!==0||e.target.closest('[data-er-node]'))return;drag=[e.clientX,e.clientY,viewport.scrollLeft,viewport.scrollTop];viewport.setPointerCapture(e.pointerId);};
-        viewport.onpointermove=e=>{if(drag)viewport.scrollTo(drag[2]+drag[0]-e.clientX,drag[3]+drag[1]-e.clientY);};
-        viewport.onlostpointercapture=()=>{drag=null;};
+        viewport.onpointerdown = e => { if (e.button !== 0 || e.target.closest('[data-er-node]')) return; drag = [e.clientX, e.clientY, viewport.scrollLeft, viewport.scrollTop]; viewport.setPointerCapture(e.pointerId); };
+        viewport.onpointermove = e => { if (drag) viewport.scrollTo(drag[2] + drag[0] - e.clientX, drag[3] + drag[1] - e.clientY); };
+        viewport.onlostpointercapture = () => { drag = null; };
         $('erPick').onchange = e => { location.hash = 'er/' + U(e.target.value); };
         loadRealTableNames().then(rows => {
           if (current !== generation || !$('erPick')) return;
@@ -2477,7 +2489,7 @@ async function route() {
               t.columns.map(c => '<button class="schema-col" data-ins="' + E(c.name) + '">' + E(c.name) + ' <small>' + E(c.type) + '</small></button>').join('') +
               '</div><div class="row schema-actions mt-sm"><button data-ins="' + E(t.name) + '">Insert table</button><button data-preview="' + E(t.name) + '">Show 5 sample rows</button></div><div data-sample-out aria-live="polite"></div></details>';
           }).join('');
-          $('findSchema').oninput=()=>{const q=$('findSchema').value.trim().toLowerCase();for(const row of $('sqlSchema').children)row.hidden=!row.textContent.toLowerCase().includes(q);};
+          $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
           $('sqlSchema').querySelectorAll('[data-preview]').forEach(button => {
             button.onclick = async () => {
               const output = button.closest('details').querySelector('[data-sample-out]');
@@ -2496,7 +2508,7 @@ async function route() {
               ev.preventDefault(); ev.stopPropagation();
               const ta = $('sqlText'), val = el.dataset.ins, st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? ta.value.length;
               ta.value = ta.value.slice(0, st) + val + ta.value.slice(en);
-              ta.dispatchEvent(new Event('input',{bubbles:true})); ta.focus(); ta.setSelectionRange(st + val.length, st + val.length);
+              ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(st + val.length, st + val.length);
               el.classList.add('is-inserted');
               setTimeout(() => { if (el.isConnected) el.classList.remove('is-inserted'); }, 900);
             };
@@ -2516,7 +2528,7 @@ async function route() {
         const insertToken = val => {
           const ta = $('sqlText'), st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? ta.value.length;
           ta.value = ta.value.slice(0, st) + val + ta.value.slice(en);
-          ta.dispatchEvent(new Event('input',{bubbles:true})); ta.focus(); ta.setSelectionRange(st + val.length, st + val.length);
+          ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(st + val.length, st + val.length);
         };
 
         const renderFamilyBrowser = (q = '', popOnly = false) => {
@@ -2563,7 +2575,7 @@ async function route() {
               setTimeout(() => { if (el.isConnected) el.classList.remove('is-inserted'); }, 900);
             };
           });
-          $('findSchema').oninput=()=>{const q=$('findSchema').value.trim().toLowerCase();for(const row of $('sqlSchema').children)row.hidden=!row.textContent.toLowerCase().includes(q);};
+          $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
           $('sqlSchema').querySelectorAll('[data-preview]').forEach(btn => {
             btn.onclick = async () => {
               const out = btn.closest('details').querySelector('[data-sample-out]');
@@ -2578,7 +2590,7 @@ async function route() {
           });
         };
 
-        let renderRealOptions = () => {};
+        let renderRealOptions = () => { };
         Promise.all([loadRealManifest(), loadRealExercises()]).then(([manifest, exData]) => {
           if (current !== generation) return;
           realManifest = manifest;
@@ -2639,7 +2651,7 @@ async function route() {
               ]);
               const norm = r => JSON.stringify(ex.ordered ? r.rows : [...r.rows].sort());
               const ok = !got.truncated && !exp.truncated && got.columns.length === exp.columns.length && norm(got) === norm(exp);
-              if(current!==generation)return;
+              if (current !== generation) return;
               if (ok) {
                 const nextRealSolved = [...new Set([...read('realSolved', []), ex.id])];
                 write('realSolved', nextRealSolved);
@@ -2670,18 +2682,18 @@ async function route() {
           const f = e.target.files?.[0];
           if (!f) return;
           try {
-            if(f.size>8*1024*1024)throw Error('Profile backup exceeds 8 MB');
+            if (f.size > 8 * 1024 * 1024) throw Error('Profile backup exceeds 8 MB');
             const d = JSON.parse(await f.text());
-            if(current!==generation)return;
-            if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Expected a profile backup object');
-            for(const key of ['done','marks','socraticDone']){
-              if(d[key] && (!Array.isArray(d[key])||!d[key].every(id=>typeof id==='string')))throw Error('Invalid '+key+' list');
+            if (current !== generation) return;
+            if (!d || typeof d !== 'object' || Array.isArray(d)) throw Error('Expected a profile backup object');
+            for (const key of ['done', 'marks', 'socraticDone']) {
+              if (d[key] && (!Array.isArray(d[key]) || !d[key].every(id => typeof id === 'string'))) throw Error('Invalid ' + key + ' list');
             }
-            for(const [key,type] of [['notes','string'],['feynmanDrafts','string'],['quiz','boolean']]){
-              if(d[key] && (typeof d[key]!=='object'||Array.isArray(d[key])||!Object.values(d[key]).every(value=>typeof value===type)))throw Error('Invalid '+key+' entries');
+            for (const [key, type] of [['notes', 'string'], ['feynmanDrafts', 'string'], ['quiz', 'boolean']]) {
+              if (d[key] && (typeof d[key] !== 'object' || Array.isArray(d[key]) || !Object.values(d[key]).every(value => typeof value === type))) throw Error('Invalid ' + key + ' entries');
             }
-            if (d.resumeTask && ['sql','sql-real','exercise','lesson'].includes(d.resumeTask.route) &&
-                typeof d.resumeTask.id === 'string' && typeof d.resumeTask.label === 'string') write('resumeTask', d.resumeTask);
+            if (d.resumeTask && ['sql', 'sql-real', 'exercise', 'lesson'].includes(d.resumeTask.route) &&
+              typeof d.resumeTask.id === 'string' && typeof d.resumeTask.label === 'string') write('resumeTask', d.resumeTask);
             if (d.workspaceDrafts && typeof d.workspaceDrafts === 'object') write('workspaceDrafts',
               Object.fromEntries(Object.entries(d.workspaceDrafts).filter(([key, sql]) => /^sql(?:-real)?\//.test(key) && typeof sql === 'string' && sql.length <= 20000)));
             if (d.readingPositions && typeof d.readingPositions === 'object') write('readingPositions',
@@ -2726,23 +2738,23 @@ async function route() {
       const ref = $('refSearch');
       if (ref) ref.onsubmit = e => { e.preventDefault(); location.hash = 'search/' + U($('refQ').value); };
       document.title = (main.querySelector('h1')?.textContent || 'Learning') + ' · EAM Academy';
-      window.scrollTo({top:0, behavior:'instant'});
+      window.scrollTo({ top: 0, behavior: 'instant' });
       document.body.classList.remove('reader-focus');
-      if(r==='lesson' && $('focusLesson')){
-        const article=main.querySelector('article');
-        const estimate=document.createElement('small');
-        estimate.textContent=Math.max(1,Math.ceil(article.innerText.trim().split(/\s+/).length/220))+' min read';
+      if (r === 'lesson' && $('focusLesson')) {
+        const article = main.querySelector('article');
+        const estimate = document.createElement('small');
+        estimate.textContent = Math.max(1, Math.ceil(article.innerText.trim().split(/\s+/).length / 220)) + ' min read';
         main.querySelector('.lesson-meta small').prepend(estimate.textContent + ' · ');
-        $('focusLesson').onclick=e=>{const on=document.body.classList.toggle('reader-focus');e.currentTarget.setAttribute('aria-pressed',String(on));document.dispatchEvent(new Event('readerlayout'));};
+        $('focusLesson').onclick = e => { const on = document.body.classList.toggle('reader-focus'); e.currentTarget.setAttribute('aria-pressed', String(on)); document.dispatchEvent(new Event('readerlayout')); };
         // Keep the teaching figure and knowledge check in reading order at every width.
         setupLessonSticky();
         updateReadingProgress();
       }
-      document.body.classList.toggle('nav-folded',read('navFolded',false));
-      if($('referenceDensity')){
-        const picker=$('referenceDensity');picker.value=read('referenceDensity','Compact');
-        const applyDensity=()=>{main.dataset.density=picker.value;write('referenceDensity',picker.value);};applyDensity();picker.onchange=applyDensity;
-      }else delete main.dataset.density;
+      document.body.classList.toggle('nav-folded', read('navFolded', false));
+      if ($('referenceDensity')) {
+        const picker = $('referenceDensity'); picker.value = read('referenceDensity', 'Compact');
+        const applyDensity = () => { main.dataset.density = picker.value; write('referenceDensity', picker.value); }; applyDensity(); picker.onchange = applyDensity;
+      } else delete main.dataset.density;
       trackTask(r, id);
       setDrawer(false);
       setMobileNav(false);
@@ -2925,8 +2937,8 @@ document.addEventListener('keydown', e => {
   }
 });
 $('menu').onclick = () => {
-  if(!matchMedia('(min-width:1100px)').matches){setDrawer(!$('side').classList.contains('open'));return;}
-  const folded=document.body.classList.toggle('nav-folded');write('navFolded',folded);$('menu').setAttribute('aria-expanded',String(!folded));
+  if (!matchMedia('(min-width:1100px)').matches) { setDrawer(!$('side').classList.contains('open')); return; }
+  const folded = document.body.classList.toggle('nav-folded'); write('navFolded', folded); $('menu').setAttribute('aria-expanded', String(!folded));
 };
 $('sideBackdrop')?.addEventListener('click', () => setDrawer(false));
 $('mobileNavBtn')?.addEventListener('click', () => setMobileNav(!$('topnav')?.classList.contains('is-open')));
@@ -3005,43 +3017,43 @@ Promise.all(['curriculum.json', 'catalog.json', 'extended.json', 'enrichment.jso
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => { });
 
-function updateReadingProgress(){
-  const bar=document.querySelector('.reader-progress');if(!bar)return;
-  const rect=bar.closest('article').getBoundingClientRect();
-  bar.value=100*Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-innerHeight)));
+function updateReadingProgress() {
+  const bar = document.querySelector('.reader-progress'); if (!bar) return;
+  const rect = bar.closest('article').getBoundingClientRect();
+  bar.value = 100 * Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height - innerHeight)));
   // Reveal the compact title + "Mark complete" bar once the main toolbar has scrolled out of view.
-  const toolbar=document.querySelector('.lesson-toolbar'),sticky=bar.closest('.lesson-sticky');
-  if(toolbar&&sticky)sticky.classList.toggle('is-stuck',toolbar.getBoundingClientRect().bottom<=(parseFloat(getComputedStyle(sticky).top)||0));
+  const toolbar = document.querySelector('.lesson-toolbar'), sticky = bar.closest('.lesson-sticky');
+  if (toolbar && sticky) sticky.classList.toggle('is-stuck', toolbar.getBoundingClientRect().bottom <= (parseFloat(getComputedStyle(sticky).top) || 0));
 }
 let stickyDoneObserver;
-function setupLessonSticky(){
-  const src=document.querySelector('button[data-done]'),dst=document.querySelector('[data-sticky-done]');
-  if(!src||!dst)return;
-  const sync=()=>{dst.innerHTML=src.innerHTML;dst.classList.toggle('is-completed',src.classList.contains('is-completed'));};
+function setupLessonSticky() {
+  const src = document.querySelector('button[data-done]'), dst = document.querySelector('[data-sticky-done]');
+  if (!src || !dst) return;
+  const sync = () => { dst.innerHTML = src.innerHTML; dst.classList.toggle('is-completed', src.classList.contains('is-completed')); };
   sync();
   stickyDoneObserver?.disconnect();
-  stickyDoneObserver=new MutationObserver(sync);
-  stickyDoneObserver.observe(src,{childList:true,attributes:true,attributeFilter:['class']});
-  dst.onclick=()=>src.click();
+  stickyDoneObserver = new MutationObserver(sync);
+  stickyDoneObserver.observe(src, { childList: true, attributes: true, attributeFilter: ['class'] });
+  dst.onclick = () => src.click();
 }
 // Sidebar lesson filter (delegated: the sidebar is re-rendered on every navigation).
-document.addEventListener('input',e=>{
-  if(!e.target.matches||!e.target.matches('#sideFilter'))return;
-  const q=e.target.value.trim().toLowerCase();
-  document.querySelectorAll('#side details.module').forEach(d=>{
-    if(!('wasOpen' in d.dataset))d.dataset.wasOpen=d.open;
-    let hits=0;
-    d.querySelectorAll('a[href^="#lesson/"]').forEach(a=>{const m=!q||a.textContent.toLowerCase().includes(q);a.hidden=!m;if(m)hits++;});
-    d.hidden=!!q&&!hits;
-    d.open=q?hits>0:d.dataset.wasOpen==='true';
-    if(!q)delete d.dataset.wasOpen;
+document.addEventListener('input', e => {
+  if (!e.target.matches || !e.target.matches('#sideFilter')) return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#side details.module').forEach(d => {
+    if (!('wasOpen' in d.dataset)) d.dataset.wasOpen = d.open;
+    let hits = 0;
+    d.querySelectorAll('a[href^="#lesson/"]').forEach(a => { const m = !q || a.textContent.toLowerCase().includes(q); a.hidden = !m; if (m) hits++; });
+    d.hidden = !!q && !hits;
+    d.open = q ? hits > 0 : d.dataset.wasOpen === 'true';
+    if (!q) delete d.dataset.wasOpen;
   });
 });
 // Close the toolbar "View" menu after choosing an item or clicking elsewhere.
-document.addEventListener('click',e=>{
-  document.querySelectorAll('details.view-menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.view-menu-list button'))d.open=false;});
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.view-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.view-menu-list button')) d.open = false; });
 });
-window.addEventListener('scroll',updateReadingProgress,{passive:true});
+window.addEventListener('scroll', updateReadingProgress, { passive: true });
 
 document.addEventListener('click', async event => {
   const button = event.target.closest('button');
@@ -3065,7 +3077,7 @@ document.addEventListener('click', async event => {
 
 document.addEventListener('keydown', event => {
   if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
-      event.target.closest('input, textarea, select, dialog, [contenteditable=true]')) return;
+    event.target.closest('input, textarea, select, dialog, [contenteditable=true]')) return;
   const direction = { ArrowLeft: 'prev', ArrowRight: 'next' }[event.key];
   const link = direction && document.querySelector(`.lesson-nav [rel="${direction}"]`);
   if (link) { event.preventDefault(); link.click(); }

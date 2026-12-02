@@ -128,7 +128,7 @@ function presentLesson(lesson) {
     : '';
   const dialog = document.createElement('dialog');
   dialog.className = 'trainer-screen'; dialog.setAttribute('aria-label','Present '+lesson.title);
-  dialog.innerHTML = `<div class="trainer-inner"><header><span>${E(lesson.module)}</span><button data-exit>End presentation</button></header><h2>${E(lesson.title)}</h2><p>${E(diagram?.question || lesson.concept)}</p>${fpCallout}<div class="trainer-map" data-kind="${E(diagram?.kind||'flow')}"></div><div class="trainer-answer" aria-live="polite"></div><footer><button data-prev>Previous</button><span data-count></span><button data-next>Next</button><button data-reveal>Show explanation</button></footer></div>`;
+  dialog.innerHTML = `<div class="trainer-inner"><header><span>${E(lesson.module)}</span><button data-exit>End presentation</button></header><h2>${E(lesson.title)}</h2><p>${E(diagram?.question || lesson.concept)}</p>${fpCallout}<div class="trainer-map" data-kind="${E(diagram?.kind||'flow')}"></div><div class="trainer-answer" aria-live="polite"></div><footer><button data-prev>Previous</button><span data-count></span><button data-next>Next</button><button data-reveal>Show explanation</button><button data-print-slide>Print slide</button></footer></div>`;
   let current = 0, revealed = false;
   const find = selector => dialog.querySelector(selector);
   function draw() {
@@ -141,6 +141,7 @@ function presentLesson(lesson) {
   function move(offset){current=Math.max(0,Math.min(labels.length-1,current+offset));revealed=false;draw();}
   find('[data-prev]').onclick=()=>move(-1);find('[data-next]').onclick=()=>move(1);
   find('[data-reveal]').onclick=()=>{revealed=!revealed;draw();};
+  find('[data-print-slide]').onclick=()=>window.print();
   find('[data-exit]').onclick=()=>dialog.close();
   const end=()=>dialog.close();
   dialog.addEventListener('keydown',event=>{
