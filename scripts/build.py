@@ -77,9 +77,9 @@ def load_all():
     diagrams = load_json(CONTENT / 'lesson-diagrams.json')
     notes = load_json(CONTENT / 'lesson-notes.json')
     records = load_json(CONTENT / 'lesson-records.json')
-    expected = {l['id'] for l in lessons if l['type'] in ('functional', 'intro')}
+    expected = {l['id'] for l in lessons}
     if set(diagrams) != expected or set(notes) != expected:
-        raise ValueError('Provide exactly one diagram for each functional and introductory lesson')
+        raise ValueError('Provide exactly one diagram for each lesson')
     for lesson in lessons:
         lid = lesson['id']
         lesson['diagram'] = diagrams.get(lid)

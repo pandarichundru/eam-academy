@@ -1,0 +1,44 @@
+{
+  "version": "2.0",
+  "updatedAt": "2026-12-02",
+  "baselineCommit": "454afda",
+  "inventory": {
+    "lessonsTotal": 187,
+    "lessonsByType": {
+      "intro": 7,
+      "functional": 156,
+      "technical": 10,
+      "consulting": 14
+    },
+    "modules": 13,
+    "workshops": 12,
+    "rolePaths": 10,
+    "diagrams": 187,
+    "lessonRecords": 161,
+    "quizzes": 194,
+    "sqlExercises": 110,
+    "sqlTutorialChapters": 32,
+    "catalogTables": 1713,
+    "codeObjects": {
+      "trigger": 2405,
+      "procedure": 1629,
+      "function": 947,
+      "view": 304,
+      "table_ddl": 10,
+      "index": 1
+    }
+  },
+  "phases": [
+    { "id": "phase-1", "name": "Repository audit, baseline & manifest", "status": "completed" },
+    { "id": "phase-2", "name": "Unified design system tokens", "status": "completed" },
+    { "id": "phase-3", "name": "Visual-first coverage for all 187 lessons", "status": "completed" },
+    { "id": "phase-4", "name": "Curriculum & section-level interactive visuals", "status": "pending" },
+    { "id": "phase-5", "name": "Interactive EAM simulator & process explorer", "status": "pending" },
+    { "id": "phase-6", "name": "Database dictionary column-level enrichment", "status": "pending" },
+    { "id": "phase-7", "name": "Trigger library source-grounded walkthroughs", "status": "pending" },
+    { "id": "phase-8", "name": "Stored procedure library multi-level explanations", "status": "pending" },
+    { "id": "phase-9", "name": "Flex SQL & technical architecture explorer", "status": "pending" },
+    { "id": "phase-10", "name": "SQL Lab visualizers & troubleshooting academy", "status": "pending" },
+    { "id": "phase-11", "name": "Unified search, personal learning & QA", "status": "pending" }
+  ]
+}
