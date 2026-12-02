@@ -582,3 +582,4 @@ body[data-view="doc"] .source-text {white-space:pre-wrap}
 .sim-field :is(input,select,textarea) {max-inline-size:100%;box-sizing:border-box;font-weight:400}
 .sim-field [aria-invalid="true"] {border-color:var(--err)}
 #simFeedback:empty {margin:0}
+.continuity-bar {display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}

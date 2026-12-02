@@ -1205,8 +1205,8 @@ const api = academyAPI;
 
 function searchPage(q) {
   return H('Knowledge assistant', 'Search tutorials and sources', 'Find written lessons, then verify against the supplied primary and legacy source pages.')
-    + `<div class="panel"><form id="searchForm"><div class="row"><input type="search" id="searchQ" value="${E(q)}" placeholder="Search lessons and sources"><select id="moduleFilter" aria-label="Module filter"><option value="">All modules</option>${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><select id="sourceFilter" aria-label="Source filter"><option value="">Both EAM guides</option><option>Hexagon EAM Help</option><option>Infor EAM 11.6</option></select><button class="primary">Search</button></div></form></div>`
-    + `<h2>Matching tutorials</h2><div id="lessonResults"></div><h2>Documentation results</h2><div id="sourceResults">Searching…</div><div id="moreResults"></div>`;
+    + `<div class="panel"><form id="searchForm"><div class="row"><input type="search" id="searchQ" value="${E(q)}" placeholder="Search lessons and sources" aria-label="Search query"><select id="moduleFilter" aria-label="Module filter"><option value="">All modules</option>${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><select id="sourceFilter" aria-label="Source filter"><option value="">Both EAM guides</option><option>Hexagon EAM Help</option><option>Infor EAM 11.6</option></select><button type="submit" class="primary">Search</button><button type="button" id="resetSearch">Reset</button></div></form><div id="searchMeta" class="muted mt-sm" aria-live="polite"></div></div>`
+    + `<h2>Matching tutorials</h2><div id="lessonResults"></div><h2>Documentation results</h2><div id="sourceResults" role="status">Searching…</div><div id="moreResults"></div>`;
 }
 
 let searchToken = 0;
@@ -1233,12 +1233,27 @@ async function doSearch(q, offset = 0) {
     if (!mod && terms.length && terms.every(t => ('pump asset preventive maintenance schedule open work orders').includes(t))) {
       $('lessonResults').innerHTML += '<h2>Guided case study</h2>' + A('pump', 'From pump to preventive work order');
     }
+    const metaEl = $('searchMeta');
+    if (metaEl) {
+      const parts = [];
+      if (q.trim()) parts.push(`Query: "${E(q.trim())}"`);
+      if (mod) parts.push(`Module: ${E(mod)}`);
+      if (source) parts.push(`Source: ${E(source)}`);
+      const countText = (q || mod) ? `${hits.length} tutorial${hits.length === 1 ? '' : 's'}${hits.length > 30 ? ' (showing top 30 — narrow query or filter by module)' : ''}` : 'All tutorials';
+      metaEl.innerHTML = `${countText}${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+    }
+    try {
+      const pid = window.EAMProfiles?.getActiveProfileId() || 'anon';
+      sessionStorage.setItem(`eam3:searchState:${pid}`, JSON.stringify({ q, mod, source }));
+    } catch {}
+    $('sourceResults').setAttribute('role', 'status');
     $('sourceResults').innerHTML = 'Searching…';
   }
   try {
     const j = await api(`/api/search?q=${U(searchText)}&source=${U(source)}&offset=${offset}`);
     if (token !== searchToken || !$('sourceResults')) return;
     const h = j.items.map(d => `<div class="list-item">${sourceLink(d.id, d.title)}<small> · ${E(d.source)} · p. ${E(d.page)}</small><p class="muted">${HMark(d.excerpt)}</p></div>`).join('');
+    $('sourceResults').removeAttribute('role');
     $('sourceResults').innerHTML = offset ? $('sourceResults').innerHTML + h : h || '<p>No matching source pages.</p>';
     $('moreResults').innerHTML = j.more ? `<button id="loadMore">Load more results</button>` : '';
     if (!offset && q.trim() && !source && !mod) {
@@ -1246,13 +1261,17 @@ async function doSearch(q, offset = 0) {
       if (token !== searchToken || !$('lessonResults')) return;
       const queryTerms = q.trim().toLowerCase().split(/\s+/);
       const exercises = bank.exercises.filter(x => queryTerms.every(t => [x.title, x.level, x.prompt, ...x.tables].join(' ').toLowerCase().includes(t)));
-      if (exercises.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL exercises</h2>' + exercises.slice(0, 10).map(x => '<p>' + A('exercise/' + x.id, x.title) + ' · ' + E(x.level) + '</p>').join(''));
+      if (exercises.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL exercises</h2>' + exercises.slice(0, 10).map(x => '<p>' + A('exercise/' + x.id, x.title) + ' · ' + E(x.level) + '</p>').join('') + (exercises.length > 10 ? `<p class="muted">Showing 10 of ${exercises.length} exercises — refine your query to narrow.</p>` : ''));
       if (code.items.length) $('lessonResults').insertAdjacentHTML('beforeend', '<h2>SQL library</h2>' +
-        code.items.slice(0, 10).map(item => '<p>' + A('code/' + item.id, item.name) + '</p>').join(''));
+        code.items.slice(0, 10).map(item => '<p>' + A('code/' + item.id, item.name) + '</p>').join('') + (code.items.length > 10 ? `<p class="muted">Showing 10 of ${code.items.length} SQL objects — refine your query to narrow.</p>` : ''));
     }
     if (j.more) $('loadMore').onclick = () => doSearch(q, offset + 30);
   } catch (e) {
-    if ($('sourceResults') && token === searchToken) $('sourceResults').textContent = 'Search failed: ' + e.message;
+    if ($('sourceResults') && token === searchToken) {
+      $('sourceResults').setAttribute('role', 'alert');
+      $('sourceResults').innerHTML = `<div class="note warn"><span>Search failed: ${E(e.message)}</span> <button type="button" id="retrySearch">Retry</button></div>`;
+      $('retrySearch').onclick = () => doSearch(q, offset);
+    }
   }
 }
 
@@ -2259,6 +2278,14 @@ async function route() {
     });
     return;
   }
+  const navCtxKey = () => `eam3:navContext:${window.EAMProfiles?.getActiveProfileId() || 'anon'}`;
+  const readNavCtx = () => { try { return JSON.parse(sessionStorage.getItem(navCtxKey()) || 'null'); } catch { return null; } };
+  const writeNavCtx = ctx => { try { if (ctx) sessionStorage.setItem(navCtxKey(), JSON.stringify(ctx)); else sessionStorage.removeItem(navCtxKey()); } catch {} };
+  const currentHashRoute = location.hash.slice(1) || 'home';
+  const navCtx = readNavCtx();
+  if (navCtx && !navCtx.restorePending && !['table', 'code', 'sql', 'sql-real', 'exercise'].includes(r)) {
+    writeNavCtx(null);
+  }
   document.body.dataset.view = r;
   const main = $('main');
   try {
@@ -2296,13 +2323,31 @@ async function route() {
       case 'path': main.innerHTML = path(id); break;
       case 'flows': main.innerHTML = flowsPage(); break;
       case 'reference': main.innerHTML = reference(); break;
-      case 'search':
-        main.innerHTML = searchPage(id);
+      case 'search': {
+        let savedSearch = null;
+        try {
+          const pid = window.EAMProfiles?.getActiveProfileId() || 'anon';
+          savedSearch = JSON.parse(sessionStorage.getItem(`eam3:searchState:${pid}`) || 'null');
+        } catch {}
+        const initQ = id || savedSearch?.q || '';
+        main.innerHTML = searchPage(initQ);
+        if (!id && savedSearch) {
+          if (savedSearch.mod && $('moduleFilter')) $('moduleFilter').value = savedSearch.mod;
+          if (savedSearch.source && $('sourceFilter')) $('sourceFilter').value = savedSearch.source;
+        }
         $('searchForm').onsubmit = e => { e.preventDefault(); doSearch($('searchQ').value); };
         $('sourceFilter').onchange = () => doSearch($('searchQ').value);
         $('moduleFilter').onchange = () => doSearch($('searchQ').value);
-        doSearch(id);
+        $('resetSearch').onclick = () => {
+          $('searchQ').value = '';
+          $('moduleFilter').value = '';
+          $('sourceFilter').value = '';
+          doSearch('');
+          $('searchQ').focus();
+        };
+        doSearch(initQ);
         break;
+      }
       case 'doc': {
         main.innerHTML = '<p>Loading source page…</p>';
         const d = await api('/api/doc?id=' + U(id));
@@ -2738,6 +2783,27 @@ async function route() {
     }
     if (current === generation) {
       if (r === 'module' && workshops.some(w => w.module === id)) main.insertAdjacentHTML('afterbegin', '<p class="workshop-link">' + A('workshop/' + U(id), 'Open the module workshop') + '</p>');
+      if (navCtx && !navCtx.restorePending && ['table', 'code', 'sql', 'sql-real', 'exercise'].includes(r)) {
+        main.insertAdjacentHTML('afterbegin', `<div class="note continuity-bar" role="region" aria-label="Return to origin"><button type="button" id="returnToOrigin" class="button">← Return to ${E(navCtx.originLabel)}</button></div>`);
+        const retBtn = $('returnToOrigin');
+        if (retBtn) retBtn.onclick = () => {
+          writeNavCtx({ ...navCtx, restorePending: true });
+          location.hash = navCtx.originRoute;
+        };
+      }
+      if (['lesson', 'workshop', 'workshops', 'pump', 'architecture', 'troubleshoot', 'flows'].includes(r)) {
+        main.addEventListener('click', e => {
+          const link = e.target.closest('a[href^="#"]');
+          if (!link) return;
+          const targetHash = link.getAttribute('href').slice(1);
+          const targetRoute = targetHash.split('/')[0];
+          if (!['table', 'code', 'sql', 'sql-real', 'exercise'].includes(targetRoute)) return;
+          const title = main.querySelector('h1')?.textContent?.trim() || r;
+          const sec = link.closest('section[id], details[id]')?.id || '';
+          const activeRec = main.querySelector('[data-record].is-selected, [data-record][aria-pressed="true"], .diagram-node.selected')?.dataset?.record || '';
+          writeNavCtx({ originRoute: currentHashRoute, originLabel: title, sectionId: sec, scrollY: window.scrollY, diagramRecord: activeRec, restorePending: false });
+        }, { capture: true });
+      }
       enhanceCodeBlocks(main);
       main.classList.remove('view-enter');
       void main.offsetWidth;
@@ -2746,6 +2812,19 @@ async function route() {
       if (ref) ref.onsubmit = e => { e.preventDefault(); location.hash = 'search/' + U($('refQ').value); };
       document.title = (main.querySelector('h1')?.textContent || 'Learning') + ' · EAM Academy';
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (navCtx?.restorePending && currentHashRoute === navCtx.originRoute) {
+        if (navCtx.diagramRecord) {
+          const recEl = main.querySelector(`[data-record="${CSS.escape(navCtx.diagramRecord)}"]`);
+          if (recEl) recEl.click();
+        }
+        if (navCtx.sectionId) {
+          const secEl = document.getElementById(navCtx.sectionId);
+          if (secEl) secEl.scrollIntoView({ block: 'start', behavior: 'instant' });
+        } else if (navCtx.scrollY) {
+          window.scrollTo({ top: navCtx.scrollY, behavior: 'instant' });
+        }
+        writeNavCtx(null);
+      }
       document.body.classList.remove('reader-focus');
       if (r === 'lesson' && $('focusLesson')) {
         const article = main.querySelector('article');
