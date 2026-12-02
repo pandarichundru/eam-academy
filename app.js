@@ -1387,6 +1387,53 @@ function renderCodesTab(tab) {
   }
 }
 
+function analyzeCodeObject(item) {
+  const src = String(item.body || '');
+  const upper = src.toUpperCase();
+  const kind = item.kind || 'sql';
+  const uniq = arr => [...new Set(arr.map(x => x.toUpperCase()))];
+
+  const onMatch = src.match(/\bON\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_]+)\]?/i);
+  const timing = /\bINSTEAD\s+OF\b/i.test(src) ? 'INSTEAD OF' : (/\bAFTER\b/i.test(src) ? 'AFTER' : (/\bFOR\b/i.test(src) ? 'FOR' : '—'));
+  const events = ['INSERT', 'UPDATE', 'DELETE'].filter(ev => new RegExp('\\b' + ev + '\\b', 'i').test(src.slice(0, 400)));
+
+  const writes = uniq([...src.matchAll(/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_#@]+)\]?/gi)].map(m => m[1]));
+  const reads = uniq([...src.matchAll(/\b(?:FROM|JOIN)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_#@]+)\]?/gi)].map(m => m[1])).filter(t => !['INSERTED', 'DELETED'].includes(t));
+  const procs = uniq([...src.matchAll(/\bEXEC(?:UTE)?\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_]+)\]?/gi)].map(m => m[1]));
+  const params = [...src.matchAll(/(@[A-Za-z0-9_]+)\s+([A-Za-z0-9_]+(?:\([^)]+\))?)/g)].slice(0, 12).map(m => [m[1], m[2]]);
+
+  const flags = [];
+  if (/\bINSERTED\b/i.test(src) || /\bDELETED\b/i.test(src)) flags.push('Uses INSERTED/DELETED trigger virtual tables');
+  if (/\bBEGIN\s+TRAN/i.test(src)) flags.push('Explicit transaction control (BEGIN TRAN)');
+  if (/\bRAISERROR\b|\bTHROW\b/i.test(src)) flags.push('Raises explicit validation/error state');
+  if (/\bCURSOR\b/i.test(src)) flags.push('Uses row-by-row CURSOR iteration');
+  if (/\bSP_EXECUTESQL\b|\bEXEC\s*\(/i.test(src)) flags.push('Contains dynamic SQL');
+  if (/#[A-Za-z0-9_]+/.test(src)) flags.push('Uses temporary table(s)');
+
+  const flowSteps = kind === 'trigger'
+    ? [onMatch ? `${onMatch[1]} (${events.join('/') || 'DML'})` : 'Table DML Event', timing + ' Trigger Entry', flags.some(f => f.includes('INSERTED')) ? 'Read INSERTED/DELETED' : 'Evaluate Conditions', writes.length ? `Write ${writes.slice(0, 3).join(', ')}` : 'Validate / Branch', 'Commit or Raise Error']
+    : [item.name + (params.length ? ` (${params.length} params)` : ''), 'Validate Inputs & Scope', reads.length ? `Read ${reads.slice(0, 3).join(', ')}` : 'Evaluate Logic', writes.length ? `Update ${writes.slice(0, 3).join(', ')}` : (procs.length ? `Call ${procs.slice(0, 2).join(', ')}` : 'Compute Result'), 'Return / Complete'];
+
+  const flowHtml = `<div class="diagram mb-sm">${flowSteps.map((s, idx) => `${idx ? `<span class="diagram-arrow" aria-hidden="true">${ICON_FLOW_ARROW}</span>` : ''}<span>${E(s)}</span>`).join('')}</div>`;
+  const beginnerDesc = kind === 'trigger'
+    ? `Runs automatically ${timing !== '—' ? timing + ' ' : ''}${events.join('/') || 'DML'} on ${onMatch ? onMatch[1] : 'its parent table'} to enforce data rules or propagate changes.`
+    : `Reusable database ${kind} (${item.line_count} lines) encapsulating business logic over ${reads.slice(0, 3).join(', ') || 'referenced tables'}.`;
+
+  return `<section class="panel mt-md mb-md"><h2>Source-Grounded Execution &amp; Dependency Analysis</h2>`
+    + `<p class="muted mb-sm">Derived directly from the recovered T-SQL source below. Unverified runtime behavior is not assumed.</p>`
+    + flowHtml
+    + `<details open class="mt-sm"><summary>Beginner · Plain-English Purpose</summary><p>${E(beginnerDesc)}</p></details>`
+    + `<details class="mt-sm"><summary>Intermediate · Dependencies &amp; Operations</summary>`
+    + `<p><strong>Tables read:</strong> ${reads.length ? reads.slice(0, 12).map(t => A('table/' + U(t), t, 'taglink')).join(' ') : 'None detected'}</p>`
+    + `<p><strong>Tables written:</strong> ${writes.length ? writes.slice(0, 12).map(t => A('table/' + U(t), t, 'taglink')).join(' ') : 'None detected'}</p>`
+    + (procs.length ? `<p><strong>Procedures called:</strong> ${procs.slice(0, 8).map(E).join(', ')}</p>` : '')
+    + `</details>`
+    + `<details class="mt-sm"><summary>Advanced · Parameters, Transactions &amp; Flags</summary>`
+    + (params.length ? table(['Parameter', 'Declared Type'], params) : '<p class="muted">No @parameters detected in header.</p>')
+    + (flags.length ? `<ul>${flags.map(f => `<li>${E(f)}</li>`).join('')}</ul>` : '<p class="muted">No cursor, dynamic SQL, or explicit transaction flags detected.</p>')
+    + `</details></section>`;
+}
+
 async function codeItemPage(id) {
   const item = await api('/api/code/item?id=' + U(id));
   const backRoute = item.kind === 'trigger' ? 'triggers' : item.kind === 'procedure' ? 'procedures' : 'codes';
@@ -1402,6 +1449,7 @@ async function codeItemPage(id) {
     + `<div class="note warn">${ICON_ALERT}<span>RECOVERY REFERENCE ONLY — NOT A VERIFIED OR DEPLOYABLE SCRIPT. Never run against production or training SQLite.</span></div>`
     + `<div class="row"><a class="button" href="#${backRoute}">${ICON_ARROW_LEFT}<span>${backLabel}</span></a><button type="button" id="copySqlBtn" class="primary">${ICON_COPY}<span>Copy SQL</span></button><button type="button" id="dlSqlBtn">${ICON_DOWNLOAD}<span>Download .sql</span></button></div>`
     + sibs
+    + analyzeCodeObject(item)
     + renderObjectTrace(item, E, recoveryAudit.unmatched)
     + (tblLinks ? `<div class="panel mt-md mb-md"><strong>Referenced R5 tables:</strong><div class="mt-sm">${tblLinks}</div>${realLabLinks ? `<div class="mt-sm"><small class="muted">Real-Data SQL Lab:</small> ${realLabLinks}</div>` : ''}</div>` : '')
     + `<div class="code-viewer mt-md"><div class="code-viewer-head"><span>T-SQL · ${lineCount} lines</span><span class="tabular">Candidate ${E(item.candidate)}</span></div><div class="code-viewer-body"><div class="code-gutter" aria-hidden="true">${gutter}</div><pre class="code-view" id="rawSqlCode">${E(item.body)}</pre></div></div>`;
