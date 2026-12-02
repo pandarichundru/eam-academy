@@ -885,5 +885,149 @@
     "Use the approved integration profile to request a token with the appropriate endpoint and scope.",
     "The integration presents the issued access token to the intended API and keeps credentials private.",
     "Test the required operation with its authorized scope and confirm the configured token lifecycle."
+  ],
+  "L127": [
+    "FROM R5EVENTS sets the input grain to one row per work order.",
+    "WHERE EVT_STATUS = 'Open' discards closed/cancelled orders before projection.",
+    "SELECT projects only the needed columns (EVT_CODE, EVT_OBJECT, EVT_STATUS).",
+    "ORDER BY EVT_CODE guarantees repeatable row ordering across runs."
+  ],
+  "L128": [
+    "R5EVENTS supplies one row per work order.",
+    "JOIN matches EVT_OBJECT to the unique R5OBJECTS key OBJ_CODE.",
+    "R5OBJECTS contributes OBJ_DESC without multiplying work-order rows.",
+    "Result keeps exact 1:1 work-order grain with readable asset context."
+  ],
+  "L129": [
+    "Start from R5EVENTS where each row is one distinct work order.",
+    "GROUP BY EVT_OBJECT collapses orders into one bucket per asset.",
+    "COUNT(*) counts orders and SUM(EVT_COST) totals order-level cost.",
+    "Output shows true order count and spend per asset."
+  ],
+  "L130": [
+    "R5ACTIVITIES holds every planned task at (ACT_EVENT, ACT_ACT) grain.",
+    "LEFT JOIN retains activities that have zero rows in R5BOOKEDHOURS.",
+    "Matching both BOO_EVENT = ACT_EVENT AND BOO_ACT = ACT_ACT prevents cross-order inflation.",
+    "COALESCE turns NULL actuals into 0.0 for clean variance comparison."
+  ],
+  "L131": [
+    "R5STOCK stores one row per (STO_PART, STO_STORE) combination.",
+    "WHERE STO_QTY < STO_ORDLEV isolates storerooms below minimum threshold.",
+    "Subtracting STO_QTY from STO_ORDLEV computes the exact replenishment gap.",
+    "Result lists only under-stocked part/store pairs requiring action."
+  ],
+  "L132": [
+    "Summarize R5RESERVATIONS first in a CTE or subquery.",
+    "Group by both RES_PART and RES_STORE to match R5STOCK grain.",
+    "LEFT JOIN the aggregated reservation totals onto R5STOCK.",
+    "Subtract COALESCE(reserved, 0) from STO_QTY for true available stock."
+  ],
+  "L133": [
+    "A single PO line can have 0, 1, or many rows in R5RECEIPTS.",
+    "Aggregate receipts by (REC_ORDER, REC_ORDLINE) first.",
+    "LEFT JOIN the summed receipts back to R5ORDERLINES.",
+    "Compute ORL_ORDQTY - COALESCE(received, 0) without duplicating ORL_ORDQTY."
+  ],
+  "L134": [
+    "Read individual meter readings from R5READINGS.",
+    "PARTITION BY REA_METER isolates each meter's timeline.",
+    "ORDER BY REA_DATE sequences readings chronologically.",
+    "LAG() fetches the previous reading so delta = current - previous."
+  ],
+  "L135": [
+    "R5REQUISITIONS holds header status and REQ_ORG.",
+    "JOIN R5ORGANIZATION on REQ_ORG = ORG_CODE adds org context.",
+    "Filter by target organization and REQ_STATUS = 'Approved'.",
+    "Confirms both record status and organizational ownership."
+  ],
+  "L136": [
+    "sqlite_master stores the authoritative DDL for every table.",
+    "Filter type = 'table' and target table name (e.g. R5ACTIVITIES).",
+    "Read PRIMARY KEY and REFERENCES clauses in the sql column.",
+    "Use verified keys before writing multi-table JOINs."
+  ],
+  "L137": [
+    "Specify exact test role, organization, and starting record IDs.",
+    "Execute the transaction steps in training.",
+    "Verify balances, statuses, and child records—not just Save banners.",
+    "Capture reproducible evidence for business owner sign-off."
+  ],
+  "L138": [
+    "Extract source records with unique legacy identifiers.",
+    "Cleanse duplicates and map codes to target EAM organizations.",
+    "Load master tables before dependent transactional records.",
+    "Reconcile row counts and financial totals after every load."
+  ],
+  "L139": [
+    "Start from the operational requirement, not a legacy screen layout.",
+    "Test whether standard EAM workflows already satisfy the need.",
+    "Compare installation parameters and screen config before code.",
+    "Document approved gaps with clear ownership and maintenance impact."
+  ],
+  "L140": [
+    "Freeze legacy work orders, POs, and inventory movements.",
+    "Execute final delta loads and reconcile stock & open balances.",
+    "Run end-to-end smoke tests across core roles.",
+    "Confirm go/no-go criteria before opening production access."
+  ],
+  "L141": [
+    "Capture user, org, record ID, and exact error message.",
+    "Reproduce in a non-production environment first.",
+    "Separate user training gaps from configuration or data issues.",
+    "Document root cause and publish preventative guidance."
+  ],
+  "L142": [
+    "Verify user belongs only to authorized organizations.",
+    "Inspect screen insert/update/delete permissions on the group.",
+    "Confirm status transition rules (From -> To) per group.",
+    "Run negative tests to prove unauthorized actions are blocked."
+  ],
+  "L143": [
+    "Record ORL_ORDQTY on the purchase order line.",
+    "Post partial and final receipts and sum total received.",
+    "Confirm outstanding equals ordered minus total received.",
+    "Validate three-way match readiness against invoice quantities."
+  ],
+  "L144": [
+    "Confirm PM schedule is active with valid interval and unit.",
+    "Verify equipment association and initial due date/meter.",
+    "Run generation within the configured lead window.",
+    "Inspect generated work order activities, parts, and dates."
+  ],
+  "L145": [
+    "Record baseline STO_QTY and unit price.",
+    "Post controlled issues, returns, and transfers.",
+    "Confirm hard reservations deduct from available, not on-hand.",
+    "Reconcile R5TRANSLINES totals against accounting expectations."
+  ],
+  "L146": [
+    "Prepare both populated and empty-field test records.",
+    "Trigger the outbound or inbound integration event.",
+    "Inspect XML/JSON payload and error queue status.",
+    "Confirm target system reflects exact expected updates."
+  ],
+  "L147": [
+    "Document starting record keys and user role.",
+    "Save exact field values and status before the failure.",
+    "Record error text or wrong calculation observed.",
+    "Re-run the identical case after fix deployment."
+  ],
+  "L148": [
+    "Confirm what happened, for whom, and on which exact record.",
+    "Test whether the issue is user-specific, org-specific, or global.",
+    "Inspect status rules, Dataspy filters, or underlying R5 rows.",
+    "Apply minimal fix and add a regression check."
+  ],
+  "L149": [
+    "Build a small manual control list of known records in EAM.",
+    "Verify SQL joins do not duplicate or drop control records.",
+    "Compare report counts and sums against EAM Cost/Stock screens.",
+    "Sign off KPI definitions and filter assumptions."
+  ],
+  "L150": [
+    "Configure and unit-test the change in Development.",
+    "Document parameters, screens, and status rules modified.",
+    "Migrate via controlled export/import to UAT for sign-off.",
+    "Run post-deployment smoke tests in Production."
   ]
 }

@@ -25,7 +25,7 @@ diagrams = load("lesson-diagrams.json")
 annotations = load("lesson-notes.json")
 functional = {lesson["id"] for lesson in lessons if lesson["type"] == "functional"}
 functional.update(item["id"] for item in intro)
-assert diagrams.keys() == annotations.keys() == functional, "Incomplete visual curriculum"
+assert diagrams.keys() == annotations.keys() == set(all_ids), "Incomplete visual curriculum"
 for lid, diagram in diagrams.items():
     assert len(annotations[lid]) == len(diagram["labels"]) and all(annotations[lid]), lid
 
