@@ -1,5 +1,15 @@
 # Changelog
 
+## EAM Academy 2.0 (PRs #61–#69)
+
+### Added & Enhanced
+- **Unified Design Tokens (`study.css`)**: Neutral light/dark palette (`#FFFFFF`/`#F7F8FA`/`#171717`/`#2563EB` and `#111113`/`#18181B`/`#F4F4F5`/`#60A5FA`) plus semantic status variables.
+- **100% Lesson Visual Coverage (`lesson-diagrams.json`, `lesson-notes.json`)**: Added 24 diagrams/notes (`L127`–`L150`) for full `187/187` coverage enforced by `scripts/check-content.py` and `scripts/build.py`.
+- **Technical Architecture Tracer & Troubleshooting Academy (`architecture-academy.js`)**: Interactive 6-stage operation traces (`#architecture`) and symptom-based root-cause guides (`#troubleshoot`).
+- **Interactive EAM & Flex SQL Simulator (`simulator.js`)**: Synthetic Work Orders (`R5EVENTS`), Stores & Stock Issues (`R5STOCK`/`R5TRANSLINES`), PO Receipts (`R5RECEIPTS`), and Flex SQL Sandbox (`#simulator`) with before/after database diffs.
+- **Trigger & Procedure Execution/Dependency Analyzer (`app.js`)**: Source-grounded execution flow, Beginner/Intermediate/Advanced explanations, tables read/written, parameters, and transaction/cursor flags on `#code/...`.
+- **Unified Search, Active Recall & Slide Print (`learning-tools.js`, `app.js`, `lesson-visuals.js`, `scripts/build.py`)**: Indexed First Principles, Architecture, Simulator, and Troubleshooting in `⌘K` and `dist/search-index.json`; added `#progress` review queue, per-chapter `#sql-tutorial` grain checks, `#table/...` dialect notes, and presentation slide print.
+
 ## Unreleased (`design/lesson-page-enhancements`)
 
 ### Enhanced — Lesson page UX
