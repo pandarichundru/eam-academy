@@ -31,14 +31,17 @@
   "phases": [
     { "id": "phase-1", "name": "Repository audit, baseline & manifest", "status": "completed" },
     { "id": "phase-2", "name": "Unified design system tokens", "status": "completed" },
-    { "id": "phase-3", "name": "Visual-first coverage for all 187 lessons", "status": "completed" },
-    { "id": "phase-4", "name": "Curriculum & section-level interactive visuals", "status": "pending" },
-    { "id": "phase-5", "name": "Interactive EAM simulator & process explorer", "status": "pending" },
-    { "id": "phase-6", "name": "Database dictionary column-level enrichment", "status": "pending" },
-    { "id": "phase-7", "name": "Trigger library source-grounded walkthroughs", "status": "pending" },
-    { "id": "phase-8", "name": "Stored procedure library multi-level explanations", "status": "pending" },
-    { "id": "phase-9", "name": "Flex SQL & technical architecture explorer", "status": "pending" },
-    { "id": "phase-10", "name": "SQL Lab visualizers & troubleshooting academy", "status": "pending" },
-    { "id": "phase-11", "name": "Unified search, personal learning & QA", "status": "pending" }
+    { "id": "phase-3", "name": "Visual-first coverage for all 187 lessons + slide print", "status": "completed" },
+    { "id": "phase-4", "name": "Curriculum first-principles & Socratic/Feynman coverage", "status": "completed" },
+    { "id": "phase-5", "name": "Interactive EAM simulator (#simulator) & process flows", "status": "completed" },
+    { "id": "phase-6", "name": "Database dictionary dialect & evidence notes", "status": "completed" },
+    { "id": "phase-7", "name": "Trigger library source-grounded execution & dependency analyzer", "status": "completed" },
+    { "id": "phase-8", "name": "Stored procedure library multi-level & parameter analyzer", "status": "completed" },
+    { "id": "phase-9", "name": "Flex SQL sandbox & technical architecture tracer (#architecture)", "status": "completed" },
+    { "id": "phase-10", "name": "SQL Tutorial per-chapter grain checks", "status": "completed" },
+    { "id": "phase-11", "name": "Symptom-based troubleshooting academy (#troubleshoot)", "status": "completed" },
+    { "id": "phase-12", "name": "Unified search, active recall review queue & certificates", "status": "completed" },
+    { "id": "phase-13", "name": "Static build, link checks, and JS syntax validation", "status": "validated" },
+    { "id": "phase-14", "name": "Live multi-browser GUI QA (requires local browser DevTools)", "status": "blocked_by_local_browser" }
   ]
 }
