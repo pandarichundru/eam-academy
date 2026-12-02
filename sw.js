@@ -13,6 +13,7 @@ const files = [
   "lesson-visuals.js",
   "certificates.js",
   "architecture-academy.js",
+  "simulator.js",
   "pump-scene.js",
   "lesson-notes.json",
   "lesson-records.json",

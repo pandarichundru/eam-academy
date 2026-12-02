@@ -692,6 +692,7 @@ def copy_assets():
         'learning-tools.js',
         'certificates.js',
         'architecture-academy.js',
+        'simulator.js',
         'challenges.js',
         'workshops.js',
         'library.js',

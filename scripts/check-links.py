@@ -82,7 +82,7 @@ def main():
 
     # 6. Verify key static assets exist in dist
     required_assets = [
-        'style.css', 'app.js', 'certificates.js', 'architecture-academy.js', 'sw.js', 'academy.svg',
+        'style.css', 'app.js', 'certificates.js', 'architecture-academy.js', 'simulator.js', 'sw.js', 'academy.svg',
         'manifest.webmanifest', 'social-preview.png',
         'curriculum.json', 'first-principles.json', 'enrichment.json', 'challenges.json',
     ]
