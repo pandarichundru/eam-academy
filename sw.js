@@ -77,7 +77,7 @@ const files = [
   "workshops.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '9';
+const version = prefix + '10';
 const cacheName = version + ':learner-workspace-v1';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(file => new Request(file, {cache:'reload'})))).then(() => self.skipWaiting()));
@@ -88,7 +88,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
-  const key = event.request.mode === 'navigate' && url.href === self.registration.scope ? new URL('index.html',self.registration.scope).href : event.request;
+  const key = event.request.mode === 'navigate' && url.pathname === new URL(self.registration.scope).pathname ? new URL('index.html',self.registration.scope).href : event.request;
   const matchOptions = {ignoreSearch: /\/(style|study)\.css$/.test(url.pathname)};
   const isDataAsset = url.pathname.includes('/data/') && url.pathname.endsWith('.json');
   const freshShell = !isDataAsset && (event.request.mode === 'navigate' || /\.(html|js|css|db|json)$/.test(url.pathname));

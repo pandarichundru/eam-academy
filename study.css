@@ -568,3 +568,17 @@ aside a.is-started .lesson-dot{background:var(--lab-accent)}
 .lesson-content h2[id]{scroll-margin-top:calc(var(--sticky-top) + 4rem)}
 @media(hover:none){.lesson-shortcuts{display:none}}
 @media(prefers-reduced-motion:reduce){.diagram-node::before,.diagram-node::after{transition:none}}
+
+body:is([data-view="code"],[data-view="codes"],[data-view="doc"],[data-view="table"],[data-view="triggers"],[data-view="procedures"]) main {
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+body:is([data-view="code"],[data-view="codes"],[data-view="doc"],[data-view="table"]) main :is(pre,.scroll) {
+  max-inline-size:100%;
+  overflow-x:auto;
+}
+body[data-view="doc"] .source-text {white-space:pre-wrap}
+.sim-field {display:grid;gap:.25rem;min-inline-size:0;max-inline-size:100%;font-weight:600}
+.sim-field :is(input,select,textarea) {max-inline-size:100%;box-sizing:border-box;font-weight:400}
+.sim-field [aria-invalid="true"] {border-color:var(--err)}
+#simFeedback:empty {margin:0}

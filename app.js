@@ -110,12 +110,13 @@ function getIstGreeting(now = new Date()) {
 
 function profileWelcomeScreen() {
   const ringLen = 163.36;
+  const lessonCount = lessons.length || 187;
   const cards = window.EAMProfiles.LEARNERS.map((p, idx) => {
-    const s = window.EAMProfiles.getProfileSummary(p.id, lessons.length);
+    const s = window.EAMProfiles.getProfileSummary(p.id, lessonCount);
     const certs = window.EAMProfiles.readFor(p.id, 'certificates', []);
     const certCount = Array.isArray(certs) ? certs.length : 0;
     const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessons.length} lessons${s.streak ? ` · ${s.streak}d` : ''}${certCount ? ` · ${certCount} cert${certCount > 1 ? 's' : ''}` : ''}`
+      ? `${s.pct}% · ${s.completed}/${lessonCount} lessons${s.streak ? ` · ${s.streak}d` : ''}${certCount ? ` · ${certCount} cert${certCount > 1 ? 's' : ''}` : ''}`
       : 'Ready to start';
     const dashOffset = (ringLen - ((s.pct || 0) / 100) * ringLen).toFixed(2);
     return `<button type="button" class="profile-row" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">`
@@ -1088,13 +1089,16 @@ function quizBlock(qList) {
   }).join('');
 }
 
+let glossaryId = 0;
 function glossaryText(value) {
   const definitions = {
     'system of record': 'The authoritative source used to verify a specific piece of information.',
     'work order': 'The record that authorizes and tracks a maintenance job, including its tasks, labor and materials.'
   };
-  return E(value).replace(/\b(system of record|work order)s?\b/gi, (label, term) =>
-    `<button type="button" class="gloss-term" aria-expanded="false">${label}</button><span class="gloss-definition" role="tooltip" hidden>${definitions[term.toLowerCase()]}</span>`);
+  return E(value).replace(/\b(system of record|work order)s?\b/gi, (label, term) => {
+    const id = `lesson-definition-${++glossaryId}`;
+    return `<button type="button" class="gloss-term" aria-controls="${id}" aria-describedby="${id}" aria-expanded="false">${label}</button><span id="${id}" class="gloss-definition" role="tooltip" hidden>${definitions[term.toLowerCase()]}</span>`;
+  });
 }
 
 function lessonPage(id) {
@@ -1446,7 +1450,7 @@ async function codeItemPage(id) {
     : '';
   const lineCount = item.body.split('\n').length;
   const gutter = Array.from({ length: lineCount }, (_, idx) => `<span>${idx + 1}</span>`).join('');
-  return H('Recovered SQL Source', item.name, `${item.kind.toUpperCase()} · Candidate ${item.candidate} · ${item.line_count} lines${item.offset ? ` · backup byte ${item.offset}` : ''}`)
+  return H('Recovered SQL Source', /[a-z0-9_]/i.test(item.name) ? item.name : item.kind + ' · Object ' + item.id, `${item.kind.toUpperCase()} · Candidate ${item.candidate} · ${item.line_count} lines${item.offset ? ` · backup byte ${item.offset}` : ''}`)
     + `<div class="note warn">${ICON_ALERT}<span>RECOVERY REFERENCE ONLY — NOT A VERIFIED OR DEPLOYABLE SCRIPT. Never run against production or training SQLite.</span></div>`
     + `<div class="row"><a class="button" href="#${backRoute}">${ICON_ARROW_LEFT}<span>${backLabel}</span></a><button type="button" id="copySqlBtn" class="primary">${ICON_COPY}<span>Copy SQL</span></button><button type="button" id="dlSqlBtn">${ICON_DOWNLOAD}<span>Download .sql</span></button></div>`
     + sibs
@@ -2258,9 +2262,12 @@ async function route() {
     return;
   }
   document.body.dataset.view = r;
-  renderNav(r, id);
   const main = $('main');
   try {
+    main.innerHTML = '<p role="status">Opening page…</p>';
+    await Promise.all([loadCurriculum(), ...loadReferences(r)]);
+    if (current !== generation) return;
+    renderNav(r, id);
     switch (r) {
       case 'home': main.innerHTML = fieldHome(); break;
       case 'method': main.innerHTML = methodPage(); break;
@@ -2303,7 +2310,7 @@ async function route() {
         const d = await api('/api/doc?id=' + U(id));
         if (current !== generation) return;
         const refs = lessons.filter(l => l.source.hex.id === d.id || l.source.hex.pages.some(p => p.id === d.id) || l.source.infor?.id === d.id);
-        main.innerHTML = H(d.source, d.title, `Offline page ${d.page ?? 'not numbered'}`)
+        main.innerHTML = H(d.source, /Documentation Site Export|\.{4,}\s*\d+\s*$/i.test(d.title) ? d.source + ' · Page ' + (d.page ?? d.id) : d.title, `Offline page ${d.page ?? 'not numbered'}`)
           + `<p class="note">Supplied source text. Repeated export header/footer lines are hidden by default for readability.</p>`
           + `<div class="row"><a class="button" href="#reference">${ICON_ARROW_LEFT}<span>Reference</span></a>${d.page > 1 ? A('doc/' + (Number(d.id) - 1), 'Previous page', 'button') : ''}${d.page < (d.source === 'Hexagon EAM Help' ? 1149 : 974) ? A('doc/' + (Number(d.id) + 1), 'Next page', 'button') : ''}<button type="button" id="toggleRawDoc">Show raw extract</button></div>`
           + (refs.length ? `<div class="panel mt-md mb-md"><strong>Referenced by lessons:</strong> ${refs.map(l => lessonLink(l)).join(' · ')}</div>` : '')
@@ -2757,12 +2764,16 @@ async function route() {
         const picker = $('referenceDensity'); picker.value = read('referenceDensity', 'Compact');
         const applyDensity = () => { main.dataset.density = picker.value; write('referenceDensity', picker.value); }; applyDensity(); picker.onchange = applyDensity;
       } else delete main.dataset.density;
+      prepareOffline();
       trackTask(r, id);
       setDrawer(false);
       setMobileNav(false);
     }
   } catch (e) {
-    if (current === generation) main.innerHTML = `<p class="warning">${E(e.message)}</p>`;
+    if (current === generation) {
+      main.innerHTML = `<section role="alert"><h1>Unable to open this page</h1><p>${navigator.onLine ? 'Try loading this page again.' : 'Reconnect to load content that has not been saved offline.'}</p><button type="button" id="retryPage">Retry</button> ${A('learn', 'Browse curriculum')}<details><summary>Details</summary><p>${E(e.message)}</p></details></section>`;
+      $('retryPage').onclick = route;
+    }
   }
 }
 
@@ -2985,39 +2996,62 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('hashchange', route);
 
-Promise.all(['curriculum.json', 'catalog.json', 'extended.json', 'enrichment.json', 'first-principles.json', 'code_meta.json', 'quizzes.json', 'introduction.json', 'lesson-diagrams.json', 'lesson-notes.json', 'lesson-records.json', 'data/db-evidence.json'].map(p => fetch(p, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error('Unable to load ' + p); return r.json(); })))
-  .then(([l, c, x, en, fp, cm, qz, intro, diagrams, diagramNotes, records, audit]) => {
-    lessons = [...intro.map(item => ({
-      ...item, module: 'Introduction to EAM', level: 'Beginner', type: 'intro',
-      source: l.find(lesson => lesson.id === item.reference).source
-    })), ...l]; catalog = c; extended = x; enrichment = en; firstPrinciples = fp; codeMeta = cm; quizzes = qz; recoveryAudit = audit;
-    for (const lesson of lessons) {
-      lesson.diagram = diagrams[lesson.id];
-      lesson.diagramNotes = diagramNotes[lesson.id];
-      lesson.records = records[lesson.id];
-      (groups[lesson.module] ??= []).push(lesson);
-    }
-    // Remove loading placeholder before first route render
-    const ls = $('loadingState');
-    if (ls) ls.remove();
-    route();
-  })
-  .catch(e => {
-    const main = $('main');
-    const ls = $('loadingState');
-    if (ls) ls.remove();
-    main.innerHTML = `<div class="error-state" role="alert">
-      <h1>Unable to load EAM Academy</h1>
-      <p>The academy content could not be fetched. This usually means the page was opened directly from the filesystem rather than a local server.</p>
-      <h2>How to run locally</h2>
-      <pre>python3 -m http.server 8000</pre>
-      <p>Then open <a href="http://localhost:8000">localhost:8000</a>.</p>
-      <p class="muted">Technical detail: ${E(e.message)}</p>
-      <p><a class="button" href="https://github.com/pandarichundru/eam-academy/issues/new?template=bug_report.md">Report this issue on GitHub</a></p>
-    </div>`;
+const curriculumFiles = ['curriculum.json', 'introduction.json', 'enrichment.json', 'first-principles.json', 'quizzes.json', 'lesson-diagrams.json', 'lesson-notes.json', 'lesson-records.json'];
+let curriculumRequest;
+function fetchContent(path) {
+  return fetch(path, {cache: 'no-cache'}).then(response => {
+    if (!response.ok) throw Error('Could not load ' + path);
+    return response.json();
   });
+}
+function loadCurriculum() {
+  if (!curriculumRequest) curriculumRequest = Promise.all(curriculumFiles.map(fetchContent))
+    .then(([core, intro, en, fp, questions, diagrams, notes, records]) => {
+      const all = [...intro.map(item => ({...item, module: 'Introduction to EAM', level: 'Beginner', type: 'intro',
+        source: core.find(l => l.id === item.reference).source})), ...core];
+      const modules = {};
+      for (const l of all) {
+        Object.assign(l, {diagram: diagrams[l.id], diagramNotes: notes[l.id], records: records[l.id]});
+        (modules[l.module] ??= []).push(l);
+      }
+      lessons = all; groups = modules; enrichment = en; firstPrinciples = fp; quizzes = questions;
+    }).catch(error => { curriculumRequest = null; throw error; });
+  return curriculumRequest;
+}
+const referenceFiles = [
+  ['catalog.json', ['search','tables','table','er'], value => {catalog = value;}],
+  ['extended.json', ['topics','er'], value => {extended = value;}],
+  ['code_meta.json', ['technical','triggers','procedures','codes','code','table','er'], value => {codeMeta = value;}],
+  ['data/db-evidence.json', ['code'], value => {recoveryAudit = value;}]
+];
+const referenceRequests = new Map();
+function loadReferences(page) {
+  return referenceFiles.filter(([, pages]) => pages.includes(page)).map(([path,, assign]) => {
+    if (!referenceRequests.has(path)) referenceRequests.set(path, fetchContent(path).then(assign).catch(error => {
+      referenceRequests.delete(path); throw error;
+    }));
+    return referenceRequests.get(path);
+  });
+}
+let offlineSetupStarted = false;
+function prepareOffline() {
+  if (offlineSetupStarted || !('serviceWorker' in navigator)) return;
+  offlineSetupStarted = true;
+  const status = $('offlineReadiness');
+  status.textContent = 'Preparing offline lessons…';
+  navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(reg => {
+    const worker = reg.installing || reg.waiting || reg.active;
+    const update = () => {
+      status.textContent = worker?.state === 'redundant' ? 'Offline preparation interrupted'
+        : navigator.serviceWorker.controller?.state === 'activated' ? 'Lessons available offline' : 'Preparing offline lessons…';
+    };
+    worker?.addEventListener('statechange', update);
+    navigator.serviceWorker.addEventListener('controllerchange', update);
+    update();
+  }).catch(() => { status.textContent = 'Offline preparation unavailable'; });
+}
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => { });
+queueMicrotask(route);
 
 function updateReadingProgress() {
   const bar = document.querySelector('.reader-progress'); if (!bar) return;
