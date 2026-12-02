@@ -2206,9 +2206,7 @@ async function route() {
     main.innerHTML = profileWelcomeScreen();
     startWelcomeIstClock();
     const cards = [...main.querySelectorAll('[data-select-profile]')];
-    const active = window.EAMProfiles.getActiveProfileId();
-    const selected = cards.find(btn => btn.dataset.selectProfile === active);
-    (selected || cards[0])?.focus({ preventScroll: true });
+    main.focus({ preventScroll: true });
     const heroEl = main.querySelector('.profile-login-hero');
     const onPointerMove = e => {
       if (!heroEl) return;
