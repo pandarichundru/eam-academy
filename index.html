@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
+  <!-- The static Pages build includes a full homepage. Show a neutral first
+       paint until the router has checked the profile for this tab. -->
+  <style>
+    #profileStartup { display: none; }
+    @media (scripting: enabled) {
+      body:not([data-view]) > :not(#profileStartup):not(script) { display: none; }
+      body:not([data-view]) > #profileStartup {
+        display: grid; min-height: 85vh; place-items: center; color: var(--text-secondary);
+      }
+    }
+  </style>
+
   <!-- Primary meta -->
   <title>EAM Academy – Free HxGN &amp; Infor EAM Training, SQL Lab &amp; Reference</title>
   <meta name="description" content="Free independent training for HxGN EAM and Infor EAM: 187 lessons, SQL exercises, technical library, quizzes and offline SQL lab. Not affiliated with Hexagon or Infor.">
@@ -38,6 +50,7 @@
   <script src="appearance.js"></script>
 <link rel="stylesheet" href="theme-toggle.css"></head>
 <body>
+  <p id="profileStartup" role="status">Opening EAM Academy…</p>
   <!-- Skip navigation -->
   <a class="skip" href="#main">Skip to content</a>
 
@@ -196,6 +209,6 @@
   <script src="simulator.js"></script>
   <script src="field-guide.js"></script>
   <script src="sql-tutorial.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js" onerror="document.body.dataset.view='static'"></script>
 </body>
 </html>
