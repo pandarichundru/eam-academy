@@ -103,7 +103,18 @@ async function searchIndex() {
       const lesson=lessons.find(l=>l.title===q.lesson);
       if(lesson)add('Quiz',q.q,'lesson/'+lesson.id,q.module);
     }
-    for (const l of lessons) add('Lesson', l.title, 'lesson/' + U(l.id), l.concept);
+    for (const l of lessons) {
+      const fp = (typeof firstPrinciples !== 'undefined' && firstPrinciples[l.id]) || {};
+      add('Lesson', l.title, 'lesson/' + U(l.id), [l.concept, fp.bedrock, fp.mentalModel, fp.failureMode].filter(Boolean).join(' '));
+    }
+    if (window.EAMArchitecture) {
+      for (const op of window.EAMArchitecture.ARCH_OPERATIONS) add('Architecture', op.title, 'architecture/' + U(op.id), op.layerSummary + ' ' + op.tables.join(' '));
+      for (const tc of window.EAMArchitecture.TROUBLESHOOT_CASES) add('Troubleshoot', tc.symptom, 'troubleshoot/' + U(tc.id), tc.rootCause + ' ' + tc.causes.join(' '));
+    }
+    add('Simulator', 'Work Orders Simulator (R5EVENTS)', 'simulator/wo', 'create close work order status');
+    add('Simulator', 'Stores & Stock Issues Simulator (R5STOCK)', 'simulator/stock', 'issue part reservation available on hand');
+    add('Simulator', 'PO Receipts Simulator (R5RECEIPTS)', 'simulator/po', 'partial receipt purchase order');
+    add('Simulator', 'Flex SQL Validation Sandbox', 'simulator/flex', 'flex sql trigger validation');
     for (const x of practice.exercises) add('Exercise', x.title, 'exercise/' + x.id, x.prompt + ' ' + x.tables.join(' '));
     add('SQL example','Work orders without activities','sql/trace-left','missing activities unmatched left join');
     return entries;
