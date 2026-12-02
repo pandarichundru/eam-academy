@@ -1173,7 +1173,8 @@ function path(r) {
 }
 
 function flowsPage() {
-  return H('End-to-end workflows', 'EAM business process flows', 'Follow five core operational lifecycles from master data through transactions and closeout. Each stage links to the corresponding tutorial and R5 table evidence.')
+  return H('End-to-end workflows', 'EAM business process flows', 'Follow five core operational lifecycles from master data through transactions and closeout. Each stage links to the corresponding tutorial, R5 table evidence, and troubleshooting case.')
+    + `<div class="row mb-md">${A('architecture', 'Architecture Tracer', 'button')}${A('simulator', 'Interactive Simulator', 'button')}${A('troubleshoot', 'Troubleshooting Academy', 'button')}</div>`
     + businessFlows.map(f => `<section class="panel mb-md"><h2>${E(f.title)}</h2><p class="muted">${E(f.desc)}</p><div class="diagram">${f.steps.map((st, idx) => {
       const l = findLessonByTitle(st.lesson);
       return `${idx ? `<span class="diagram-arrow" aria-hidden="true">${ICON_FLOW_ARROW}</span>` : ''}<div class="flow-node"><span class="flow-step">${String(idx + 1).padStart(2, '0')}</span><strong>${l ? A('lesson/' + l.id, st.label) : E(st.label)}</strong><small>${A('table/' + U(st.table), st.table)}</small></div>`;
