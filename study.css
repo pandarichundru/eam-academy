@@ -466,6 +466,15 @@ body:is([data-view="sql"],[data-view="sql-real"]) main#main {max-width:none}
   body.printing-certificate #certPrintHost{display:block!important;position:static!important;width:100%;margin:0;padding:0}
   body.printing-certificate .certificate-sheet{box-shadow:none;page-break-inside:avoid}
  }
+ .arch-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin-block:.75rem}
+ .arch-stage{border-inline-start:3px solid var(--interactive);transition:transform 160ms ease,border-color 160ms ease}
+ @media(prefers-reduced-motion:no-preference){
+  .tile,.button,.lesson-row,.arch-stage{transition:transform 160ms ease,border-color 160ms ease,background-color 160ms ease}
+  .tile:hover,.arch-stage:hover{transform:translateY(-2px)}
+  .button:active{transform:scale(.98)}
+  .view-enter{animation:study-enter 220ms cubic-bezier(.2,.8,.2,1)}
+ }
+ @media(prefers-reduced-motion:reduce){.tile,.button,.lesson-row,.arch-stage,.view-enter{transition:none!important;animation:none!important}}
 }
 
 /* ===== Lesson page enhancements: sidebar, toolbar, sticky bar, diagram ===== */
