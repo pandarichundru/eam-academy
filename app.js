@@ -109,40 +109,23 @@ function getIstGreeting(now = new Date()) {
 }
 
 function profileWelcomeScreen() {
-  const ringLen = 163.36;
-  const lessonCount = lessons.length || 187;
-  const cards = window.EAMProfiles.LEARNERS.map((p, idx) => {
-    const s = window.EAMProfiles.getProfileSummary(p.id, lessonCount);
-    const certs = window.EAMProfiles.readFor(p.id, 'certificates', []);
-    const certCount = Array.isArray(certs) ? certs.length : 0;
-    const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessonCount} lessons${s.streak ? ` · ${s.streak}d` : ''}${certCount ? ` · ${certCount} cert${certCount > 1 ? 's' : ''}` : ''}`
-      : 'Ready to start';
-    const dashOffset = (ringLen - ((s.pct || 0) / 100) * ringLen).toFixed(2);
-    return `<button type="button" class="profile-row" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">`
-      + `<div class="profile-av" aria-hidden="true">`
-      + `<svg viewBox="0 0 56 56"><circle class="profile-ring-bg" cx="28" cy="28" r="26" fill="none" stroke-width="3"/><circle class="profile-ring-fill" cx="28" cy="28" r="26" fill="none" stroke-width="3" stroke-dasharray="${ringLen}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 28 28)"/></svg>`
-      + `<span>${E(p.initials)}</span>`
-      + `</div>`
-      + `<div class="profile-meta"><b>${E(p.name)}</b><em>${E(meta)}</em></div>`
-      + `<span class="profile-key mono">${idx + 1}</span>`
-      + `<svg class="profile-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
-      + `</button>`;
-  }).join('');
+  const cards = window.EAMProfiles.LEARNERS.map(p =>
+    `<button type="button" class="profile-row" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}"><span class="profile-meta"><b>${E(p.name)}</b></span><svg class="profile-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`
+  ).join('');
   const themeBtn = document.querySelector('button[data-appearance]')?.outerHTML || '';
   return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
     + `<div class="profile-login-hero">`
     + `<div class="profile-login-brand"><div class="profile-login-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg></div><span>EAM <b>Academy</b> <small>Field Manual</small></span></div>`
-    + `<div><h1 class="profile-greet" id="welcomeGreeting">${E(getIstGreeting())}</h1><p class="profile-hero-sub">Pick up where you left off: lessons, notes, quizzes and SQL practice.</p></div>`
-    + `<figure class="login-workflow" aria-label="Illustrative maintenance workflow"><svg viewBox="0 0 440 100" role="img" aria-label="Request leads to work order, repair and history"><path class="route-track" d="M35 30H405"/><path class="route-line" pathLength="1" d="M35 30H405"/><g><circle cx="35" cy="30" r="7"/><circle cx="158" cy="30" r="7"/><circle cx="282" cy="30" r="7"/><circle cx="405" cy="30" r="7"/></g><g text-anchor="middle"><text x="35" y="56">Request</text><text x="158" y="56">Work order</text><text x="282" y="56">Repair</text><text x="405" y="56">History</text></g></svg><figcaption>Illustrative maintenance journey · from request to history</figcaption></figure>`
+    + `<div><h1 class="profile-greet" id="welcomeGreeting">${E(getIstGreeting())}</h1><p class="profile-hero-sub">Learn the systems behind every asset.</p></div>`
+    + `<figure class="login-workflow" aria-label="Illustrative maintenance workflow"><svg viewBox="0 0 440 150" role="img" aria-label="Request, work order, repair, history"><path class="route-track" fill="none" d="M36 42 C90 42 94 92 156 92 S222 42 282 42 S345 92 404 92"/><g fill="none"><path class="route-line" pathLength="1" d="M36 42 C90 42 94 92 156 92"/><path class="route-line" pathLength="1" d="M156 92 C218 92 222 42 282 42"/><path class="route-line" pathLength="1" d="M282 42 C344 42 345 92 404 92"/></g><g><circle cx="36" cy="42" r="6"/><circle cx="156" cy="92" r="6"/><circle cx="282" cy="42" r="6"/><circle cx="404" cy="92" r="6"/></g><g text-anchor="middle"><text x="36" y="22">Request</text><text x="156" y="117">Work order</text><text x="282" y="22">Repair</text><text x="404" y="117">History</text></g></svg><figcaption><span class="mono">01 — 04</span> · Illustrative maintenance journey</figcaption></figure>`
     + `<div><div class="profile-ist-clock mono" id="welcomeIstClock" aria-label="Current India Standard Time"><i>IST</i><b id="welcomeIstTime">--:--:--</b><span id="welcomeIstDate"></span></div>`
     + `<div class="profile-tip"><span class="mono">Field tip</span>Press 1, 2 or 3 to jump straight into your profile.</div></div>`
     + `</div>`
     + `<div class="profile-login-pick">`
     + `<h2 id="welcomeHeading">Who’s <em>learning</em> today?</h2>`
-    + `<p class="profile-pick-sub">Choose your profile to continue with your own progress.</p>`
+    + `<p class="profile-pick-sub">Choose your name to enter your workspace.</p>`
     + `<div class="profile-list">${cards}</div>`
-    + `<div class="profile-foot"><span>Progress is saved per profile</span>${themeBtn}</div>`
+    + `<div class="profile-foot"><span>EAM · Field manual</span>${themeBtn}</div>`
     + `</div>`
     + `</section>`;
 }
@@ -2210,6 +2193,7 @@ function renderAssess(m) {
 
 async function route() {
   releaseCompanion();
+  stopHomeMotion();
   stopTrackingTask();
   const current = ++generation;
   const hash = location.hash.slice(1) || document.body.dataset.initialRoute || 'home';
@@ -2263,8 +2247,6 @@ async function route() {
         const name = btn.dataset.profileName || '';
         cards.forEach(c => c.classList.remove('on'));
         btn.classList.add('on');
-        const statusEl = btn.querySelector('em');
-        if (statusEl) statusEl.textContent = 'Opening your workspace…';
         const greetEl = $('welcomeGreeting');
         if (greetEl && name) {
           greetEl.dataset.locked = '1';
@@ -2301,7 +2283,7 @@ async function route() {
     if (current !== generation) return;
     renderNav(r, id);
     switch (r) {
-      case 'home': main.innerHTML = fieldHome(); break;
+      case 'home': main.innerHTML = fieldHome(); startHomeMotion(main); break;
       case 'method': main.innerHTML = methodPage(); break;
       case 'architecture': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.architecturePage(id) : H('Architecture', 'Unavailable'); break;
       case 'troubleshoot': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.troubleshootPage(id) : H('Troubleshooting', 'Unavailable'); break;
