@@ -14,7 +14,7 @@
 
   const ACTIVE_KEY = 'eam3:activeProfile';
   const PROFILE_KEYS = [
-    'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
+    'noteSections', 'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
     'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
     'resumeTask', 'workspaceDrafts', 'readingPositions',
@@ -76,7 +76,10 @@
     try {
       localStorage.setItem(storageKey(profileId, key), JSON.stringify(val));
       localStorage.setItem(storageKey(profileId, '_updatedAt'), new Date().toISOString());
-    } catch {}
+    } catch {
+      statuses.set(profileId,'Needs attention · device storage unavailable');
+      return;
+    }
     scheduleSync(profileId);
   }
 
@@ -131,67 +134,97 @@
 
   // Optional Supabase REST sync (requires learner_profiles table)
   // SQL: create table learner_profiles (profile_id text primary key, state jsonb not null default '{}', updated_at timestamptz not null default now());
-  const syncTimers = new Map();
-  let syncStatus = getSupabaseConfig() ? 'Supabase ready' : 'Local profile storage';
-
-  function scheduleSync(profileId) {
-    const cfg = getSupabaseConfig();
-    if (!cfg || !profileId) return;
-    clearTimeout(syncTimers.get(profileId));
-    syncTimers.set(profileId,setTimeout(()=>{syncTimers.delete(profileId);pushToSupabase(profileId,cfg);},600));
-  }
-
-  async function pushToSupabase(profileId, cfg = getSupabaseConfig()) {
-    if (!cfg || !profileId) return;
-    try {
-      const payload = exportProfileSnapshot(profileId);
-      const res = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/learner_profiles`, {
-        method: 'POST',
-        headers: {
-          apikey: cfg.anonKey,
-          Authorization: `Bearer ${cfg.anonKey}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify(payload),
-      });
-      syncStatus = res.ok ? 'Synced via Supabase' : 'Local fallback (sync error)';
-    } catch {
-      syncStatus = 'Local fallback (offline)';
-    }
-  }
-
-  async function pullFromSupabase(profileId, onHydrated) {
-    const cfg = getSupabaseConfig();
-    if (!cfg || !profileId) return false;
-    try {
-      const res = await fetch(
-        `${cfg.url.replace(/\/$/, '')}/rest/v1/learner_profiles?profile_id=eq.${encodeURIComponent(profileId)}&select=state,updated_at`,
-        {
-          headers: {
-            apikey: cfg.anonKey,
-            Authorization: `Bearer ${cfg.anonKey}`,
-          },
-        }
-      );
-      if (!res.ok) return false;
-      const rows = await res.json();
-      if (Array.isArray(rows) && rows[0] && rows[0].state) {
-        let localUpdated = '';
-        try { localUpdated = localStorage.getItem(storageKey(profileId, '_updatedAt')) || ''; } catch {}
-        if (!localUpdated || (rows[0].updated_at && rows[0].updated_at > localUpdated)) {
-          importProfileSnapshot(profileId, rows[0].state, rows[0].updated_at);
-          syncStatus = 'Synced via Supabase';
-          if (getActiveProfileId()===profileId && typeof onHydrated === 'function') onHydrated();
-          return true;
-        }
+  const syncTimers = new Map(), queues = new Map(), statuses = new Map();
+  const draftKeys = new Set(['notes','practiceDrafts','workspaceDrafts','feynmanDrafts']);
+  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  function mergeState(base, local, remote, conflicts) {
+    function merge(key,id,b,l,r) {
+      if (equal(l,r) || equal(b,r)) return l;
+      if (equal(b,l)) return r;
+      if (id === null && object(l) && object(r)) {
+        const entries = [...new Set([...Object.keys(l),...Object.keys(r)])].map(field =>
+          [field,merge(key,field,b?.[field],l[field],r[field])]);
+        return Object.fromEntries(entries.filter(([,value])=>value!==undefined));
       }
-      syncStatus = 'Synced via Supabase';
-    } catch {
-      syncStatus = 'Local fallback (offline)';
+      if (Array.isArray(l) && Array.isArray(r)) {
+        const rows = [...l,...r].filter(x=>!b?.some?.(y=>equal(x,y)) ||
+          (l.some(y=>equal(x,y)) && r.some(y=>equal(x,y))));
+        return [...new Map(rows.map(x=>[JSON.stringify(x),x])).values()];
+      }
+      if (draftKeys.has(key) && id!==null) {
+        const conflict = {key,id,local:l??null,remote:r??null};
+        if (!conflicts.some(c=>equal(c,conflict))) conflicts.push(conflict);
+      }
+      return l;
     }
-    return false;
+    const state = {...remote};
+    for (const key of PROFILE_KEYS) {
+      const value = merge(key,null,base[key],local[key],remote[key]);
+      if (value!==undefined) state[key]=value;
+      else delete state[key];
+    }
+    return state;
   }
+  function scheduleSync(id) {
+    if (!getSupabaseConfig() || !id) return;
+    statuses.set(id,'Saved on this device · sync pending');
+    clearTimeout(syncTimers.get(id));
+    syncTimers.set(id,setTimeout(()=>pullFromSupabase(id),600));
+  }
+  async function syncProfile(id,cfg,onHydrated) {
+    const url=cfg.url.replace(/\/$/,'')+'/rest/v1/learner_profiles';
+    const filter='?profile_id=eq.'+encodeURIComponent(id);
+    const headers={apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json',Prefer:'return=representation'};
+    const save=(key,value)=>localStorage.setItem(storageKey(id,key),JSON.stringify(value));
+    for(let attempt=0;attempt<4;attempt++) {
+      const res=await fetch(url+filter+'&select=state,updated_at',{headers,cache:'no-store'});
+      if(!res.ok) throw Error('Read failed');
+      const [remote]=await res.json();
+      const local=exportProfileSnapshot(id).state;
+      const conflicts=readFor(id,'syncConflicts',[]);
+      const merged=remote ? mergeState(readFor(id,'syncBase',{}),local,remote.state,conflicts) : local;
+      save('syncConflicts',conflicts);
+      if(!equal(merged,remote?.state)) {
+        const timestamp=new Date(Math.max(Date.now(),remote ? Date.parse(remote.updated_at)+1 : 0)).toISOString();
+        const update=await fetch(remote ? url+filter+'&updated_at=eq.'+encodeURIComponent(remote.updated_at) : url,{
+          method:remote?'PATCH':'POST',headers,body:JSON.stringify({profile_id:id,state:merged,updated_at:timestamp})
+        });
+        if(update.status===409) continue;
+        if(!update.ok) throw Error('Write failed');
+        if(!(await update.json()).length) continue;
+      }
+      const latest=exportProfileSnapshot(id).state;
+      const next=mergeState(local,latest,merged,conflicts);
+      save('syncConflicts',conflicts);
+      for(const key of PROFILE_KEYS) {
+        if(equal(latest[key],next[key])) continue;
+        if(next[key]===undefined) localStorage.removeItem(storageKey(id,key));
+        else save(key,next[key]);
+      }
+      save('syncBase',merged);
+      statuses.set(id,'Synced');
+      if(!equal(latest,local)) scheduleSync(id);
+      if(getActiveProfileId()===id && !equal(latest,next)) {
+        if(onHydrated) onHydrated();
+        else global.dispatchEvent(new Event('academyProfileUpdated'));
+      }
+      return true;
+    }
+    throw Error('Concurrent edits');
+  }
+  function pullFromSupabase(id,onHydrated) {
+    const cfg=getSupabaseConfig();
+    if(!cfg || !id) return Promise.resolve(false);
+    const run=()=>syncProfile(id,cfg,onHydrated);
+    const pending=(queues.get(id)||Promise.resolve()).then(()=>global.navigator?.locks ?
+      navigator.locks.request('academy-sync-'+id,run) : run()).catch(()=>{
+      statuses.set(id,'Needs attention · sync interrupted');return false;
+    });
+    queues.set(id,pending);
+    return pending;
+  }
+  global.addEventListener('online',()=>pullFromSupabase(getActiveProfileId()));
 
   global.EAMProfiles = {
     LEARNERS,
@@ -205,7 +238,8 @@
     exportProfileSnapshot,
     importProfileSnapshot,
     pullFromSupabase,
-    pushToSupabase,
-    getSyncStatus: () => syncStatus,
+    pushToSupabase: id => pullFromSupabase(id),
+    getSyncStatus: () => readFor(getActiveProfileId(),'syncConflicts',[]).length ?
+      'Needs attention · review conflicting edits' : statuses.get(getActiveProfileId()) || 'Saved on this device',
   };
 })(window);

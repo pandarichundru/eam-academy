@@ -27,8 +27,16 @@
   }
 
   let simState = defaultState();
+  let owner;
+  function changedFields(diff) {
+    const before=diff.before, after=Array.isArray(diff.after)?diff.after[0]:diff.after;
+    return Object.keys(after).filter(key=>before[key]!==after[key]).map(key=>
+      `<p class="changed-field"><strong>${E(key)}</strong> · ${E(before[key]??'—')} → ${E(after[key])}</p>`).join('');
+  }
 
   function simulatorPage(tab = 'wo') {
+    const profile=window.EAMProfiles?.getActiveProfileId();
+    if(owner!==profile){simState=defaultState();owner=profile;}
     const activeTab = ['wo', 'stock', 'po', 'flex'].includes(tab) ? tab : 'wo';
     const tabs = [
       ['wo', 'Work Orders (R5EVENTS)'],
@@ -65,7 +73,7 @@
     }
 
     const diffHtml = simState.lastDiff
-      ? `<section class="panel mb-md"><h3>Database Inspection (Before → After)</h3><p class="muted">${E(simState.lastDiff.summary)}</p><div class="grid"><div><strong>Before</strong><pre>${E(JSON.stringify(simState.lastDiff.before, null, 2))}</pre></div><div><strong>After</strong><pre>${E(JSON.stringify(simState.lastDiff.after, null, 2))}</pre></div></div></section>`
+      ? `<section class="panel mb-md"><h3>Database Inspection (Before → After)</h3><p class="muted">${E(simState.lastDiff.summary)}</p>${changedFields(simState.lastDiff)}<div class="grid"><div><strong>Before</strong><pre>${E(JSON.stringify(simState.lastDiff.before, null, 2))}</pre></div><div><strong>After</strong><pre>${E(JSON.stringify(simState.lastDiff.after, null, 2))}</pre></div></div></section>`
       : '';
 
     return H('Synthetic Training Environment', 'Interactive EAM Simulator', 'Practice representative EAM operations on synthetic records and inspect before-and-after database changes. Simulated educational behavior only.')
@@ -81,6 +89,8 @@
       field.setAttribute('aria-invalid', 'true');
       field.setAttribute('aria-describedby', 'simFeedback');
       $('simFeedback').textContent = message;
+      const lesson={simWoCloseCode:'L153',simIssueQty:'L155',simRecQty:'L154',simFlexClosing:'L144'}[fieldId];
+      if(lesson) $('simFeedback').insertAdjacentHTML('beforeend',' '+A('lesson/'+lesson,'Review the relevant lesson'));
       field.focus();
     };
     const refresh = async (controlId, message) => {
@@ -174,3 +184,84 @@
 
   global.EAMSimulator = { simulatorPage, wireSimulator };
 })(window);
+
+// Each guided exercise owns one simplified record. SQL reads the exact pair
+// shown by the simulator without changing either Academy database.
+const guidedCases = {
+  seal: {title:'Issue one seal', lessons:['INTRO01','INTRO05','L155'], table:'R5TRANSLINES',
+    row:{asset:'P-101A',order_id:101,part:'SEAL-25',store:'MAIN',on_hand:3,reserved:1,available:2,issued:0},
+    apply:r=>({...r,on_hand:r.on_hand-1,available:r.available-1,issued:r.issued+1}),
+    check:'Does the issue prove installation?', answer:'The issue proves withdrawal from MAIN for WO 101. Check the technician’s repair record for installation.'},
+  close: {title:'Close WO 101',lessons:['L153','L144'],table:'R5EVENTS',
+    row:{asset:'P-101A',order_id:101,status:'Open',closing_code:null},
+    apply:r=>({...r,status:'Closed',closing_code:'MECH-SEAL'}),
+    check:'What explains this closure?',answer:'Read the closing code alongside the status. Verify the repair in the activity record.'},
+  labor:{title:'Book 1.5 hours',lessons:['L152','L068'],table:'R5BOOKEDHOURS',
+    row:{order_id:101,activity:10,estimated_hours:2,booked_hours:0},
+    apply:r=>({...r,booked_hours:r.booked_hours+1.5}),
+    check:'Which value measures actual labor?',answer:'Booked hours record actual time for activity 10. Estimated hours remain the planning baseline.'},
+  pm:{title:'Generate a PM work order',lessons:['L085','L083'],table:'R5EVENTS',
+    row:{asset:'P-101A',schedule:'PM-14D',order_id:null,status:'Due'},
+    apply:r=>({...r,order_id:102,status:'Open'}),
+    check:'Does generation prove the inspection happened?',answer:'Order 102 identifies planned work. Completion requires evidence of the inspection.'},
+  receipt:{title:'Receive one seal',lessons:['L154','L133'],table:'R5RECEIPTS',
+    row:{po:301,line:1,part:'SEAL-25',ordered:5,received:3,outstanding:2},
+    apply:r=>({...r,received:r.received+1,outstanding:r.outstanding-1}),
+    check:'Is this order line complete?',answer:'Four of five seals have been received. One remains outstanding.'},
+  swap:{title:'Swap the duty pump',lessons:['INTRO03','L012'],table:'R5OBJECTS',
+    row:{position:'CW-DUTY',installed:'P-101A',repair_history_owner:'P-101A'},
+    apply:r=>({...r,installed:'P-101B'}),
+    check:'Where should you look for the earlier seal repair?',answer:'The history follows physical pump P-101A. CW-DUTY now holds P-101B.'}
+};
+
+function guidedLinks(lessonId) {
+  return Object.entries(guidedCases).filter(([,c])=>!lessonId || c.lessons.includes(lessonId))
+    .map(([key,c])=>A('simulator/guide-'+key, 'Practice · '+c.title,'taglink')).join(' ');
+}
+
+function showGuidedCase(key, main) {
+  const c = guidedCases[key];
+  if (!Object.hasOwn(guidedCases,key)) return false;
+  const before = c.row;
+  const fields = Object.keys(before);
+  const title = field => field.replaceAll('_',' ');
+  const display = value => value === null ? 'NULL' : String(value);
+  const storageKey = 'guide:'+key;
+  const saved = read(storageKey, null);
+  main.innerHTML = H('Guided simulation',c.title,'Independent fictional example. Each SQL row is a snapshot of this exercise, using simplified field names.')
+    + '<form class="panel" id="prediction"><fieldset><legend>Which fields will change? Select your prediction.</legend>'
+    + fields.map(f=>'<label class="guide-choice"><input type="checkbox" value="'+f+'"> '+title(f)+' · '+display(before[f])+'</label>').join('')
+    + '</fieldset><button class="primary">'+c.title+'</button></form><section id="guideOutput" aria-live="polite"></section>';
+  const form = $('prediction'), output = $('guideOutput');
+  function inspect(prediction) {
+    const after = c.apply(before);
+    const changed = fields.filter(f=>before[f]!==after[f]);
+    const correct = fields.every(f=>prediction.includes(f)===changed.includes(f));
+    const literal = v=>typeof v==='string' ? "'"+v.replaceAll("'","''")+"'" : display(v);
+    const tuple = (phase,row)=>'('+[phase,...fields.map(f=>row[f])].map(literal).join(', ')+')';
+    const sql = 'WITH evidence(phase, '+fields.join(', ')+') AS (VALUES\n  '+tuple('before',before)+',\n  '+tuple('after',after)+"\n)\nSELECT * FROM evidence WHERE phase = 'after';";
+    form.hidden = true;
+    output.innerHTML = '<h2 tabindex="-1">Inspect the change</h2><p>'+(correct?'Your prediction matched.':'Compare your prediction with the changed fields.')+'</p>'
+      + table(['Field','Predicted change','Before','After','Outcome'],fields.map(f=>[title(f),prediction.includes(f)?'Yes':'No',display(before[f]),display(after[f]),changed.includes(f)?'Changed':'Same']))
+      + '<h3>Verify your transaction</h3><pre>'+E(sql)+'</pre><button class="primary" id="verifyGuide">Run read-only query</button><div id="guideResult"></div>'
+      + '<p>'+A('table/'+c.table,'Inspect related schema · '+c.table)+' · '+A('lesson/'+c.lessons[0],'Open related lesson')+'</p><button id="repeatGuide">Start over</button>';
+    output.querySelectorAll('tbody tr').forEach((tr,i)=>tr.classList.toggle('changed-row',changed.includes(fields[i])));
+    $('repeatGuide').onclick=()=>{write(storageKey,null);form.reset();form.hidden=false;output.replaceChildren();form.querySelector('input').focus();};
+    $('verifyGuide').onclick=async event=>{
+      const button=event.currentTarget, result=$('guideResult');
+      button.disabled=true; result.textContent='Checking the snapshot…';
+      try {
+        const data=await runTrainingQuery(sql);
+        result.innerHTML=table(data.columns,data.rows)+'<p>One row matched because the filter selects the snapshot after your action.</p><details><summary>Check yourself · '+c.check+'</summary><p>'+c.answer+'</p></details>';
+      } catch(error) {result.textContent=error.message;}
+      finally {button.disabled=false;}
+    };
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const prediction=[...form.querySelectorAll(':checked')].map(input=>input.value);
+    write(storageKey,prediction);inspect(prediction);output.querySelector('h2').focus();
+  };
+  if(Array.isArray(saved)) inspect(saved);
+  return true;
+}

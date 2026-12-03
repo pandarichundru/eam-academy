@@ -89,6 +89,11 @@ document.addEventListener('click', event => {
     output.querySelector('p').textContent = node.dataset.note;
     output.querySelector('[data-reason-text]').textContent = node.dataset.reason;
     output.classList.remove('is-swapping'); void output.offsetWidth; output.classList.add('is-swapping');
+    if(event.isTrusted && matchMedia('(max-width:768px)').matches) {
+      const gap=output.getBoundingClientRect().bottom-innerHeight+76;
+      const room=node.getBoundingClientRect().top-(document.querySelector('.lesson-sticky-row')?.getBoundingClientRect().bottom||0)-8;
+      if(gap>0 && room>0) window.scrollBy({top:Math.min(gap,room),behavior:'instant'});
+    }
     node.setAttribute('data-seen','');
     const total = figure.querySelectorAll('[data-diagram-node]').length, seen = figure.querySelectorAll('[data-seen]').length;
     const counter = figure.querySelector('[data-explored]');
