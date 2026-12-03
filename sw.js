@@ -78,7 +78,7 @@ const files = [
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
 const version = prefix + '10';
-const cacheName = version + ':learner-workspace-v1';
+const cacheName = version + ':learner-workspace-v2';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(file => new Request(file, {cache:'reload'})))).then(() => self.skipWaiting()));
 });
