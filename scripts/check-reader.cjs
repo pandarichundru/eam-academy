@@ -68,6 +68,16 @@ async function check() {
     await capture('evidence','#guideResult table');
     await page.locator('#returnToOrigin').press('Enter');
     await page.locator('[data-diagram-node="3"][aria-pressed=true]').waitFor();
+    // Exercise the animated handoff separately from deterministic captures.
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.locator('#profileMenuBtn').press('Enter');
+    await page.locator('#menuSignOut').press('Enter');
+    await page.waitForFunction(()=>document.body.dataset.view==='profiles' && !document.body.classList.contains('transitioning'));
+    assert.equal(await page.locator('[data-select-profile]:focus').count(),0);
+    await page.keyboard.press('1');
+    await page.locator('.avatar-flight').waitFor();
+    await page.waitForFunction(()=>document.body.dataset.view==='home' && !document.body.classList.contains('transitioning'));
+    assert.equal(await page.locator('.avatar-flight,.transition-layer').count(),0);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 }

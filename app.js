@@ -87,6 +87,7 @@ async function flyAvatar(fromRect, toTarget, text) {
   if (!fromRect.width || !toRect.width) return;
   const el = document.createElement('div');
   el.className = 'avatar-flight';
+  el.setAttribute('aria-hidden', 'true');
   el.textContent = text;
   Object.assign(el.style, {
     left: fromRect.left + 'px',
@@ -98,8 +99,8 @@ async function flyAvatar(fromRect, toTarget, text) {
   try {
     await el.animate([
       { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
-      { transform: `translate3d(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px,0) scale(${toRect.width / fromRect.width})`, opacity: 0.78 }
-    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).finished;
+      { transform: `translate3d(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px,0) scale(${toRect.width / fromRect.width})`, opacity: 1 }
+    ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished;
   } catch {}
   el.remove();
 }
@@ -107,20 +108,25 @@ async function flyAvatar(fromRect, toTarget, text) {
 async function openProfileWithTransition(pid, cardEl, currentRoute) {
   if (profileTransitionBusy || !window.EAMProfiles) return;
   const calm = motionCalm();
+  profileTransitionBusy = true;
   const curLogin = document.getElementById('login');
   const sourceAvatar = cardEl?.querySelector('.avatar');
-  const sourceRect = sourceAvatar ? sourceAvatar.getBoundingClientRect() : null;
+  const inputRect = $('who')?.getBoundingClientRect();
+  const sourceRect = sourceAvatar?.getBoundingClientRect() || (inputRect && {
+    left:inputRect.left, top:inputRect.top, width:42, height:42
+  });
   let overlay = null;
   if (!calm && curLogin && curLogin.animate) {
-    profileTransitionBusy = true;
     cardEl?.classList.add('selected-profile');
     overlay = curLogin.cloneNode(true);
     overlay.removeAttribute('id');
     overlay.classList.add('transition-layer');
-    overlay.scrollTop = window.scrollY || 0;
+    const pickerScroll = window.scrollY;
     overlay.inert = true;
+    overlay.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
     document.body.classList.add('transitioning');
     document.body.append(overlay);
+    overlay.scrollTop = pickerScroll;
   }
   try {
     enteringHomeFromPicker = currentRoute === 'profiles' || currentRoute === 'home';
@@ -136,8 +142,10 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
     if (currentRoute === 'profiles') {
       try { history.replaceState(null, '', '#home'); } catch {}
     }
-    await route();
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    // Slow lesson resources must not trap the learner behind the curtain.
+    const opening = route();
+    if (overlay) await Promise.race([opening, new Promise(resolve=>setTimeout(resolve,350))]);
+    else await opening;
     updateNavChroming();
     if (overlay && !calm) {
       const homeEl = document.getElementById('home');
@@ -146,10 +154,13 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
       await nextFrame();
       const profile = window.EAMProfiles.getActiveProfile();
       const targetAv = document.querySelector('#profileMenu .profile-avatar');
-      await Promise.all([
+      document.querySelector('#profileMenu .label')?.animate([
+        {opacity:0, transform:'translateX(6px)'}, {opacity:1, transform:'translateX(0)'}
+      ], {duration:220,delay:320,fill:'backwards',easing:'ease-out'});
+      await Promise.allSettled([
         overlay.animate(
           [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-105%,0)' }],
-          { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }
+          { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }
         ).finished,
         flyAvatar(sourceRect, targetAv, profile?.initials || '?')
       ]);
@@ -192,14 +203,15 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
         ? [...overlay.querySelectorAll('[data-select-profile]')].find(b => b.dataset.selectProfile === prevProfile.id)
         : null;
       const targetAv = targetCard?.querySelector('.avatar') || null;
+      targetAv?.classList.add('flight-end');
       const targetRect = targetAv ? targetAv.getBoundingClientRect() : null;
       document.getElementById('home')?.classList.add('motion-paused');
       await nextFrame();
       overlay.style.opacity = '1';
-      await Promise.all([
+      await Promise.allSettled([
         overlay.animate(
           [{ transform: 'translate3d(0,-105%,0)' }, { transform: 'translate3d(0,0,0)' }],
-          { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }
+          { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }
         ).finished,
         flyAvatar(fromRect, targetRect, prevProfile?.initials || '')
       ]);
@@ -221,9 +233,8 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (focusNew) {
       document.getElementById('who')?.focus({ preventScroll: true });
-    } else if (prevProfile) {
-      const card = [...document.querySelectorAll('[data-select-profile]')].find(b => b.dataset.selectProfile === prevProfile.id);
-      (card || document.getElementById('who'))?.focus({ preventScroll: true });
+    } else {
+      $('main')?.focus({ preventScroll: true });
     }
   }
 }
@@ -1035,7 +1046,7 @@ function sqlTutorialPage(id) {
     + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}${aboutMethodLink()}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
     + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
     + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
-    + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><details class="mb-sm"><summary>Pause &amp; Predict · Output grain check before running SQL</summary><p><strong>Target grain &amp; rule:</strong> ${E(chap.keyTakeaway)}</p></details><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
+    + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><details class="mb-sm"><summary>Pause &amp; Predict · Output grain check before running SQL</summary><p><strong>Target grain &amp; rule:</strong> ${E(chap.keyTakeaway)}</p></details><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" aria-label="Editable chapter SQL" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
     + `<section class="panel mb-md"><h2>Edge Cases &amp; Common Pitfalls</h2>${chap.pitfalls.map(pf => `<div class="note warn mb-sm"><div><strong>${E(pf.title)}:</strong> ${E(pf.detail)}</div></div>`).join('')}<div class="note ok"><div><strong>Key Takeaway:</strong> ${E(chap.keyTakeaway)}</div></div></section>`
     + (chap.quiz ? `<section class="panel mb-md" id="tutQuizBox"><h2>Quick Knowledge Check</h2><p class="mb-sm"><strong>${E(chap.quiz.q)}</strong></p><div class="tut-quiz-opts">${chap.quiz.options.map((opt, oi) => `<button type="button" class="tut-quiz-opt" data-opt="${oi}">${E(opt)}</button>`).join('')}</div><div id="tutQuizFeedback" class="mt-sm" aria-live="polite"></div></section>` : '')
     + `<div class="row between mt-md mb-md">${prev ? A('sql-tutorial/' + prev.id, '← ' + prev.title, 'button') : '<span></span>'}${next ? A('sql-tutorial/' + next.id, next.title + ' →', 'button primary') : A('practice', 'Practice 110 SQL Exercises →', 'button primary')}</div>`;
@@ -1529,8 +1540,8 @@ async function runCodeSearch(kind, offset = 0) {
     $('codeMetaStats').textContent = `${j.total} matching objects`;
     const html = j.items.map(it => {
       const tblLinks = (it.tables || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 8)
-        .map(t => A('table/' + U(t), t, 'taglink')).join('');
-      return `<div class="list-item"><div class="row between code-item-head"><div>${A('code/' + it.id, it.name)} <span class="pill">${E(it.kind.toUpperCase())}</span> <small class="tabular">Candidate ${E(it.candidate)} · ${it.line_count} lines</small></div><a class="button" href="#code/${E(it.id)}"><span>${['procedure', 'trigger'].includes(it.kind) ? 'Explanation and SQL' : 'View full SQL'}</span>${ICON_ARROW_RIGHT}</a></div>${tblLinks ? `<div class="mt-sm">${tblLinks}</div>` : ''}<pre class="code-excerpt">${HMark(it.excerpt)}</pre></div>`;
+        .map(schemaTag).join('');
+      return `<div class="list-item"><div class="row between code-item-head"><div>${A('code/' + it.id, /[a-z0-9_]/i.test(it.name) ? it.name : it.kind+' · Object '+it.id)} <span class="pill">${E(it.kind.toUpperCase())}</span> <small class="tabular">Candidate ${E(it.candidate)} · ${it.line_count} lines</small></div><a class="button" href="#code/${E(it.id)}"><span>${['procedure', 'trigger'].includes(it.kind) ? 'Explanation and SQL' : 'View full SQL'}</span>${ICON_ARROW_RIGHT}</a></div>${tblLinks ? `<div class="mt-sm">${tblLinks}</div>` : ''}<pre class="code-excerpt">${HMark(it.excerpt)}</pre></div>`;
     }).join('');
     $('codeResults').innerHTML = offset ? $('codeResults').innerHTML + html : (html || '<p>No matching code objects.</p>');
     $('codeMore').innerHTML = j.more ? `<button id="codeLoadMore">Load more (${j.total - offset - j.items.length} remaining)</button>` : '';
@@ -1553,7 +1564,7 @@ function renderCodesTab(tab) {
   if (tab === 'sql') {
     const c = codeMeta.counts || {};
     body.innerHTML = `<div class="note warn">Recovered SQL Server views, functions, table DDL, and index candidates. Read-only reference only.</div>`
-      + `<div class="panel"><form id="codeSearchForm"><div class="row"><select id="ddlKind"><option value="view,function,table_ddl,index">All SQL DDL (${(c.view ?? 304) + (c.function ?? 947) + (c.table_ddl ?? 10) + (c.index ?? 1)})</option><option value="view">Views (${c.view ?? 304})</option><option value="function">Functions (${c.function ?? 947})</option><option value="table_ddl">Tables (${c.table_ddl ?? 10})</option><option value="index">Unique Indexes (${c.index ?? 1})</option></select><input type="search" id="codeQ" placeholder="Search view/function name or SQL"><input id="codeTable" class="input-narrow" placeholder="Filter R5 table"><button class="primary">Search</button></div></form></div>`
+      + `<div class="panel"><form id="codeSearchForm"><div class="row"><select aria-label="SQL object type" id="ddlKind"><option value="view,function,table_ddl,index">All SQL DDL (${(c.view ?? 304) + (c.function ?? 947) + (c.table_ddl ?? 10) + (c.index ?? 1)})</option><option value="view">Views (${c.view ?? 304})</option><option value="function">Functions (${c.function ?? 947})</option><option value="table_ddl">Tables (${c.table_ddl ?? 10})</option><option value="index">Unique Indexes (${c.index ?? 1})</option></select><input type="search" id="codeQ" placeholder="Search view/function name or SQL"><input id="codeTable" class="input-narrow" placeholder="Filter R5 table"><button class="primary">Search</button></div></form></div>`
       + `<div id="codeMetaStats" class="muted mt-md mb-sm">Loading…</div><div id="codeResults"></div><div id="codeMore" class="mt-md"></div>`;
     $('codeSearchForm').onsubmit = e => { e.preventDefault(); runCodeSearch($('ddlKind').value, 0); };
     $('ddlKind').onchange = () => runCodeSearch($('ddlKind').value, 0);
@@ -1585,7 +1596,7 @@ function renderCodesTab(tab) {
   } else if (tab === 'flex') {
     const fx = codeMeta.flex_sql || [];
     body.innerHTML = `<p class="muted">Flex SQL related module candidates identified in recovered triggers and stored procedures (R5FLEXSQL / R5FLEXTABLES).</p>`
-      + fx.map(x => `<div class="panel mb-sm"><div class="row between"><strong>${E(x.name)}</strong><span class="pill">${E(x.source)}</span></div><div class="mt-sm mb-sm">${x.tables.map(t => A('table/' + U(t), t, 'taglink')).join(' ')}</div>${A(x.source.includes('Trigger') ? 'triggers' : 'procedures', 'Open in explorer →', 'button')}</div>`).join('');
+      + fx.map(x => `<div class="panel mb-sm"><div class="row between"><strong>${E(x.name)}</strong><span class="pill">${E(x.source)}</span></div><div class="mt-sm mb-sm">${x.tables.map(schemaTag).join(' ')}</div>${A(x.source.includes('Trigger') ? 'triggers' : 'procedures', 'Open in explorer →', 'button')}</div>`).join('');
   }
 }
 
@@ -1626,8 +1637,8 @@ function analyzeCodeObject(item) {
     + flowHtml
     + `<details open class="mt-sm"><summary>Beginner · Plain-English Purpose</summary><p>${E(beginnerDesc)}</p></details>`
     + `<details class="mt-sm"><summary>Intermediate · Dependencies &amp; Operations</summary>`
-    + `<p><strong>Reads inferred from SQL:</strong> ${reads.length ? reads.slice(0, 12).map(t => A('table/' + U(t), t, 'taglink')).join(' ') : 'None detected'}</p>`
-    + `<p><strong>Writes inferred from SQL:</strong> ${writes.length ? writes.slice(0, 12).map(t => A('table/' + U(t), t, 'taglink')).join(' ') : 'None detected'}</p>`
+    + `<p><strong>Reads inferred from SQL:</strong> ${reads.length ? reads.slice(0, 12).map(schemaTag).join(' ') : 'None detected'}</p>`
+    + `<p><strong>Writes inferred from SQL:</strong> ${writes.length ? writes.slice(0, 12).map(schemaTag).join(' ') : 'None detected'}</p>`
     + (procs.length ? `<p><strong>Procedures called:</strong> ${procs.slice(0, 8).map(E).join(', ')}</p>` : '')
     + `</details>`
     + `<details class="mt-sm"><summary>Advanced · Parameters, Transactions &amp; Flags</summary>`
@@ -1640,8 +1651,8 @@ async function codeItemPage(id) {
   const item = await api('/api/code/item?id=' + U(id));
   const backRoute = item.kind === 'trigger' ? 'triggers' : item.kind === 'procedure' ? 'procedures' : 'codes';
   const backLabel = item.kind === 'trigger' ? 'All Triggers' : item.kind === 'procedure' ? 'All Stored Procedures' : 'All Codes';
-  const tblLinks = (item.tables || '').split(',').map(x => x.trim()).filter(Boolean).map(t => A('table/' + U(t), t, 'taglink')).join('');
-  const realLabLinks = (item.tables || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 6).map(t => A('sql-real/' + U(t), `Query ${t}`, 'taglink')).join('');
+  const tblLinks = (item.tables || '').split(',').map(x => x.trim()).filter(Boolean).map(schemaTag).join('');
+  const realLabLinks = (item.tables || '').split(',').map(x => x.trim()).map(t=>schemaNames.get(t.toUpperCase())).filter(Boolean).slice(0, 6).map(t => A('sql-real/' + U(t), `Query ${t}`, 'taglink')).join('');
   const sibs = (item.siblings || []).length > 1
     ? `<div class="row mt-md"><small>Candidates for ${E(item.norm_name)}:</small>${item.siblings.map(sb => A('code/' + sb.id, `Candidate ${sb.candidate} (${sb.line_count}L)`, sb.id === item.id ? 'button primary' : 'button')).join('')}</div>`
     : '';
@@ -1693,7 +1704,12 @@ function renderTableDetail(t, td) {
   const el = $('tableFullDetail');
   if (!el) return;
   if (!td) {
-    el.innerHTML = '<div class="note warn">Detailed schema export not available for this table.</div>';
+    loadRealManifest().then(manifest=>{
+      if(!el.isConnected)return;
+      const entry=manifest.tables.find(row=>row.table.toUpperCase()===t.toUpperCase());
+      el.innerHTML=entry ? '<h2>Restored column definitions</h2><p>Source · backup manifest. Export ordering · '+E(entry.ordering)+'</p>'
+        +table(['Column','SQL type'],entry.columns) : '<p>No detailed schema available.</p>';
+    }).catch(()=>{el.textContent='Reconnect to read the restored column definitions.';});
     return;
   }
   const pkBadge = td.pk_source === 'pk' ? '<span class="pill ok">Physical PK</span>'
@@ -1977,6 +1993,7 @@ function setSqlMobileTab(tab) {
     const on = b.dataset.sqlTab === tab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
   });
 }
 function isCompactSqlLayout() {
@@ -1985,7 +2002,15 @@ function isCompactSqlLayout() {
 function wireSqlMobileTabs() {
   if (!document.querySelector('.sql-workspace')) return;
   setSqlMobileTab('query');
-  document.querySelectorAll('[data-sql-tab]').forEach(btn => {
+  const tabs = [...document.querySelectorAll('[data-sql-tab]')];
+  tabs.forEach((btn, index) => {
+    btn.onkeydown = event => {
+      const target = {ArrowLeft:(index+tabs.length-1)%tabs.length, ArrowRight:(index+1)%tabs.length, Home:0, End:tabs.length-1}[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      setSqlMobileTab(tabs[target].dataset.sqlTab);
+      tabs[target].focus();
+    };
     btn.onclick = () => {
       if (btn.dataset.sqlTab === 'results') focusCompactResults();
       else setSqlMobileTab(btn.dataset.sqlTab);
@@ -2412,7 +2437,8 @@ async function route() {
     main.innerHTML = profileWelcomeScreen();
     const loginHost = $('login');
     mountOrbitsAndWaves(loginHost, { waveModes: ['', 'w2'] });
-    riseWords($('welcomeHeading'), 'Who’s learning today?');
+    if (profileTransitionBusy) loginHost.classList.add('settled');
+    else riseWords($('welcomeHeading'), 'Who’s learning today?');
     const cards = [...main.querySelectorAll('[data-select-profile]')];
     const whoInput = $('who');
     const errEl = $('err');
@@ -2608,7 +2634,12 @@ async function route() {
             await navigator.clipboard.writeText(txt);
             btn.innerHTML = `${ICON_CHECK}<span>Copied</span>`;
             setTimeout(() => { if ($('copySqlBtn')) $('copySqlBtn').innerHTML = `${ICON_COPY}<span>Copy SQL</span>`; }, 1500);
-          } catch { }
+          } catch {
+            const range=document.createRange();
+            range.selectNodeContents($('rawSqlCode'));
+            getSelection().removeAllRanges();getSelection().addRange(range);
+            btn.textContent='SQL selected · use Copy';
+          }
         };
         $('dlSqlBtn').onclick = () => {
           const txt = $('rawSqlCode').textContent;
@@ -3241,6 +3272,12 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); openTaskSearch(); return;
   }
   if (e.key === 'Escape') {
+    const viewMenu = document.querySelector('details.view-menu[open]');
+    if (viewMenu) {
+      viewMenu.open=false;
+      viewMenu.querySelector('summary').focus();
+      return;
+    }
     if (closeProfileMenu(true)) return;
     if (document.querySelector('.nav-dropdown:not([hidden])')) { closeNavDropdowns(true); return; }
     if ($('topnav')?.classList.contains('is-open')) { setMobileNav(false); $('mobileNavBtn')?.focus(); return; }
@@ -3378,8 +3415,17 @@ async function finishFigure(id, current) {
     load('lesson-records.json', 'records', 'record evidence')
   ]);
 }
+const schemaNames = new Map();
+function schemaTag(identifier) {
+  const name=schemaNames.get(identifier.toUpperCase());
+  return name ? A('table/'+U(name),identifier,'taglink') :
+    '<span class="pill">'+E(identifier)+' · unverified</span>';
+}
 const referenceFiles = [
-  ['catalog.json', ['search','tables','table','er'], value => {catalog = value;}],
+  ['catalog.json', ['search','tables','table','er','codes','code','triggers','procedures'], value => {
+    catalog = value;
+    for(const [name] of value.tables) schemaNames.set(name.toUpperCase(),name);
+  }],
   ['extended.json', ['topics','er'], value => {extended = value;}],
   ['code_meta.json', ['technical','triggers','procedures','codes','code','table','er'], value => {codeMeta = value;}],
   ['data/db-evidence.json', ['code'], value => {recoveryAudit = value;}]

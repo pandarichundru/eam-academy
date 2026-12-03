@@ -5,10 +5,17 @@ async function asset(path) {
   if (!res.ok) throw new Error('Could not load ' + path);
   return res.json();
 }
+const docParts = new Map();
+function docPart(path) {
+  if(!docParts.has(path)) docParts.set(path,asset(path).catch(error=>{
+    docParts.delete(path);throw error;
+  }));
+  return docParts.get(path);
+}
 function library(kind) {
   if (!collections.has(kind)) {
     const pending = asset('data/' + kind + '.json')
-      .then(paths => Promise.all(paths.map(asset)))
+      .then(paths => Promise.all(paths.map(kind === "docs" ? docPart : asset)))
       .then(parts => parts.flat())
       .catch(err => { collections.delete(kind); throw err; });
     collections.set(kind, pending);
@@ -30,6 +37,17 @@ async function academyAPI(path, opts) {
   if (url.pathname === '/api/tables/item') {
     const map = await tableIndex();
     return map.get(param('name').toUpperCase()) || null;
+  }
+  // Current exports start at ID 10 and store 500 pages per shard.
+  // Verify the ID before returning and fall back for repacked exports.
+  if (url.pathname === '/api/doc' && param('id') && !collections.has('docs')) {
+    const id=Number(param('id'));
+    const paths=await asset('data/docs.json');
+    const path=paths[Math.floor((id-10)/500)];
+    if(path) {
+      const page=(await docPart(path)).find(d=>d.id===id);
+      if(page)return page;
+    }
   }
   const isCode = url.pathname.includes('/code/');
   const rows = await library(isCode ? 'code' : 'docs');
