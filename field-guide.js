@@ -125,7 +125,7 @@ function fieldHome(fromPicker) {
         <div class="aurora b" aria-hidden="true"></div>
         <div class="wrap hero-content">
           <div class="date" id="homeDate">${E(formatHomeDate())}</div>
-          <h1 id="homeHeroTitle"><span id="homeGreet">${E(greet)},</span><b class="name" style="font-weight:500">${E(profile ? profile.name : 'Learner')}</b></h1>
+          <h1 id="homeHeroTitle" aria-label="${E(greet)}, ${E(profile ? profile.name : 'Learner')}"><span id="homeGreet">${E(greet)},</span><b class="name" style="font-weight:500">${E(profile ? profile.name : 'Learner')}</b></h1>
           <p>Follow every asset record from planning to retirement across ${lessons.length} lessons, 110 SQL challenges and 1,713 database tables.</p>
           <div class="actions">
             <a class="btn primary${fromPicker ? ' from-picker' : ''}" href="#${E(resumeLink(resume))}">${E(action)}</a>
