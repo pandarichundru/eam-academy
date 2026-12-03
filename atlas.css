@@ -631,3 +631,174 @@ body[data-view="home"] {
   border-top: 1px solid var(--border);
   font-size: 13px;
 }
+
+
+/* ── Atlas Light Interactive Curriculum Diagrams (Motion & Visual Upgrade) ─ */
+.study-figure {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 38%);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2xl);
+  padding: clamp(20px, 3vw, 30px);
+  box-shadow: var(--shadow-float);
+}
+
+.study-figure figcaption {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(24px, 2.8vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.study-figure .figure-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.study-figure .figure-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #E6EDFF;
+  border: 1px solid #C7D6FE;
+  color: var(--atlas-action);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diagram-flow::before,
+.work-timeline::before {
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #C7D6FE 0%, #2F6BFF 50%, #C7D6FE 100%);
+  background-size: 200% 100%;
+  animation: atlasFlowShimmer 4s linear infinite;
+}
+
+@keyframes atlasFlowShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: 0% 0; }
+}
+
+.diagram-node,
+.work-timeline button {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: #FFFFFF;
+  color: var(--text);
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(20, 22, 28, 0.04);
+  transition:
+    transform var(--dur-hover) var(--ease-entrance),
+    border-color var(--dur-hover) var(--ease-standard),
+    background-color var(--dur-hover) var(--ease-standard),
+    box-shadow var(--dur-hover) var(--ease-standard);
+}
+
+.diagram-node:hover:not([aria-pressed="true"]),
+.work-timeline button:hover:not([aria-pressed="true"]) {
+  transform: translateY(-3px);
+  border-color: #93B4FF;
+  background: #F7FAFF;
+  box-shadow: 0 10px 24px rgba(31, 79, 224, 0.10);
+}
+
+.diagram-node:active,
+.work-timeline button:active {
+  transform: scale(0.985);
+}
+
+.diagram-node[aria-pressed="true"],
+.work-timeline button[aria-pressed="true"] {
+  border-color: var(--atlas-action);
+  background: linear-gradient(160deg, #FFFFFF 0%, #EDF2FF 100%);
+  color: var(--atlas-navy);
+  box-shadow: 0 0 0 1px var(--atlas-action), 0 12px 28px rgba(31, 79, 224, 0.15);
+  transform: translateY(-2px);
+}
+
+.diagram-node .node-number {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #EEF2FB;
+  color: var(--atlas-action);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background var(--dur-hover) var(--ease-standard), color var(--dur-hover) var(--ease-standard);
+}
+
+.diagram-node[aria-pressed="true"] .node-number {
+  background: var(--atlas-action);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.18);
+}
+
+.diagram-node[data-seen]:not([aria-pressed="true"]) {
+  border-color: #C7D6FE;
+  background: #FAFBFD;
+}
+
+.diagram-half {
+  background: #F5F7FC;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  gap: 8px;
+}
+
+.diagram-explanation,
+.lab-record {
+  background: #F5F7FC;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--atlas-action);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+}
+
+.diagram-explanation.is-swapping {
+  animation: atlasDiagramSwap 280ms var(--ease-entrance) both;
+}
+
+@keyframes atlasDiagramSwap {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.diagram-explanation b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--atlas-navy);
+  margin-bottom: 4px;
+}
+
+.diagram-explanation p {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.diagram-explanation small {
+  display: block;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
