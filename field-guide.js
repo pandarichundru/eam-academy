@@ -66,19 +66,48 @@ function fitLifecycleFrame(frame) {
 }
 function fieldHome() {
   const resume = nextLearningTask();
+  const profile = window.EAMProfiles?.getActiveProfile();
+  const count = lessons.filter(l => done.includes(l.id)).length;
+  const pct = lessons.length ? Math.round((count / lessons.length) * 100) : 0;
+  const greet = typeof getIstGreeting === 'function' ? getIstGreeting().replace(/\.$/, '') : 'Welcome back';
+  const resumeLesson = lessons.find(l => resumeLink(resume).includes(l.id));
   const entryTiles = [
     ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with First Principles, Socratic checkpoints, diagrams and sources.'],
     ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises grounded in R5 schema keys.'],
     ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A(resumeLink(resume),resume.label,'button primary') + A('practice','SQL Practice · 110','button') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump','Explore the pump case study') + aboutMethodLink() + '</div></section>'
-    + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
-    + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
-    + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
-    + '</div></section>'
+  return `<div class="home-content">`
+    + `<section class="atlas-hero" aria-label="Welcome">`
+    + `<div class="atlas-hero-inner">`
+    + `<span class="atlas-hero-pill">${E(greet)}${profile ? ', ' + E(profile.name) : ''} · ${count} of ${lessons.length} lessons</span>`
+    + `<h1>Learn enterprise asset management, one lifecycle at a time</h1>`
+    + `<p>Follow the records that connect each stage, from purchase to retirement across ${lessons.length} lessons, 110 SQL challenges, and 1,713 real tables.</p>`
+    + `<div class="atlas-hero-cta">`
+    + `<a class="atlas-btn-light" href="#${E(resumeLink(resume))}">${E(resume.label)} →</a>`
+    + `<a class="atlas-btn-ghost" href="#learn">Browse curriculum</a>`
+    + `</div>`
+    + `</div>`
+    + `<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path d="M0 240V150l140-60 90 40 150-90 120 80 130-50 160 70 150-110 140 80 130-40 120 70v120z" opacity=".35"/><path d="M0 240V195l180-50 160 40 200-70 180 60 220-40 180 50 160-30 160 40v45z" opacity=".85"/></svg></div>`
+    + `</section>`
+    + `<section class="atlas-stage" aria-label="The asset lifecycle">`
+    + `<div class="atlas-frame">`
+    + `<div class="atlas-frame-head"><span class="atlas-frame-badge">Interactive asset lifecycle · 7 stages</span>${aboutMethodLink()}</div>`
+    + `<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>`
+    + `</div>`
+    + `</section>`
+    + `<div class="atlas-home-body">`
+    + `<div class="atlas-dash-grid">`
+    + `<article class="atlas-continue-card"><div class="eyebrow">${count ? 'Continue learning' : 'Start learning'}</div><h2>${E(resumeLesson ? resumeLesson.title : resume.label)}</h2><p>${E(resumeLesson ? resumeLesson.module + ' · ' : '')}${pct}% of curriculum complete (${count} of ${lessons.length} lessons).</p>${progress(count, lessons.length)}<a class="atlas-btn-light" href="#${E(resumeLink(resume))}">${E(resume.label)} →</a></article>`
     + learningDashboard()
-    + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
+    + `</div>`
+    + `<h2 class="atlas-section-title">Choose where to work</h2>`
+    + `<div class="grid home-tiles">`
+    + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
+    + `</div>`
+    + `<div class="row footer-links mt-md">` + A('practice', 'SQL Practice · 110') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump', 'Pump Case Study') + A('coverage', 'Inspect curriculum coverage') + A('flows', 'Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div>'
+    + `</div>`
+    + `</div>`;
 }
 let outlineObserver;
 function attachLessonContents() {

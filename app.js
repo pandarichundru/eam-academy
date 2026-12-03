@@ -109,40 +109,20 @@ function getIstGreeting(now = new Date()) {
 }
 
 function profileWelcomeScreen() {
-  const ringLen = 163.36;
-  const lessonCount = lessons.length || 187;
-  const cards = window.EAMProfiles.LEARNERS.map((p, idx) => {
-    const s = window.EAMProfiles.getProfileSummary(p.id, lessonCount);
-    const certs = window.EAMProfiles.readFor(p.id, 'certificates', []);
-    const certCount = Array.isArray(certs) ? certs.length : 0;
-    const meta = s.completed > 0
-      ? `${s.pct}% · ${s.completed}/${lessonCount} lessons${s.streak ? ` · ${s.streak}d` : ''}${certCount ? ` · ${certCount} cert${certCount > 1 ? 's' : ''}` : ''}`
-      : 'Ready to start';
-    const dashOffset = (ringLen - ((s.pct || 0) / 100) * ringLen).toFixed(2);
-    return `<button type="button" class="profile-row" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">`
-      + `<div class="profile-av" aria-hidden="true">`
-      + `<svg viewBox="0 0 56 56"><circle class="profile-ring-bg" cx="28" cy="28" r="26" fill="none" stroke-width="3"/><circle class="profile-ring-fill" cx="28" cy="28" r="26" fill="none" stroke-width="3" stroke-dasharray="${ringLen}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 28 28)"/></svg>`
-      + `<span>${E(p.initials)}</span>`
-      + `</div>`
-      + `<div class="profile-meta"><b>${E(p.name)}</b><em>${E(meta)}</em></div>`
-      + `<span class="profile-key mono">${idx + 1}</span>`
-      + `<svg class="profile-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
-      + `</button>`;
-  }).join('');
-  const themeBtn = document.querySelector('button[data-appearance]')?.outerHTML || '';
-  return `<section class="profile-welcome-shell" aria-labelledby="welcomeHeading">`
-    + `<div class="profile-login-hero">`
-    + `<div class="profile-login-brand"><div class="profile-login-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg></div><span>EAM <b>Academy</b> <small>Field Manual</small></span></div>`
-    + `<div><h1 class="profile-greet" id="welcomeGreeting">${E(getIstGreeting())}</h1><p class="profile-hero-sub">Pick up where you left off: lessons, notes, quizzes and SQL practice.</p></div>`
-    + `<div><div class="profile-ist-clock mono" id="welcomeIstClock" aria-label="Current India Standard Time"><i>IST</i><b id="welcomeIstTime">--:--:--</b><span id="welcomeIstDate"></span></div>`
-    + `<div class="profile-tip"><span class="mono">Field tip</span>Press 1, 2 or 3 to jump straight into your profile.</div></div>`
+  const cards = window.EAMProfiles.LEARNERS.map((p, idx) =>
+    `<li><button type="button" class="atlas-profile-btn" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}">`
+    + `${E(p.name)}`
+    + `<span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>`
+    + `</button></li>`
+  ).join('');
+  return `<section class="atlas-login" aria-labelledby="welcomeHeading">`
+    + `<div class="atlas-login-top"><div class="atlas-logo"><i aria-hidden="true"></i>EAM Academy</div></div>`
+    + `<div class="atlas-login-stage">`
+    + `<h1 id="welcomeHeading">Who’s learning today?</h1>`
+    + `<p>Pick your name to jump back in.</p>`
+    + `<ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul>`
     + `</div>`
-    + `<div class="profile-login-pick">`
-    + `<h2 id="welcomeHeading">Who’s learning today?</h2>`
-    + `<p class="profile-pick-sub">Choose your profile to continue with your own progress.</p>`
-    + `<div class="profile-list">${cards}</div>`
-    + `<div class="profile-foot"><span>Progress is saved per profile</span>${themeBtn}</div>`
-    + `</div>`
+    + `<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path d="M0 240V150l140-60 90 40 150-90 120 80 130-50 160 70 150-110 140 80 130-40 120 70v120z" opacity=".35"/><path d="M0 240V195l180-50 160 40 200-70 180 60 220-40 180 50 160-30 160 40v45z" opacity=".85"/></svg></div>`
     + `</section>`;
 }
 
@@ -2541,7 +2521,7 @@ async function route() {
               t.columns.map(c => '<button class="schema-col" data-ins="' + E(c.name) + '">' + E(c.name) + ' <small>' + E(c.type) + '</small></button>').join('') +
               '</div><div class="row schema-actions mt-sm"><button data-ins="' + E(t.name) + '">Insert table</button><button data-preview="' + E(t.name) + '">Show 5 sample rows</button></div><div data-sample-out aria-live="polite"></div></details>';
           }).join('');
-          $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
+          if ($('findSchema')) $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
           $('sqlSchema').querySelectorAll('[data-preview]').forEach(button => {
             button.onclick = async () => {
               const output = button.closest('details').querySelector('[data-sample-out]');
@@ -2627,7 +2607,7 @@ async function route() {
               setTimeout(() => { if (el.isConnected) el.classList.remove('is-inserted'); }, 900);
             };
           });
-          $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
+          if ($('findSchema')) $('findSchema').oninput = () => { const q = $('findSchema').value.trim().toLowerCase(); for (const row of $('sqlSchema').children) row.hidden = !row.textContent.toLowerCase().includes(q); };
           $('sqlSchema').querySelectorAll('[data-preview]').forEach(btn => {
             btn.onclick = async () => {
               const out = btn.closest('details').querySelector('[data-sample-out]');
