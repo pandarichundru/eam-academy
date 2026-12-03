@@ -571,3 +571,64 @@ body[data-view="home"] {
   max-inline-size:100%; min-inline-size:0; white-space:normal; overflow-wrap:anywhere;
 }
 .notes-card label:has(select) { display:grid; gap:.35rem; margin-block-end:.6rem; }
+
+
+/* ── Enhanced Greeting & Curriculum Practical Scenarios ──────────────────── */
+.atlas-greeting {
+  display: block;
+  font-family: var(--serif);
+  font-size: clamp(32px, 4.2vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  margin-bottom: 12px;
+  text-shadow: 0 2px 10px rgba(10, 40, 120, 0.22);
+}
+
+.scenario-card {
+  background: #F5F7FC;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--atlas-action);
+  border-radius: var(--r-xl);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-sm);
+}
+.scenario-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.scenario-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--atlas-action);
+  background: #E6EDFF;
+  border: 1px solid #C7D6FE;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+.scenario-card .scenario {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 16.5px;
+  line-height: 1.68;
+  color: var(--text);
+}
+.scenario-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
