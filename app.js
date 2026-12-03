@@ -1470,7 +1470,7 @@ function tablesPage() {
   const st = catalog.stats || {};
   return H('Technical reference', 'Database table dictionary',
     `Complete EAM 11.6 schema: ${(st.tables || catalog.tables.length).toLocaleString()} tables · ${(st.columns || 34711).toLocaleString()} columns · ${(st.fks || 2020).toLocaleString()} foreign keys · ${(st.triggers || 2382).toLocaleString()} triggers.`)
-    + `<div class="panel mb-md"><div class="row"><label>Density <select id="referenceDensity"><option>Compact</option><option>Comfortable</option></select></label><input aria-label="Filter database tables" id="tableFilter" type="search" placeholder="Search table name, meaning, or PK column (e.g. R5EVENTS, Work Order, OBJ_CODE)"><select id="tableArea" class="input-narrow"><option value="">All domains (${areas.length})</option>${areas.map(a => `<option value="${E(a)}">${E(a)}</option>`).join('')}</select></div></div><div id="tableList" class="mt-md"></div>`;
+    + `<div class="panel mb-md"><div class="row"><label>Density <select id="referenceDensity"><option>Compact</option><option>Comfortable</option></select></label><input aria-label="Filter database tables" id="tableFilter" type="search" placeholder="Search table name, meaning, or PK column (e.g. R5EVENTS, Work Order, OBJ_CODE)"><select aria-label="Filter by domain" id="tableArea" class="input-narrow"><option value="">All domains (${areas.length})</option>${areas.map(a => `<option value="${E(a)}">${E(a)}</option>`).join('')}</select></div></div><div id="tableList" class="mt-md"></div>`;
 }
 function renderTables(q = '', area = '') {
   const ql = q.trim().toLowerCase();
