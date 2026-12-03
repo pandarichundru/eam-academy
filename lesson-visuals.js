@@ -1,19 +1,86 @@
 /* Interactive figures for the Academy's fictional worked examples. */
-function diagramExplorer(lesson) {
-  const {kind, question, labels, icons, answer} = lesson.diagram;
-  const first = kind === 'tree' ? 1 : 0;
-  const pumpReasons = ['','Use the history to decide whether this is a recurring fault.','Use the order to verify the repair and its labor cost.','Use the issue to trace the spare from stores to this repair.'];
-  const reason = index => lesson.id === 'INTRO01' ? pumpReasons[index] : answer || lesson.verify;
-  const nodes = labels.map((label, i) => `<button type="button" class="diagram-node" data-diagram-node="${i}" aria-pressed="${i === first}"${i === first ? ' data-seen' : ''} data-note="${E(lesson.diagramNotes[i])}" data-reason="${E(reason(i))}"><i class="node-dot" aria-hidden="true"></i>${kind === 'flow' ? `<span class="node-number" aria-hidden="true">${i + 1}</span>` : ''}${E(label)}</button>`);
-  let drawing;
-  if (kind === 'pair') {
-    drawing = [0, 2].map(i => `<div class="diagram-half">${icons ? `<svg class="slide-icon" aria-hidden="true"><use href="data/lesson-illustrations.svg#${E(icons[i / 2])}"></use></svg>` : ''}${nodes[i]}${nodes[i + 1]}</div>`).join('');
-  } else if (kind === 'tree') {
-    drawing = `<span class="diagram-node diagram-root">${E(labels[0])}</span><div class="diagram-branches">${nodes.slice(1).join('')}</div>`;
-  } else {
-    drawing = nodes.join('');
+function pickVisualVariant(lesson) {
+  const { kind } = lesson.diagram;
+  const m = (lesson.module || '').toLowerCase();
+  if (kind === 'pair') return 'split-compare';
+  if (m.includes('database') || m.includes('sql') || m.includes('custom') || m.includes('special')) {
+    return 'schema-er';
   }
-  return `<figure class="study-figure" data-diagram><figcaption>${E(question)}</figcaption><p class="figure-hint"><span>${lesson.id === 'INTRO01' ? 'Tap a record to see what it tells you.' : 'Select a tile to explore it.'}</span><span class="figure-progress" data-explored>Explored 1 of ${labels.length - first}</span></p><div role="group" aria-label="${E(question)}" class="diagram-canvas diagram-${kind}">${drawing}</div><div class="diagram-explanation" aria-live="polite"><b>${E(labels[first])}</b><p>${E(lesson.diagramNotes[first])}</p><small><strong>Why it matters</strong> · <span data-reason-text>${E(reason(first))}</span></small></div></figure>`;
+  if (m.includes('preventive') || m.includes('inspection') || m.includes('equipment')) {
+    return 'orbital-ring';
+  }
+  if (m.includes('work') || m.includes('purchasing') || m.includes('implementation')) {
+    return 'curved-journey';
+  }
+  if (kind === 'tree') return 'radial-hub';
+  return 'stepper-ledger';
+}
+
+function diagramExplorer(lesson) {
+  const { kind, question, labels, icons, answer } = lesson.diagram;
+  const first = kind === 'tree' ? 1 : 0;
+  const variant = pickVisualVariant(lesson);
+  const pumpReasons = ['', 'Use the history to decide whether this is a recurring fault.', 'Use the order to verify the repair and its labor cost.', 'Use the issue to trace the spare from stores to this repair.'];
+  const reason = index => lesson.id === 'INTRO01' ? pumpReasons[index] : answer || lesson.verify;
+  const nodeBtn = (label, i, extraCls = '') =>
+    `<button type="button" class="diagram-node ${extraCls}" data-diagram-node="${i}" aria-pressed="${i === first}"${i === first ? ' data-seen' : ''} data-note="${E(lesson.diagramNotes[i])}" data-reason="${E(reason(i))}"><i class="node-dot" aria-hidden="true"></i><span class="node-number" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="node-label">${E(label)}</span></button>`;
+
+  let drawing = '';
+  if (variant === 'split-compare') {
+    const leftNodes = [0, 1].filter(i => labels[i]).map(i => nodeBtn(labels[i], i, 'is-compare-node')).join('');
+    const rightNodes = [2, 3].filter(i => labels[i]).map(i => nodeBtn(labels[i], i, 'is-compare-node')).join('');
+    drawing = `<div class="vis-split">`
+      + `<div class="vis-split-col is-left">${icons?.[0] ? `<svg class="slide-icon" aria-hidden="true"><use href="data/lesson-illustrations.svg#${E(icons[0])}"></use></svg>` : ''}${leftNodes}</div>`
+      + `<div class="vis-split-vs" aria-hidden="true">↔</div>`
+      + `<div class="vis-split-col is-right">${icons?.[1] ? `<svg class="slide-icon" aria-hidden="true"><use href="data/lesson-illustrations.svg#${E(icons[1])}"></use></svg>` : ''}${rightNodes}</div>`
+      + `</div>`;
+  } else if (variant === 'radial-hub') {
+    const branches = labels.slice(1);
+    const count = branches.length || 1;
+    const svgLines = branches.map((_, idx) => {
+      const x2 = Math.round(((idx + 0.5) / count) * 400);
+      return `<path class="vis-hub-edge" pathLength="1" d="M200 18 C200 54, ${x2} 36, ${x2} 78"/>`;
+    }).join('');
+    drawing = `<div class="vis-hub">`
+      + `<div class="vis-hub-root"><span class="vis-hub-tag">Core Record</span><strong>${E(labels[0])}</strong></div>`
+      + `<svg class="vis-hub-wires" viewBox="0 0 400 84" preserveAspectRatio="none" aria-hidden="true">${svgLines}</svg>`
+      + `<div class="vis-hub-satellites">${branches.map((lbl, idx) => nodeBtn(lbl, idx + 1, 'is-satellite')).join('')}</div>`
+      + `</div>`;
+  } else if (variant === 'orbital-ring') {
+    const stepLabels = kind === 'tree' ? labels.slice(1) : labels;
+    const offset = kind === 'tree' ? 1 : 0;
+    const n = stepLabels.length;
+    const dots = stepLabels.map((_, idx) => {
+      const ang = (-Math.PI / 2) + (idx * 2 * Math.PI / Math.max(n, 1));
+      const cx = (120 + 82 * Math.cos(ang)).toFixed(1);
+      const cy = (120 + 82 * Math.sin(ang)).toFixed(1);
+      return `<circle class="vis-orbit-pt${idx === 0 ? ' is-on' : ''}" cx="${cx}" cy="${cy}" r="7"/>`;
+    }).join('');
+    drawing = `<div class="vis-orbital">`
+      + `<div class="vis-orbit-dial" aria-hidden="true"><svg viewBox="0 0 240 240"><circle class="vis-orbit-track" cx="120" cy="120" r="82"/><circle class="vis-orbit-arc" cx="120" cy="120" r="82" pathLength="1"/><text x="120" y="114" class="vis-orbit-kicker">${E(lesson.id)}</text><text x="120" y="136" class="vis-orbit-sub">${n} stages</text>${dots}</svg></div>`
+      + `<div class="vis-orbit-list">${stepLabels.map((lbl, idx) => nodeBtn(lbl, idx + offset, 'is-orbit-node')).join('')}</div>`
+      + `</div>`;
+  } else if (variant === 'curved-journey') {
+    const stepLabels = kind === 'tree' ? labels.slice(1) : labels;
+    const offset = kind === 'tree' ? 1 : 0;
+    drawing = `<div class="vis-journey">`
+      + `<svg class="vis-journey-svg" viewBox="0 0 600 72" preserveAspectRatio="none" aria-hidden="true"><path class="vis-journey-rail" d="M24 44 C150 10, 260 66, 390 28 S530 56, 576 28"/><path class="vis-journey-prog" pathLength="1" d="M24 44 C150 10, 260 66, 390 28 S530 56, 576 28"/></svg>`
+      + `<div class="vis-journey-steps">${stepLabels.map((lbl, idx) => nodeBtn(lbl, idx + offset, 'is-journey-node')).join('')}</div>`
+      + `</div>`;
+  } else if (variant === 'schema-er') {
+    const stepLabels = kind === 'tree' ? labels.slice(1) : labels;
+    const offset = kind === 'tree' ? 1 : 0;
+    drawing = `<div class="vis-schema">`
+      + (kind === 'tree' ? `<div class="vis-schema-head"><span>ENTITY · ${E(labels[0])}</span><code>PK / FK</code></div>` : '')
+      + `<div class="vis-schema-grid">${stepLabels.map((lbl, idx) => nodeBtn(lbl, idx + offset, 'is-schema-node')).join('')}</div>`
+      + `</div>`;
+  } else {
+    const stepLabels = kind === 'tree' ? labels.slice(1) : labels;
+    const offset = kind === 'tree' ? 1 : 0;
+    drawing = `<div class="vis-stepper">${stepLabels.map((lbl, idx) => nodeBtn(lbl, idx + offset, 'is-stepper-node')).join('')}</div>`;
+  }
+
+  return `<figure class="study-figure vis-variant-${variant}" data-diagram data-variant="${variant}"><figcaption>${E(question)}</figcaption><p class="figure-hint"><span>${lesson.id === 'INTRO01' ? 'Tap a record to see what it tells you.' : 'Select a node to inspect it.'}</span><span class="figure-progress" data-explored>Explored 1 of ${labels.length - first}</span></p><div role="group" aria-label="${E(question)}" class="diagram-canvas diagram-${kind}">${drawing}</div><div class="diagram-explanation" aria-live="polite"><b>${E(labels[first])}</b><p>${E(lesson.diagramNotes[first])}</p><small><strong>Why it matters</strong> · <span data-reason-text>${E(reason(first))}</span></small></div></figure>`;
 }
 
 const workStages = [
