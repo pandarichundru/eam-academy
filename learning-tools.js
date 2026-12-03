@@ -123,7 +123,7 @@ async function searchIndex() {
     add('Simulator', 'Stores & Stock Issues Simulator (R5STOCK)', 'simulator/stock', 'issue part reservation available on hand');
     add('Simulator', 'PO Receipts Simulator (R5RECEIPTS)', 'simulator/po', 'partial receipt purchase order');
     add('Simulator', 'Flex SQL Validation Sandbox', 'simulator/flex', 'flex sql trigger validation');
-    for (const x of practice.exercises) add('Exercise', x.title, 'exercise/' + x.id, x.prompt + ' ' + x.tables.join(' '));
+    for (const x of practice.exercises) add('Exercise', x.title, 'exercise/' + x.id, [x.prompt, x.reason, x.sql, /\bJOIN\b/i.test(x.sql) ? 'joins' : '', ...x.tables].filter(Boolean).join(' '));
     add('SQL example','Work orders without activities','sql/trace-left','missing activities unmatched left join');
     return entries;
   }).catch(error => { searchItems = null; throw error; });

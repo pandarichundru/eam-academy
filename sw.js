@@ -64,6 +64,7 @@ const files = [
   "field-guide.js",
   "index.html",
   "library.js",
+  "login.js",
   "manifest.webmanifest",
   "profiles.js",
   "sql-formatter/index.html",
@@ -81,7 +82,7 @@ const files = [
   "workshops.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '18';
+const version = prefix + '19';
 const cacheName = version + ':learner-workspace-v1';
 const referencePack = files.filter(path=>/^data\/(code|docs|tables)-\d+\.json$/.test(path));
 const figures = ['lesson-diagrams.json','lesson-notes.json','lesson-records.json'];
