@@ -6,7 +6,13 @@ function nextLearningTask() {
   if (lesson) return {route: 'lesson', id: lesson.id, label: 'Continue ' + lesson.title};
   const exercise = Number(read('lastExercise', 0));
   if (exercise) return {route: 'exercise', id: String(exercise), label: 'Continue exercise ' + exercise};
-  return {route: 'lesson', id: 'INTRO01', label: 'Start first lesson'};
+  if (done.length) {
+    const next = lessons.find(item => !done.includes(item.id));
+    if (next) return {route: 'lesson', id: next.id, label: 'Continue ' + next.title};
+    const last = lessons.find(item => item.id === done[done.length - 1]);
+    if (last) return {route: 'lesson', id: last.id, label: 'Review ' + last.title};
+  }
+  return {route: 'lesson', id: 'INTRO01', label: 'Start first lesson', firstVisit: true};
 }
 
 function resumeLink(task) {
@@ -22,7 +28,8 @@ function trackTask(route, id) {
   const selected = editor && ($('sqlExample')?.selectedOptions[0] || $('realSqlExample')?.selectedOptions[0]);
   const label = lesson ? 'Continue ' + lesson.title : route === 'exercise' ? 'Continue exercise ' + id :
     'Resume ' + (route === 'sql-real' ? 'restored' : 'synthetic') + ' SQL Lab' + (selected?.value ? ' · ' + selected.textContent : '');
-  write('resumeTask', {route, id, label});
+  const title = route === 'exercise' ? document.querySelector('.lab-question h1')?.textContent : undefined;
+  write('resumeTask', {route, id, label, title});
   const saved = read('workspaceDrafts', {})[key];
   if (editor && typeof saved === 'string') editor.value = saved;
   const offset = lesson ? read('readingPositions', {})[key] || 0 : 0;

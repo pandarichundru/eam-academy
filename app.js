@@ -108,60 +108,27 @@ function getIstGreeting(now = new Date()) {
   }
 }
 
-function profileWelcomeScreen() {
-  const cards = window.EAMProfiles.LEARNERS.map((p, idx) =>
-    `<li><button type="button" class="atlas-profile-btn" data-select-profile="${E(p.id)}" data-profile-name="${E(p.name)}">`
-    + `${E(p.name)}`
-    + `<span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>`
-    + `</button></li>`
-  ).join('');
-  return `<section class="atlas-login" aria-labelledby="welcomeHeading">`
-    + `<div class="atlas-login-top"><div class="atlas-logo"><i aria-hidden="true"></i>EAM Academy</div></div>`
-    + `<div class="atlas-login-stage">`
-    + `<h1 id="welcomeHeading">Who’s learning today?</h1>`
-    + `<p>Pick your name to jump back in.</p>`
-    + `<ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul>`
-    + `</div>`
-    + `<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path d="M0 240V150l140-60 90 40 150-90 120 80 130-50 160 70 150-110 140 80 130-40 120 70v120z" opacity=".35"/><path d="M0 240V195l180-50 160 40 200-70 180 60 220-40 180 50 160-30 160 40v45z" opacity=".85"/></svg></div>`
-    + `</section>`;
+function atlasMountains() {
+  return '<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path d="M0 240V150l140-60 90 40 150-90 120 80 130-50 160 70 150-110 140 80 130-40 120 70v120z"/><path d="M0 240V195l180-50 160 40 200-70 180 60 220-40 180 50 160-30 160 40v45z"/></svg></div>';
 }
 
-let istClockTimer = null;
-let welcomeCleanup = () => { };
-function stopWelcomeIstClock() {
-  if (istClockTimer) { clearInterval(istClockTimer); istClockTimer = null; }
-  welcomeCleanup();
-  welcomeCleanup = () => { };
+function profileWelcomeScreen() {
+  const cards = window.EAMProfiles.LEARNERS.map(profile =>
+    `<li><button type="button" class="atlas-profile-btn" data-select-profile="${E(profile.id)}">
+      ${E(profile.name)}<span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+    </button></li>`
+  ).join('');
+  return `<section class="atlas-login" aria-labelledby="welcomeHeading">
+    <div class="atlas-login-top"><div class="atlas-logo"><i aria-hidden="true"></i>EAM Academy</div></div>
+    <div class="atlas-login-stage"><div class="atlas-login-copy">
+      <h1 id="welcomeHeading">Who’s learning today?</h1>
+      <p>Choose your name to open your field guide.</p>
+    </div><ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul></div>
+    ${atlasMountains()}</section>`;
 }
-function startWelcomeIstClock() {
-  stopWelcomeIstClock();
-  const timeFmt = new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true
-  });
-  const dateFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kolkata',
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
-  const renderTick = () => {
-    const timeEl = document.getElementById('welcomeIstTime');
-    const dateEl = document.getElementById('welcomeIstDate');
-    const greetEl = document.getElementById('welcomeGreeting');
-    if (!timeEl || !dateEl) { stopWelcomeIstClock(); return; }
-    const now = new Date();
-    timeEl.textContent = timeFmt.format(now);
-    dateEl.textContent = '· ' + dateFmt.format(now);
-    if (greetEl && !greetEl.dataset.locked) greetEl.textContent = getIstGreeting(now);
-  };
-  renderTick();
-  istClockTimer = setInterval(renderTick, 1000);
-}
+
+let welcomeCleanup = () => {};
+let enteringHomeFromPicker = false;
 
 const roles = {
   'Beginner': ['Introduction to EAM', 'Fundamentals', 'Equipment management', 'Work management'],
@@ -2207,22 +2174,16 @@ async function route() {
   let id = '';
   try { id = pos < 0 ? '' : decodeURIComponent(hash.slice(pos + 1)); } catch { }
   renderProfileMenu();
-  stopWelcomeIstClock();
+  welcomeCleanup();
+  welcomeCleanup = () => {};
+  if (r !== 'home') enteringHomeFromPicker = false;
   if (window.EAMProfiles && (!window.EAMProfiles.getActiveProfileId() || r === 'profiles')) {
     document.body.dataset.view = 'profiles';
     renderNav('home', '');
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
-    startWelcomeIstClock();
     const cards = [...main.querySelectorAll('[data-select-profile]')];
     main.focus({ preventScroll: true });
-    const heroEl = main.querySelector('.profile-login-hero');
-    const onPointerMove = e => {
-      if (!heroEl) return;
-      const rect = heroEl.getBoundingClientRect();
-      heroEl.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
-      heroEl.style.setProperty('--my', (e.clientY - rect.top) + 'px');
-    };
     const onKeyDown = e => {
       if (document.body.dataset.view !== 'profiles' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -2232,38 +2193,25 @@ async function route() {
         cards[idx].click();
       }
     };
-    heroEl?.addEventListener('pointermove', onPointerMove);
+    welcomeCleanup = () => document.removeEventListener('keydown', onKeyDown);
     document.addEventListener('keydown', onKeyDown);
-    welcomeCleanup = () => {
-      heroEl?.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('keydown', onKeyDown);
-    };
     let selecting = false;
     cards.forEach(btn => {
       btn.onclick = () => {
         if (selecting) return;
         selecting = true;
         const pid = btn.dataset.selectProfile;
-        const name = btn.dataset.profileName || '';
-        cards.forEach(c => c.classList.remove('on'));
         btn.classList.add('on');
-        const statusEl = btn.querySelector('em');
-        if (statusEl) statusEl.textContent = 'Opening your workspace…';
-        const greetEl = $('welcomeGreeting');
-        if (greetEl && name) {
-          greetEl.dataset.locked = '1';
-          greetEl.textContent = 'Welcome, ' + name + '.';
-        }
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(() => {
-          stopWelcomeIstClock();
-          window.EAMProfiles.setActiveProfileId(pid);
-          reloadProfileState();
-          renderProfileMenu();
-          window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
-          if (r === 'profiles') location.hash = 'home';
-          else route();
-        }, reduced ? 0 : 200);
+        enteringHomeFromPicker = r === 'profiles' || r === 'home';
+        window.EAMProfiles.setActiveProfileId(pid);
+        reloadProfileState();
+        renderProfileMenu();
+        window.EAMProfiles.pullFromSupabase(pid, () => {
+          if (window.EAMProfiles.getActiveProfileId() !== pid) return;
+          reloadProfileState(); renderProfileMenu(); route();
+        });
+        if (r === 'profiles') location.hash = 'home';
+        else route();
       };
     });
     return;
@@ -2285,7 +2233,10 @@ async function route() {
     if (current !== generation) return;
     renderNav(r, id);
     switch (r) {
-      case 'home': main.innerHTML = fieldHome(); break;
+      case 'home':
+        main.innerHTML = fieldHome(enteringHomeFromPicker);
+        enteringHomeFromPicker = false;
+        break;
       case 'method': main.innerHTML = methodPage(); break;
       case 'architecture': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.architecturePage(id) : H('Architecture', 'Unavailable'); break;
       case 'troubleshoot': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.troubleshootPage(id) : H('Troubleshooting', 'Unavailable'); break;
