@@ -1426,6 +1426,7 @@ body[data-view="home"] {
 #guideOutput h2, .lesson-content :is(button,select,input,textarea,summary,a) { scroll-margin-block:calc(var(--sticky-top) + 4rem) 5rem; }
 @media (max-width:768px) {
   .guide-choice { display:flex; }
+  #menu, .subbar form button, .search-field input, #offlineReadiness button,
   .lesson-content a.taglink, .continuity-bar button, .sim-field :is(input,select) { min-height:44px; white-space:normal; }
   .study-figure .diagram-explanation { scroll-margin-block:calc(var(--sticky-top) + 4rem) 5rem; }
 }

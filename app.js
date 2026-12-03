@@ -33,54 +33,10 @@ reloadProfileState();
 const motionCalm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = () => window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-function svgEl(tag, attrs, parent) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const k in attrs) node.setAttribute(k, attrs[k]);
-  if (parent) parent.append(node);
-  return node;
-}
-
-function mountOrbitsAndWaves(host, { waveModes = ['', 'w2'] } = {}) {
-  if (!host || host.querySelector(':scope > svg.orbits')) return;
-  const o = svgEl('svg', { class: 'orbits', viewBox: '0 0 1200 1200', 'aria-hidden': 'true' });
-  host.prepend(o);
-  [[270, 14], [400, 22], [540, 32]].forEach(([r, t], i) => {
-    svgEl('circle', { cx: 600, cy: 600, r }, o);
-    const g = svgEl('g', { class: 'spin', style: `--t:${t}s;animation-delay:-${i * 5}s` }, o);
-    svgEl('circle', { cx: 600, cy: 600, r, class: 'trail', transform: `rotate(${(-120 * 180 / Math.PI / r).toFixed(2)} 600 600)` }, g);
-    svgEl('circle', { cx: 600 + r, cy: 600, r: 6, class: 'dot' }, g);
-  });
-  waveModes.forEach(c => {
-    const w = svgEl('svg', { class: ('waves ' + c).trim(), viewBox: '0 0 2400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, host);
-    svgEl('path', {
-      d: c === 'w3'
-        ? 'M0 75Q150 15 300 75T600 75T900 75T1200 75T1500 75T1800 75T2100 75T2400 75V130H0Z'
-        : 'M0 60Q300 0 600 60T1200 60T1800 60T2400 60V130H0Z'
-    }, w);
-  });
-}
-
-function riseWords(node, text, start = 0) {
-  if (!node) return;
-  if (node.matches('h1')) node.setAttribute('aria-label', text);
-  node.textContent = '';
-  const parts = String(text ?? '').split(' ');
-  parts.forEach((t, k) => {
-    if (!t) return;
-    const w = document.createElement('span');
-    const i = document.createElement('i');
-    w.className = 'w';
-    w.setAttribute('aria-hidden', 'true');
-    i.textContent = t;
-    i.style.setProperty('--i', start + k);
-    w.append(i);
-    node.append(w, ' ');
-  });
-}
-
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
 
 let profileTransitionBusy = false;
+window.profileTransitionBusy = false;
 async function flyAvatar(fromRect, toTarget, text) {
   if (!fromRect || !toTarget || motionCalm()) return;
   const toRect = typeof toTarget.getBoundingClientRect === 'function' ? toTarget.getBoundingClientRect() : toTarget;
@@ -108,7 +64,7 @@ async function flyAvatar(fromRect, toTarget, text) {
 async function openProfileWithTransition(pid, cardEl, currentRoute) {
   if (profileTransitionBusy || !window.EAMProfiles) return;
   const calm = motionCalm();
-  profileTransitionBusy = true;
+  profileTransitionBusy = window.profileTransitionBusy = true;
   const curLogin = document.getElementById('login');
   const sourceAvatar = cardEl?.querySelector('.avatar');
   const inputRect = $('who')?.getBoundingClientRect();
@@ -173,7 +129,7 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
     overlay?.remove();
     document.getElementById('home')?.classList.remove('motion-paused');
     document.body.classList.remove('transitioning');
-    profileTransitionBusy = false;
+    profileTransitionBusy = window.profileTransitionBusy = false;
     updateNavChroming();
     document.getElementById('profileMenuBtn')?.focus({ preventScroll: true });
   }
@@ -185,7 +141,7 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
   const prevProfile = window.EAMProfiles.getActiveProfile();
   const navAvatar = document.querySelector('#profileMenu .profile-avatar');
   const fromRect = navAvatar ? navAvatar.getBoundingClientRect() : null;
-  profileTransitionBusy = true;
+  profileTransitionBusy = window.profileTransitionBusy = true;
   document.body.classList.add('transitioning');
   let overlay = null;
   try {
@@ -229,7 +185,7 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
     overlay?.getAnimations().forEach(a => a.cancel());
     overlay?.remove();
     document.body.classList.remove('transitioning');
-    profileTransitionBusy = false;
+    profileTransitionBusy = window.profileTransitionBusy = false;
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (focusNew) {
       document.getElementById('who')?.focus({ preventScroll: true });
@@ -335,37 +291,6 @@ function getIstGreeting(now = new Date()) {
   }
 }
 
-function profileWelcomeScreen() {
-  const allProfiles = window.EAMProfiles.getProfiles ? window.EAMProfiles.getProfiles() : window.EAMProfiles.LEARNERS;
-  const hint = allProfiles.length <= 3 ? 'Press 1, 2, or 3' : `Press 1–${Math.min(allProfiles.length, 9)} to select`;
-  const cards = allProfiles.map((profile, idx) =>
-    `<button type="button" class="person" data-select-profile="${E(profile.id)}" aria-label="Open ${E(profile.name)} profile">
-      <span class="row"><span class="avatar" aria-hidden="true">${E(profile.initials)}</span>${idx < 9 ? `<kbd aria-hidden="true">${idx + 1}</kbd>` : ''}</span>
-      <span class="row"><b>${E(profile.name)}</b><span class="go" aria-hidden="true">›</span></span>
-    </button>`
-  ).join('');
-  return `<section id="login" class="sky login-surface" aria-labelledby="welcomeHeading">
-    <div class="aurora a" aria-hidden="true"></div><div class="aurora b" aria-hidden="true"></div>
-    <div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true"></span><span>EAM Academy</span></div><span class="pill">HxGN EAM · Infor 11.6 Field Guide</span></div>
-    <div class="hello">
-      <span class="pill in">Interactive Training &amp; Offline SQL Workspace</span>
-      <h1 class="rise" id="welcomeHeading">Who’s learning today?</h1>
-      <p class="in" style="--d:.5s">Select your profile to open your curriculum, live SQL labs, and saved notes.</p>
-      <div class="picker in" style="--d:.65s">
-        <header><span>Choose a learner profile</span><span id="shortcutHint">${E(hint)}</span></header>
-        <div class="people" aria-label="Saved learner profiles">${cards}</div>
-        <form id="form" novalidate>
-          <div class="create-field"><label for="who">Create or open a profile</label><input id="who" name="who" autocomplete="off" maxlength="30" placeholder="Enter your name" aria-describedby="err"></div>
-          <button class="btn primary" type="submit">Continue <span aria-hidden="true">→</span></button>
-          <div class="error" id="err" role="alert"></div>
-        </form>
-        <p class="local-note">No password required · Progress is saved separately on this device.</p>
-      </div>
-    </div>
-  </section>`;
-}
-
-let welcomeCleanup = () => {};
 let enteringHomeFromPicker = false;
 
 const roles = {
@@ -2428,12 +2353,12 @@ function renderAssess(m) {
 }
 
 async function route() {
-  if (!window.EAMProfiles) {
+  if (!window.EAMProfiles || !window.wireLoginSurface || !window.profileWelcomeScreen) {
     window.showStartupError?.();
     return;
   }
-  releaseCompanion();
-  stopTrackingTask();
+  if (typeof releaseCompanion === 'function') releaseCompanion();
+  if (typeof stopTrackingTask === 'function') stopTrackingTask();
   $('main').onclick = null;
   const current = ++generation;
   const hash = location.hash.slice(1) || document.body.dataset.initialRoute || 'home';
@@ -2442,69 +2367,25 @@ async function route() {
   let id = '';
   try { id = pos < 0 ? '' : decodeURIComponent(hash.slice(pos + 1)); } catch { }
   renderProfileMenu();
-  welcomeCleanup();
-  welcomeCleanup = () => {};
   if (r !== 'home') enteringHomeFromPicker = false;
   if (window.EAMProfiles && (!window.EAMProfiles.getActiveProfileId() || r === 'profiles')) {
+    const pending = window.consumePendingLogin?.();
+    if (pending) {
+      openProfileWithTransition(pending.id, pending.card, pending.currentRoute);
+      return;
+    }
     document.body.dataset.view = 'profiles';
     renderNav('home', '');
     loadCurriculum().catch(() => {});
     const main = $('main');
-    main.innerHTML = profileWelcomeScreen();
-    const loginHost = $('login');
-    mountOrbitsAndWaves(loginHost, { waveModes: ['', 'w2'] });
-    if (profileTransitionBusy) loginHost.classList.add('settled');
-    else riseWords($('welcomeHeading'), 'Who’s learning today?');
-    const cards = [...main.querySelectorAll('[data-select-profile]')];
-    const whoInput = $('who');
-    const errEl = $('err');
-    main.focus({ preventScroll: true });
-    const onKeyDown = e => {
-      if (document.body.dataset.view !== 'profiles' || profileTransitionBusy || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName)) return;
-      const idx = Number(e.key) - 1;
-      if (Number.isInteger(idx) && idx >= 0 && idx < cards.length) {
-        e.preventDefault();
-        cards[idx].click();
-      }
-    };
-    welcomeCleanup = () => document.removeEventListener('keydown', onKeyDown);
-    document.addEventListener('keydown', onKeyDown);
-    cards.forEach(btn => {
-      btn.addEventListener('pointermove', e => {
-        const rect = btn.getBoundingClientRect();
-        btn.style.setProperty('--x', (e.clientX - rect.left) + 'px');
-        btn.style.setProperty('--y', (e.clientY - rect.top) + 'px');
+    const early = main.querySelector('#login[data-early-login]');
+    if (early) delete early.dataset.earlyLogin;
+    if (window.wireLoginSurface) {
+      window.wireLoginSurface(main, r, {
+        settled: profileTransitionBusy,
+        reuseExisting: !!early,
+        onSelect: openProfileWithTransition
       });
-      btn.onclick = () => {
-        if (profileTransitionBusy) return;
-        btn.classList.add('on');
-        openProfileWithTransition(btn.dataset.selectProfile, btn, r);
-      };
-    });
-    if (whoInput) {
-      whoInput.oninput = () => {
-        if (errEl) errEl.textContent = '';
-        whoInput.removeAttribute('aria-invalid');
-      };
-    }
-    const form = $('form');
-    if (form) {
-      form.onsubmit = e => {
-        e.preventDefault();
-        if (profileTransitionBusy) return;
-        const clean = String(whoInput?.value || '').trim().replace(/\s+/g, ' ');
-        if (!clean) {
-          if (errEl) errEl.textContent = 'Enter your name to continue.';
-          whoInput?.setAttribute('aria-invalid', 'true');
-          whoInput?.focus();
-          return;
-        }
-        const profile = window.EAMProfiles.createOrFindProfile(clean);
-        if (!profile) return;
-        const matchCard = cards.find(c => c.dataset.selectProfile === profile.id) || null;
-        openProfileWithTransition(profile.id, matchCard, r);
-      };
     }
     return;
   }

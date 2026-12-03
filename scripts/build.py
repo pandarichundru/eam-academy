@@ -694,6 +694,7 @@ def copy_assets():
         'asset-lifecycle.html',
         'sql-tutorial.js',
         'profiles.js',
+        'login.js',
         'learning-tools.js',
         'certificates.js',
         'architecture-academy.js',
