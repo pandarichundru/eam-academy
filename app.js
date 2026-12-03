@@ -1122,7 +1122,7 @@ function lessonPage(id) {
     + (sqlReading[id] ? '<section class="section"><h2>How to read this query</h2><div class="callout-panel"><strong>' + E(sqlReading[id][0]) + '</strong><p class="mt-sm">' + E(sqlReading[id][1]) + '</p><h3>Try a variation</h3><p class="mb-sm">' + E(sqlReading[id][2]) + '</p></div></section>' : '')
     + (sqlDeepDive[id] ? `<section class="section"><h2>Engineering deep-dive · Grain, Execution &amp; Anti-Patterns</h2><div class="panel mb-md"><p><strong>Output grain:</strong> ${E(sqlDeepDive[id].grain)}</p><p><strong>Logical execution order:</strong> <code>${E(sqlDeepDive[id].execOrder)}</code></p><p class="muted mb-sm"><strong>Performance &amp; indexing:</strong> ${E(sqlDeepDive[id].perf)}</p>${sqlDeepDive[id].realTable ? A('sql-real/' + U(sqlDeepDive[id].realTable), 'Inspect ' + sqlDeepDive[id].realTable + ' in Real-Data SQL Lab', 'button') : ''}</div><h3>Clause-by-clause breakdown</h3>${table(['SQL Clause', 'What it does & why'], sqlDeepDive[id].clauses)}<h3 class="mt-md">Column meanings in EAM 11.6</h3>${table(['Column', 'Meaning & key role'], sqlDeepDive[id].columns)}<h3 class="mt-md">Broken anti-pattern vs. production rule</h3><div class="note warn">${ICON_ALERT}<div><pre class="mb-sm">${E(sqlDeepDive[id].antiPattern.bad)}</pre><p class="mb-sm">${E(sqlDeepDive[id].antiPattern.why)}</p></div></div><details class="mt-sm"><summary>Senior engineer self-check: ${E(sqlDeepDive[id].interview[0])}</summary><p>${E(sqlDeepDive[id].interview[1])}</p></details></section>` : '')
     + `<section class="section"><h2>What you will learn</h2><p>${glossaryText(l.concept)}</p>${fpCard}</section>`
-    + `<section class="section"><h2>Business scenario</h2><div class="scenario">${glossaryText(l.scenario)}</div><p class="muted">Fictional PLANT01 example for learning; not a live EAM transaction.</p></section>`
+    + `<section class="section"><h2>Business scenario</h2><div class="scenario-card"><div class="scenario-head"><span class="scenario-badge">PLANT01 · Practical Scenario</span><span class="pill">${E(l.module)}</span></div><div class="scenario">${glossaryText(l.scenario)}</div><p class="scenario-note muted">Fictional PLANT01 operational scenario for learning; trace the linked records below.</p></div></section>`
     + socraticBox
     + (l.reading ? '<section class="section"><h2>Read the sources</h2><ul>' + l.reading.map(([label, url]) => '<li>' + ext(url, label) + '</li>').join('') + '</ul></section>' : '')
     + `${more.context ? `<section class="section"><h2>How it works</h2>${more.context.map(x => `<p>${E(x)}</p>`).join('')}${more.flow ? `<div class="diagram">${more.flow.map((v, idx) => `${idx ? `<span class="diagram-arrow" aria-hidden="true">${ICON_FLOW_ARROW}</span>` : ''}<span>${E(v)}</span>`).join('')}</div>` : ''}</section>` : ''}`
@@ -2200,6 +2200,7 @@ async function route() {
   stopWelcomeIstClock();
   if (window.EAMProfiles && (!window.EAMProfiles.getActiveProfileId() || r === 'profiles')) {
     document.body.dataset.view = 'profiles';
+    loadCurriculum().catch(() => {});
     renderNav('home', '');
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
@@ -2244,16 +2245,16 @@ async function route() {
           greetEl.dataset.locked = '1';
           greetEl.textContent = 'Welcome, ' + name + '.';
         }
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(() => {
-          stopWelcomeIstClock();
-          window.EAMProfiles.setActiveProfileId(pid);
+        stopWelcomeIstClock();
+        window.EAMProfiles.setActiveProfileId(pid);
+        reloadProfileState();
+        renderProfileMenu();
+        window.EAMProfiles.pullFromSupabase(pid, () => {
           reloadProfileState();
           renderProfileMenu();
-          window.EAMProfiles.pullFromSupabase(pid, () => { reloadProfileState(); renderProfileMenu(); route(); });
-          if (r === 'profiles') location.hash = 'home';
-          else route();
-        }, reduced ? 0 : 200);
+        });
+        if (r === 'profiles') location.hash = 'home';
+        else route();
       };
     });
     return;
@@ -2269,9 +2270,12 @@ async function route() {
   document.body.dataset.view = r;
   const main = $('main');
   try {
-    main.innerHTML = '<p role="status">Opening page…</p>';
-    await Promise.all([loadCurriculum(), ...loadReferences(r)]);
-    if (current !== generation) return;
+    const needsFetch = !curriculumReady || referenceFiles.some(([path, pages]) => pages.includes(r) && !loadedRefPaths.has(path));
+    if (needsFetch) {
+      main.innerHTML = '<p role="status">Opening page…</p>';
+      await Promise.all([loadCurriculum(), ...loadReferences(r)]);
+      if (current !== generation) return;
+    }
     renderNav(r, id);
     switch (r) {
       case 'home': main.innerHTML = fieldHome(); break;
@@ -3061,6 +3065,8 @@ function fetchContent(path) {
     return response.json();
   });
 }
+let curriculumReady = false;
+const loadedRefPaths = new Set();
 function loadCurriculum() {
   if (!curriculumRequest) curriculumRequest = Promise.all(curriculumFiles.map(fetchContent))
     .then(([core, intro, en, fp, questions, diagrams, notes, records]) => {
@@ -3072,6 +3078,7 @@ function loadCurriculum() {
         (modules[l.module] ??= []).push(l);
       }
       lessons = all; groups = modules; enrichment = en; firstPrinciples = fp; quizzes = questions;
+      curriculumReady = true;
     }).catch(error => { curriculumRequest = null; throw error; });
   return curriculumRequest;
 }
@@ -3084,7 +3091,7 @@ const referenceFiles = [
 const referenceRequests = new Map();
 function loadReferences(page) {
   return referenceFiles.filter(([, pages]) => pages.includes(page)).map(([path,, assign]) => {
-    if (!referenceRequests.has(path)) referenceRequests.set(path, fetchContent(path).then(assign).catch(error => {
+    if (!referenceRequests.has(path)) referenceRequests.set(path, fetchContent(path).then(v => { assign(v); loadedRefPaths.add(path); }).catch(error => {
       referenceRequests.delete(path); throw error;
     }));
     return referenceRequests.get(path);

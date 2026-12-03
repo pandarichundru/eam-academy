@@ -80,9 +80,9 @@ function fieldHome() {
   return `<div class="home-content">`
     + `<section class="atlas-hero" aria-label="Welcome">`
     + `<div class="atlas-hero-inner">`
-    + `<span class="atlas-hero-pill">${E(greet)}${profile ? ', ' + E(profile.name) : ''} · ${count} of ${lessons.length} lessons</span>`
-    + `<h1>Learn enterprise asset management, one lifecycle at a time</h1>`
-    + `<p>Follow the records that connect each stage, from purchase to retirement across ${lessons.length} lessons, 110 SQL challenges, and 1,713 real tables.</p>`
+    + `<span class="atlas-hero-pill">${count} of ${lessons.length} lessons · ${pct}% complete</span>`
+    + `<h1 class="atlas-greet-big">${E(greet)}${profile ? ', ' + E(profile.name) : ''}.</h1>`
+    + `<p class="atlas-hero-lead">Learn enterprise asset management, one lifecycle at a time — ${lessons.length} lessons, 110 SQL challenges, and 1,713 real EAM 11.6 tables.</p>`
     + `<div class="atlas-hero-cta">`
     + `<a class="atlas-btn-light" href="#${E(resumeLink(resume))}">${E(resume.label)} →</a>`
     + `<a class="atlas-btn-ghost" href="#learn">Browse curriculum</a>`
