@@ -68,6 +68,7 @@ function fieldHome(fromPicker) {
   const resume = nextLearningTask();
   const profile = window.EAMProfiles?.getActiveProfile();
   const count = lessons.filter(l => done.includes(l.id)).length;
+  const pct = lessons.length ? Math.round((count / lessons.length) * 100) : 0;
   const greet = typeof getIstGreeting === 'function' ? getIstGreeting().replace(/\.$/, '') : 'Welcome back';
   const lesson = resume.route === 'lesson' && lessons.find(item => item.id === resume.id);
   const isExercise = resume.route === 'exercise';
@@ -75,33 +76,81 @@ function fieldHome(fromPicker) {
   const action = resume.firstVisit ? 'Start first lesson' : lesson ? 'Resume lesson' :
     isExercise ? 'Continue exercise ' + resume.id : 'Resume SQL lab';
   const entryTiles = [
-    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Follow the work from an EAM screen to the record it changes.'],
-    ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query restored R5 tables and test your joins against real schema keys.'],
-    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports on training data with instant grading.'],
-    ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Look up triggers, procedures, ER diagrams, and R5/U5 mappings.']
+    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Follow the work from an EAM screen to the record it changes.', 'featured'],
+    ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query restored R5 tables and test your joins against real schema keys.', 'sql'],
+    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports on training data with instant grading.', 'std'],
+    ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Look up triggers, procedures, ER diagrams, and R5/U5 mappings.', 'std']
   ];
   const lifecycle = `<section class="atlas-stage" aria-label="The asset lifecycle"><div class="atlas-frame">
-    <div class="atlas-frame-head"><span class="atlas-frame-badge">Interactive asset lifecycle · 7 stages</span>${aboutMethodLink()}</div>
+    <div class="atlas-frame-head">
+      <div class="atlas-frame-title"><span class="atlas-window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="atlas-frame-badge">Interactive asset lifecycle · 7 stages</span></div>
+      ${aboutMethodLink()}
+    </div>
     <iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>
     </div></section>`;
-  const workspaces = `<section class="atlas-workspaces" aria-labelledby="workspaceHeading"><h2 id="workspaceHeading" class="atlas-section-title">Choose where to work</h2>
-    <div class="grid home-tiles">${entryTiles.map(([route, name, meta, icon, description]) =>
-      `<a class="tile entry-tile" href="#${route}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span>
-      <span class="pill tabular">${E(meta)}</span></div><h3>${E(name)}</h3><p>${E(description)}</p>
-      <span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span></a>`).join('')}</div></section>`;
+  const workspaces = `<section class="atlas-workspaces" aria-labelledby="workspaceHeading">
+    <div class="atlas-section-head">
+      <span class="eyebrow">Workspaces</span>
+      <h2 id="workspaceHeading" class="atlas-section-title">Choose where to work</h2>
+      <p class="atlas-section-sub">Four focused environments built around real HxGN &amp; Infor EAM screens, records, and SQL schemas.</p>
+    </div>
+    <div class="grid home-tiles">${entryTiles.map(([route, name, meta, icon, description, kind]) => {
+      const extra = kind === 'featured'
+        ? `<div class="entry-chips" aria-hidden="true"><span>Fundamentals</span><span>Work</span><span>Preventive</span><span>Materials</span><span>Database &amp; SQL</span></div>`
+        : kind === 'sql'
+          ? `<pre class="entry-sql-preview" aria-hidden="true"><code><span class="kw">SELECT</span> EVT_CODE, EVT_STATUS\n<span class="kw">FROM</span> R5EVENTS\n<span class="kw">WHERE</span> EVT_TYPE = <span class="str">'JOB'</span>;</code></pre>`
+          : '';
+      return `<a class="tile entry-tile entry-tile--${kind}" href="#${route}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span>
+      <span class="pill tabular">${E(meta)}</span></div><h3>${E(name)}</h3><p>${E(description)}</p>${extra}
+      <span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span></a>`;
+    }).join('')}</div></section>`;
+  const homeFooter = `<footer class="atlas-home-footer" aria-label="Academy directory">
+    <div class="atlas-footer-brand">
+      <div class="atlas-logo"><i aria-hidden="true"></i><span>EAM Academy</span></div>
+      <p>Independent HxGN &amp; Infor EAM 11.6 training, SQL practice lab, and technical dictionary.</p>
+    </div>
+    <div class="atlas-footer-cols">
+      <div><h4>Practice &amp; Labs</h4>${A('practice', 'SQL Practice · 110')}${A('sql-real', 'Restored 11.6 SQL (1,713)')}<a href="sql-formatter/">Offline SQL Formatter</a></div>
+      <div><h4>Case Studies &amp; Flows</h4>${A('pump', 'Pump Case Study')}${A('flows', 'Business Process Flows')}${A('coverage', 'Curriculum Coverage')}</div>
+      <div><h4>Technical Reference</h4><a href="data/database-reference.html">Database Reference</a>${A('er/R5EVENTS', 'Visual ER Explorer')}${A('crosswalk', 'R5 &amp; U5 Crosswalk')}</div>
+    </div>
+  </footer>`;
   return `<div class="home-content">
-    <section class="atlas-hero" aria-label="Welcome"><div class="atlas-hero-inner">
-      <div class="atlas-hero-copy"><span class="atlas-greeting">${E(greet)}${profile ? ', ' + E(profile.name) : ''}</span>
-      <h1>Learn enterprise asset management, one lifecycle at a time</h1>
-      <p>Follow the records from purchase to retirement across ${lessons.length} lessons, 110 SQL challenges, and 1,713 real tables.</p></div>
-      <article class="atlas-task"><span class="atlas-task-meta">${resume.firstVisit ? 'Your first lesson' : 'Continue learning'} · ${E(lesson?.id || (isExercise ? 'Exercise ' + resume.id : 'SQL'))}</span>
-      <h2>${E(title)}</h2><p>${E(lesson?.module || (isExercise ? 'SQL practice' : 'SQL workspace'))} · ${count} of ${lessons.length} lessons complete</p>
-      <div class="atlas-task-actions"><a class="atlas-primary${fromPicker ? ' from-picker' : ''}" href="#${E(resumeLink(resume))}" aria-label="${E(action + ' · ' + title)}">${E(action)} ${ICON_ARROW_RIGHT}</a>
-      <a class="atlas-secondary" href="#learn">Browse curriculum</a></div></article>
-    </div>${atlasMountains()}</section>
+    <section class="atlas-hero" aria-label="Welcome">
+      <div class="atlas-sky-glow" aria-hidden="true"></div>
+      <div class="atlas-hero-inner">
+        <div class="atlas-hero-copy">
+          <div class="atlas-hero-pills">
+            <span class="atlas-greeting"><i class="atlas-live-dot" aria-hidden="true"></i>${E(greet)}${profile ? ', ' + E(profile.name) : ''}</span>
+            <span class="atlas-hero-badge">HxGN · Infor EAM 11.6</span>
+          </div>
+          <h1>Learn enterprise asset management, one lifecycle at a time</h1>
+          <p>Follow the records from purchase to retirement across ${lessons.length} lessons, 110 SQL challenges, and 1,713 real tables.</p>
+          <div class="atlas-hero-metrics" aria-label="Academy scope">
+            <span><strong>${lessons.length}</strong> lessons</span>
+            <span><strong>1,713</strong> real R5 tables</span>
+            <span><strong>4,034</strong> triggers &amp; procs</span>
+          </div>
+        </div>
+        <article class="atlas-task">
+          <div class="atlas-task-top">
+            <span class="atlas-task-meta">${resume.firstVisit ? 'Your first lesson' : 'Continue learning'} · ${E(lesson?.id || (isExercise ? 'Exercise ' + resume.id : 'SQL'))}</span>
+            <span class="atlas-task-pct tabular">${pct}%</span>
+          </div>
+          <h2>${E(title)}</h2>
+          <p>${E(lesson?.module || (isExercise ? 'SQL practice' : 'SQL workspace'))} · ${count} of ${lessons.length} lessons complete</p>
+          <div class="atlas-task-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
+          <div class="atlas-task-actions">
+            <a class="atlas-primary${fromPicker ? ' from-picker' : ''}" href="#${E(resumeLink(resume))}" aria-label="${E(action + ' · ' + title)}"><span>${E(action)}</span><span class="atlas-btn-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span></a>
+            <a class="atlas-secondary" href="#learn">Browse curriculum</a>
+          </div>
+        </article>
+      </div>
+      ${atlasMountains()}
+    </section>
     <div class="atlas-home-body">${resume.firstVisit ? lifecycle + workspaces : workspaces + lifecycle}
     ${learningDashboard()}
-    <div class="row footer-links mt-md">` + A('practice', 'SQL Practice · 110') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump', 'Pump Case Study') + A('coverage', 'Inspect curriculum coverage') + A('flows', 'Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div></div>';
+    ${homeFooter}</div></div>`;
 }
 let outlineObserver;
 function attachLessonContents() {

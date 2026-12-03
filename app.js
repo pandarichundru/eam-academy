@@ -109,21 +109,36 @@ function getIstGreeting(now = new Date()) {
 }
 
 function atlasMountains() {
-  return '<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path d="M0 240V150l140-60 90 40 150-90 120 80 130-50 160 70 150-110 140 80 130-40 120 70v120z"/><path d="M0 240V195l180-50 160 40 200-70 180 60 220-40 180 50 160-30 160 40v45z"/></svg></div>';
+  return '<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 260" preserveAspectRatio="none"><defs><linearGradient id="atlasMist1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DCEBFF" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.96"/></linearGradient><linearGradient id="atlasMist2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BFD9FB" stop-opacity="0.78"/><stop offset="100%" stop-color="#F7FAFF" stop-opacity="0.98"/></linearGradient></defs><path fill="url(#atlasMist1)" d="M0 260V152C110 124 185 88 265 112C345 136 420 56 515 74C610 92 675 148 770 116C865 84 940 36 1045 68C1150 100 1230 140 1320 112C1375 94 1412 104 1440 118V260Z"/><path fill="url(#atlasMist2)" d="M0 260V196C140 164 250 148 360 174C470 200 570 124 700 146C830 168 920 198 1060 156C1195 116 1320 152 1440 178V260Z"/></svg></div>';
 }
 
 function profileWelcomeScreen() {
-  const cards = window.EAMProfiles.LEARNERS.map(profile =>
-    `<li><button type="button" class="atlas-profile-btn" data-select-profile="${E(profile.id)}">
-      ${E(profile.name)}<span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+  const cards = window.EAMProfiles.LEARNERS.map((profile, idx) =>
+    `<li style="--stagger:${idx}"><button type="button" class="atlas-profile-btn" data-select-profile="${E(profile.id)}">
+      <span class="atlas-profile-name">${E(profile.name)}</span>
+      <span class="atlas-profile-meta"><kbd class="atlas-keycap" aria-hidden="true">${idx + 1}</kbd><span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span></span>
     </button></li>`
   ).join('');
   return `<section class="atlas-login" aria-labelledby="welcomeHeading">
-    <div class="atlas-login-top"><div class="atlas-logo"><i aria-hidden="true"></i>EAM Academy</div></div>
-    <div class="atlas-login-stage"><div class="atlas-login-copy">
-      <h1 id="welcomeHeading">Who’s learning today?</h1>
-      <p>Choose your name to open your field guide.</p>
-    </div><ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul></div>
+    <div class="atlas-sky-glow" aria-hidden="true"></div>
+    <div class="atlas-login-top">
+      <div class="atlas-logo"><i aria-hidden="true"></i><span>EAM Academy</span></div>
+      <span class="atlas-env-pill">HxGN EAM · Infor 11.6 Field Guide</span>
+    </div>
+    <div class="atlas-login-stage">
+      <div class="atlas-login-copy">
+        <span class="atlas-kicker">Interactive Training &amp; SQL Workspace</span>
+        <h1 id="welcomeHeading">Who’s learning today?</h1>
+        <p>Select your workspace profile to resume your lessons, SQL labs, and saved notes.</p>
+      </div>
+      <div class="atlas-login-card">
+        <div class="atlas-login-card-head">
+          <span>Choose learner</span>
+          <span class="atlas-key-hint">Press 1–3</span>
+        </div>
+        <ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul>
+      </div>
+    </div>
     ${atlasMountains()}</section>`;
 }
 
