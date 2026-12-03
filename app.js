@@ -78,10 +78,12 @@ function riseWords(node, text, start = 0) {
   });
 }
 
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+
 let profileTransitionBusy = false;
-async function flyAvatar(fromRect, toEl, text) {
-  if (!fromRect || !toEl || motionCalm()) return;
-  const toRect = toEl.getBoundingClientRect();
+async function flyAvatar(fromRect, toTarget, text) {
+  if (!fromRect || !toTarget || motionCalm()) return;
+  const toRect = typeof toTarget.getBoundingClientRect === 'function' ? toTarget.getBoundingClientRect() : toTarget;
   if (!fromRect.width || !toRect.width) return;
   const el = document.createElement('div');
   el.className = 'avatar-flight';
@@ -95,9 +97,9 @@ async function flyAvatar(fromRect, toEl, text) {
   document.body.append(el);
   try {
     await el.animate([
-      { transform: 'translate(0,0) scale(1)' },
-      { transform: `translate(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px) scale(${toRect.width / fromRect.width})`, opacity: 0.78 }
-    ], { duration: 670, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).finished;
+      { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
+      { transform: `translate3d(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px,0) scale(${toRect.width / fromRect.width})`, opacity: 0.78 }
+    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).finished;
   } catch {}
   el.remove();
 }
@@ -115,8 +117,6 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
     overlay = curLogin.cloneNode(true);
     overlay.removeAttribute('id');
     overlay.classList.add('transition-layer');
-    overlay.style.top = '0';
-    overlay.style.left = '0';
     overlay.scrollTop = window.scrollY || 0;
     overlay.inert = true;
     document.body.classList.add('transitioning');
@@ -133,23 +133,34 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
       renderProfileMenu();
       route();
     });
-    if (currentRoute === 'profiles') location.hash = 'home';
-    else await route();
+    if (currentRoute === 'profiles') {
+      try { history.replaceState(null, '', '#home'); } catch {}
+    }
+    await route();
     window.scrollTo({ top: 0, behavior: 'instant' });
     updateNavChroming();
     if (overlay && !calm) {
+      const homeEl = document.getElementById('home');
+      homeEl?.classList.add('motion-paused');
+      await nextFrame();
+      await nextFrame();
       const profile = window.EAMProfiles.getActiveProfile();
       const targetAv = document.querySelector('#profileMenu .profile-avatar');
       await Promise.all([
-        overlay.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], { duration: 760, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }).finished,
+        overlay.animate(
+          [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-105%,0)' }],
+          { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }
+        ).finished,
         flyAvatar(sourceRect, targetAv, profile?.initials || '?')
       ]);
+      homeEl?.classList.remove('motion-paused');
     }
   } catch (err) {
     console.warn(err);
   } finally {
     overlay?.getAnimations().forEach(a => a.cancel());
     overlay?.remove();
+    document.getElementById('home')?.classList.remove('motion-paused');
     document.body.classList.remove('transitioning');
     profileTransitionBusy = false;
     updateNavChroming();
@@ -167,27 +178,39 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
   document.body.classList.add('transitioning');
   let overlay = null;
   try {
-    window.EAMProfiles.setActiveProfileId('');
-    reloadProfileState();
-    renderProfileMenu();
-    await route();
-    const realLogin = document.getElementById('login');
-    if (!calm && realLogin && realLogin.animate) {
-      overlay = realLogin.cloneNode(true);
+    if (!calm && document.body.animate) {
+      const temp = document.createElement('div');
+      temp.innerHTML = profileWelcomeScreen();
+      overlay = temp.firstElementChild;
       overlay.removeAttribute('id');
       overlay.classList.add('transition-layer');
-      overlay.style.transform = 'translateY(-105%)';
       overlay.inert = true;
+      overlay.style.opacity = '0';
+      mountOrbitsAndWaves(overlay, { waveModes: ['', 'w2'] });
       document.body.append(overlay);
       const targetCard = prevProfile
         ? [...overlay.querySelectorAll('[data-select-profile]')].find(b => b.dataset.selectProfile === prevProfile.id)
         : null;
       const targetAv = targetCard?.querySelector('.avatar') || null;
+      const targetRect = targetAv ? targetAv.getBoundingClientRect() : null;
+      document.getElementById('home')?.classList.add('motion-paused');
+      await nextFrame();
+      overlay.style.opacity = '1';
       await Promise.all([
-        overlay.animate([{ transform: 'translateY(-105%)' }, { transform: 'translateY(0)' }], { duration: 760, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }).finished,
-        flyAvatar(fromRect, targetAv, prevProfile?.initials || '')
+        overlay.animate(
+          [{ transform: 'translate3d(0,-105%,0)' }, { transform: 'translate3d(0,0,0)' }],
+          { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }
+        ).finished,
+        flyAvatar(fromRect, targetRect, prevProfile?.initials || '')
       ]);
     }
+    window.EAMProfiles.setActiveProfileId('');
+    reloadProfileState();
+    renderProfileMenu();
+    try { history.replaceState(null, '', '#profiles'); } catch {}
+    await route();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await nextFrame();
   } catch (err) {
     console.warn(err);
   } finally {
@@ -310,7 +333,7 @@ function profileWelcomeScreen() {
       <span class="row"><b>${E(profile.name)}</b><span class="go" aria-hidden="true">›</span></span>
     </button>`
   ).join('');
-  return `<section id="login" class="sky" aria-labelledby="welcomeHeading">
+  return `<section id="login" class="sky login-surface" aria-labelledby="welcomeHeading">
     <div class="aurora a" aria-hidden="true"></div><div class="aurora b" aria-hidden="true"></div>
     <div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true"></span><span>EAM Academy</span></div><span class="pill">HxGN EAM · Infor 11.6 Field Guide</span></div>
     <div class="hello">
