@@ -810,3 +810,22 @@ body[data-view="home"] {
 .certificate-sheet, .cert-frame, .cert-recipient { border-color: var(--lab-edge); }
 .cert-frame { background: radial-gradient(circle at top right, var(--lab-tint), white 55%); }
 .cert-kicker, .cert-recipient, .cert-seal { color: var(--atlas-navy); }
+
+.guide-choice { display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .75rem; min-height:44px; cursor:pointer; }
+#prediction fieldset { min-width:0; margin:0 0 1rem; border:1px solid var(--border); border-radius:var(--r-md); }
+#guideOutput .changed-row td { background:var(--lab-tint); color:var(--atlas-navy); font-weight:600; }
+#guideOutput pre { overflow:auto; max-width:100%; }
+#guideOutput h2, .lesson-content :is(button,select,input,textarea,summary,a) { scroll-margin-block:calc(var(--sticky-top) + 4rem) 5rem; }
+@media (max-width:768px) {
+  .guide-choice { display:flex; }
+  .lesson-content a.taglink, .continuity-bar button, .sim-field :is(input,select) { min-height:44px; white-space:normal; }
+  .study-figure .diagram-explanation { scroll-margin-block:calc(var(--sticky-top) + 4rem) 5rem; }
+}
+#offlineReadiness, #offlineReadiness button, .continuity-bar button, [data-start-path] {
+  max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere;
+}
+.changed-field { border-inline-start:3px solid var(--interactive); background:var(--lab-tint); padding:.35rem .7rem; }
+.chip.button,.atlas-btn-light,.notes-card label,.notes-card select {
+  max-inline-size:100%; min-inline-size:0; white-space:normal; overflow-wrap:anywhere;
+}
+.notes-card label:has(select) { display:grid; gap:.35rem; margin-block-end:.6rem; }

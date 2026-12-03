@@ -94,7 +94,7 @@ async function searchIndex() {
       entries.push({kind, name, route, field, searchable:(name + ' ' + extra).toLowerCase()});
     }
     for (const t of tables) {
-      add('Table', t.name, 'table/' + U(t.name), t.title);
+      add('Table', t.name, 'table/' + U(t.name), t.title+(t.name==='R5EVENTS'?' work order':''));
       for (const c of t.cols) add('Field', c[0], '', t.name + ' ' + c[4], [t,c]);
     }
     for (const [kind,name,route] of technical) add(kind,name,route);
@@ -111,6 +111,7 @@ async function searchIndex() {
       for (const op of window.EAMArchitecture.ARCH_OPERATIONS) add('Architecture', op.title, 'architecture/' + U(op.id), op.layerSummary + ' ' + op.tables.join(' '));
       for (const tc of window.EAMArchitecture.TROUBLESHOOT_CASES) add('Troubleshoot', tc.symptom, 'troubleshoot/' + U(tc.id), tc.rootCause + ' ' + tc.causes.join(' '));
     }
+    for (const [key,c] of Object.entries(guidedCases)) add('Guided practice',c.title,'simulator/guide-'+key,c.table+' '+(c.row.order_id?'work order':''));
     add('Simulator', 'Work Orders Simulator (R5EVENTS)', 'simulator/wo', 'create close work order status');
     add('Simulator', 'Stores & Stock Issues Simulator (R5STOCK)', 'simulator/stock', 'issue part reservation available on hand');
     add('Simulator', 'PO Receipts Simulator (R5RECEIPTS)', 'simulator/po', 'partial receipt purchase order');
@@ -137,7 +138,11 @@ function openTaskSearch(initial = '') {
     if (!q) { status.textContent = 'Enter a name or describe a task.'; return; }
     status.textContent = 'Searching…';
     try {
-      const entries = await searchIndex();
+      let partial=false;
+      const entries = await searchIndex().catch(()=>{
+        partial=true;
+        return lessons.map(l=>({kind:'Lesson',name:l.title,route:'lesson/'+l.id,searchable:(l.title+' '+l.concept).toLowerCase()}));
+      });
       if (input.value.trim().toLowerCase() !== q || !dialog.open) return;
       const prefix = q.startsWith('@')?'Table':q.startsWith('#ex')?'Exercise':q.startsWith('>')?'Command':'';
       const term = q.slice(prefix==='Exercise'?3:prefix?1:0).trim();
@@ -146,13 +151,14 @@ function openTaskSearch(initial = '') {
         ...(marks.includes(l.id)?[{kind:'Bookmark',name:l.title,route:'lesson/'+l.id,searchable:l.title.toLowerCase()}]:[]),
         ...(notes[l.id]?[{kind:'Note',name:l.title,route:'lesson/'+l.id,searchable:(l.title+' '+notes[l.id]).toLowerCase()}]:[])
       ]);
-      const commands = [['Continue learning',resumeLink(nextLearningTask())],['Open SQL workbench','sql'],['Switch profile','profiles'],['Open database reference','database'],['Toggle theme','theme'],['Toggle sidebar','sidebar']];
+      const commands = [['Continue learning',resumeLink(nextLearningTask())],['Open SQL workbench','sql'],['Switch profile','profiles'],['Open database reference','database'],['Toggle sidebar','sidebar']];
       if ($('formatSQL')) commands.push(['Format SQL','format']);
       const corpus=prefix==='Command'?commands.map(([name,route])=>({kind:'Command',name,route,searchable:name.toLowerCase()})):[...personal,...entries];
       const hits = corpus.filter(x => (!prefix || x.kind===prefix) && words.every(w => x.searchable.includes(w)));
       const rank = x => x.name.toLowerCase() === term ? 0 : x.name.toLowerCase().startsWith(term) ? 1 : 2;
       hits.sort((a,b) => rank(a)-rank(b));
       status.textContent = hits.length ? 'Showing ' + Math.min(12,hits.length) + ' of ' + hits.length + ' matches.' : 'No matches in tasks or identifiers.';
+      if(partial)status.textContent+=' Technical index unavailable. Searching local lessons and personal items.';
       function highlight(name){
         const start=term?name.toLowerCase().indexOf(term):-1;
         return start<0?E(name):E(name.slice(0,start))+'<mark>'+E(name.slice(start,start+term.length))+'</mark>'+E(name.slice(start+term.length));

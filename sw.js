@@ -66,6 +66,9 @@ const files = [
   "library.js",
   "manifest.webmanifest",
   "profiles.js",
+  "sql-formatter/index.html",
+  "sql-formatter/style.css",
+  "sql-formatter/app.js",
   "sql-formatter/sql-engine.js",
   "sql-tutorial.js",
   "learning-tools.js",
@@ -78,18 +81,52 @@ const files = [
   "workshops.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '12';
+const version = prefix + '13';
 const cacheName = version + ':learner-workspace-v1';
+const referencePack = files.filter(path=>/^data\/(code|docs|tables)-\d+\.json$/.test(path));
+const figures = ['lesson-diagrams.json','lesson-notes.json','lesson-records.json'];
+const essential = files.filter(path=>!referencePack.includes(path) && !figures.includes(path));
+const fresh = path=>new Request(path,{cache:'reload'});
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(file => new Request(file, {cache:'reload'})))).then(() => self.skipWaiting()));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll(essential.map(fresh));
+    await Promise.allSettled(figures.map(path=>cache.add(fresh(path))));
+    // Existing installations retain downloaded reference and restored-data files.
+    for(const oldName of (await caches.keys()).filter(k=>k.startsWith(prefix) && k!==cacheName)) {
+      const old=await caches.open(oldName);
+      for(const request of await old.keys()) {
+        if(!request.url.startsWith(self.registration.scope))continue;
+        const path=request.url.slice(self.registration.scope.length);
+        if((referencePack.includes(path) || /^data\/[^/]+\/.*\.json$/.test(path) || figures.includes(path)) && !await cache.match(request)) {
+          await cache.add(fresh(path));
+        }
+      }
+    }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('message',event=>{
+  if(!['pack-status','pack-download'].includes(event.data) || !event.ports[0])return;
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    const missing=async paths=>{
+      const keys=new Set((await cache.keys()).map(req=>req.url));
+      return paths.filter(path=>!keys.has(new URL(path,self.registration.scope).href));
+    };
+    if(event.data==='pack-download') {
+      for(const path of await missing([...figures,...referencePack])) await cache.add(fresh(path));
+    }
+    event.ports[0].postMessage({figures:(await missing(figures)).length,remaining:(await missing(referencePack)).length});
+  })().catch(()=>event.ports[0].postMessage({error:true})));
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
-  const key = event.request.mode === 'navigate' && url.pathname === new URL(self.registration.scope).pathname ? new URL('index.html',self.registration.scope).href : event.request;
+  const key = url.pathname.endsWith('/sql-formatter/') ? new URL('sql-formatter/index.html',self.registration.scope).href : event.request.mode === 'navigate' && url.pathname === new URL(self.registration.scope).pathname ? new URL('index.html',self.registration.scope).href : event.request;
   const matchOptions = {ignoreSearch: /\/(style|study|atlas)\.css$/.test(url.pathname)};
   const isDataAsset = url.pathname.includes('/data/') && url.pathname.endsWith('.json');
   const freshShell = !isDataAsset && (event.request.mode === 'navigate' || /\.(html|js|css|db|json)$/.test(url.pathname));

@@ -71,6 +71,7 @@
             quizzesPassed,
             quizzesTotal,
             criteriaText: 'Complete all ' + lessonsTotal + ' lessons & pass all ' + quizzesTotal + ' quizzes',
+            remaining: (lessonsTotal-lessonsDone)+' lessons and '+(quizzesTotal-quizzesPassed)+' quizzes left',
             statusText: lessonsDone + '/' + lessonsTotal + ' lessons · ' + quizzesPassed + '/' + quizzesTotal + ' quizzes passed'
           };
         }
@@ -97,6 +98,7 @@
             quizzesPassed: completed,
             quizzesTotal: total,
             criteriaText: 'Complete all ' + total + ' interactive SQL chapters',
+            remaining: (total-completed)+' chapters left',
             statusText: completed + '/' + total + ' chapters completed'
           };
         }
@@ -125,6 +127,7 @@
             quizzesPassed: qPassed,
             quizzesTotal: qTotal,
             criteriaText: 'Complete all ' + total + ' lessons & pass at least ' + qReq + '/' + qTotal + ' quizzes (80%)',
+            remaining: (total-lessonsDone)+' lessons and '+Math.max(0,qReq-qPassed)+' quizzes left',
             statusText: lessonsDone + '/' + total + ' lessons · ' + qPassed + '/' + qTotal + ' quizzes passed'
           };
         }
@@ -403,7 +406,7 @@
     const pendingHtml = pendingTracks.length
       ? `<details class="mt-md"><summary>Track eligibility &amp; certificate progress (${pendingTracks.length} remaining)</summary><div class="cert-progress-list mt-sm">${pendingTracks.map(t => {
         const st = t.evaluate();
-        return `<div class="list-item"><div class="row between">${A(t.href, t.title)}<small class="tabular">${st.pct}% · ${E(st.statusText)}</small></div>${progress(st.pct, 100)}<div class="row between mt-sm"><small class="muted">Criteria: ${E(st.criteriaText)}</small>${st.eligible ? `<button type="button" class="primary" data-cert-claim="${E(t.key)}">${recipient ? 'Issue Certificate' : 'Enter Name &amp; Claim'}</button>` : ''}</div></div>`;
+        return `<div class="list-item"><div class="row between">${A(t.href, t.title)}<small class="tabular">${st.pct}% · ${E(st.statusText)}</small></div>${progress(st.pct, 100)}<div class="row between mt-sm"><small class="muted">Criteria: ${E(st.criteriaText)} · ${E(st.eligible ? "Ready to claim" : st.remaining)}</small>${st.eligible ? `<button type="button" class="primary" data-cert-claim="${E(t.key)}">${recipient ? 'Issue Certificate' : 'Enter Name &amp; Claim'}</button>` : ''}</div></div>`;
       }).join('')}</div></details>`
       : '';
 
