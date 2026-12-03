@@ -136,6 +136,7 @@ def html_shell(title, description, canonical_path, og_image, body_html,
   <link rel="manifest" href="/eam-academy/manifest.webmanifest">
   <link rel="icon" href="/eam-academy/academy.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/eam-academy/style.css?v=BUILD_HASH">
+  <link rel="stylesheet" href="/eam-academy/atlas.css?v=BUILD_HASH">
   {extra_head}
 </head>
 <body{' class="' + body_class + '"' if body_class else ''}>
@@ -690,6 +691,7 @@ def copy_assets():
     # Static files that need to be served from dist
     static_files = [
         'style.css',
+        'atlas.css',
         'app.js',
         'field-guide.js',
         'asset-lifecycle.html',

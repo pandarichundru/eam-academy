@@ -42,13 +42,17 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="academy.svg" type="image/svg+xml">
 
-  <!-- Fonts (self-hosted WOFF2 preferred; Google Fonts as fallback until Phase 3) -->
+  <!-- Fonts (Atlas Light: EB Garamond display, Inter UI, Geist Mono code; offline fallbacks in atlas.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
 
   <link rel="stylesheet" href="style.css?v=436551215215">
   <link rel="stylesheet" href="study.css?v=lesson-ux-1">
   <link rel="stylesheet" href="pump-scene.css">
+  <link rel="stylesheet" href="atlas.css?v=1">
   <script src="appearance.js"></script>
-<link rel="stylesheet" href="theme-toggle.css"></head>
+</head>
 <body>
   <p id="profileStartup" role="status">Opening EAM Academy…</p>
   <!-- Skip navigation -->
@@ -101,7 +105,6 @@
         </div>
       </div>
     </nav>
-    <button type="button" class="theme-toggle" data-appearance aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><g class="moon"><path d="M20 15a8.7 8.7 0 0 1-11-11A9 9 0 1 0 20 15Z"/></g></svg></button>
     <div id="profileMenu" class="profile-menu"></div>
     <button id="mobileNavBtn" type="button" class="mobile-nav-btn" aria-controls="topnav" aria-expanded="false" aria-label="Toggle navigation menu">
       <svg class="nav-open-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

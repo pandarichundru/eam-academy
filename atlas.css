@@ -1,0 +1,771 @@
+/* ==========================================================================
+   EAM Academy — Atlas Light Design System
+   Centralized light-only tokens, typography, geometry, motion & page polish.
+   ========================================================================== */
+
+:root {
+  color-scheme: only light;
+
+  /* Atlas Light Palette */
+  --bg: #FFFFFF;
+  --bg-sidebar: #F5F7FC;
+  --bg-secondary: #E6E9F4;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F0F4FF;
+  --bg-active: #E6EDFF;
+  --bg-code: #F5F7FC;
+  --bg-header: rgba(255, 255, 255, 0.94);
+
+  --atlas-blue: #2F6BFF;
+  --atlas-action: #1F4FE0;
+  --atlas-navy: #1B3A9E;
+  --atlas-ink: #14161C;
+  --atlas-muted: #667086;
+  --atlas-pale: #E6E9F4;
+  --atlas-line: #E3E6EE;
+  --atlas-sky: linear-gradient(180deg, #1F78E0 0%, #3D92E8 34%, #8FC2F1 66%, #FFFFFF 100%);
+  --atlas-wall: linear-gradient(165deg, #A8CDF8 0%, #5F93EE 50%, #2C58D6 100%);
+
+  /* Layer & Legacy Token Mapping */
+  --layer-00: #FFFFFF;
+  --layer-01: #FFFFFF;
+  --layer-02: #F5F7FC;
+  --layer-03: #E6EDFF;
+  --layer-floating: #FFFFFF;
+
+  --text: #14161C;
+  --text-primary: #14161C;
+  --text-secondary: #667086;
+  --text-muted: #667086;
+
+  --border: #E3E6EE;
+  --border-subtle: #E3E6EE;
+  --border-strong: #CBD4E6;
+
+  --btn-primary-bg: #1F4FE0;
+  --btn-primary-text: #FFFFFF;
+  --btn-primary-hover: #1B3A9E;
+
+  --link: #1F4FE0;
+  --link-hover: #1B3A9E;
+  --focus: #2F6BFF;
+  --focus-ring: #2F6BFF;
+  --interactive: #1F4FE0;
+  --interactive-hover: #1B3A9E;
+  --lab-accent: #1F4FE0;
+  --lab-tint: #EDF2FF;
+  --lab-edge: #B3C7FF;
+
+  /* Semantic Status Colors */
+  --ok: #15803D;
+  --ok-bg: #F0FDF4;
+  --ok-border: #BBF7D0;
+  --warn: #A16207;
+  --warn-bg: #FEFCE8;
+  --warn-border: #FDE047;
+  --err: #B91C1C;
+  --err-bg: #FEF2F2;
+  --err-border: #FECACA;
+  --info: #1F4FE0;
+  --info-bg: #EEF2FB;
+  --info-border: #C7D6FE;
+
+  /* Typography */
+  --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--sans);
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shape Geometry */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-2xl: 24px;
+  --r-3xl: 28px;
+
+  /* Elevation */
+  --shadow-sm: 0 2px 10px rgba(20, 22, 28, 0.04);
+  --shadow-float: 0 18px 55px rgba(31, 79, 224, 0.12), 0 2px 6px rgba(20, 22, 28, 0.05);
+
+  /* Motion */
+  --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-transition: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-press: 120ms;
+  --dur-hover: 200ms;
+  --dur-focus: 160ms;
+  --dur-standard: 260ms;
+  --dur-dropdown: 220ms;
+  --dur-dialog: 300ms;
+  --dur-hero: 650ms;
+
+  --header-h: 64px;
+}
+
+/* Force light-only even if OS is dark */
+html, body, #main {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--sans);
+  letter-spacing: -0.011em;
+}
+
+[data-appearance], .theme-toggle, .appearance-select {
+  display: none !important;
+}
+
+a, button, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ── Header & Subbar ─────────────────────────────────────────────────────── */
+header.site-header {
+  background: var(--bg-header);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 12px rgba(23, 44, 101, 0.04);
+}
+header.site-header .brand,
+header.site-header .brand b {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+header.site-header .brand small {
+  color: var(--text-muted);
+}
+.brandmark {
+  background: var(--atlas-action);
+  color: #FFFFFF;
+  border-radius: 50%;
+}
+header.site-header .nav-group-btn,
+header.site-header #topnav > a {
+  color: var(--text-secondary);
+  background: transparent;
+  border-radius: var(--r-md);
+  font-weight: 500;
+  transition: background var(--dur-hover) var(--ease-standard), color var(--dur-hover) var(--ease-standard);
+}
+header.site-header .nav-group-btn:is(:hover, :focus-visible, .is-active, [aria-expanded="true"]),
+header.site-header #topnav > a:is(:hover, [aria-current="page"]) {
+  background: var(--bg-active);
+  color: var(--atlas-action);
+}
+header.site-header .nav-dropdown,
+header.site-header .profile-dropdown {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: #FFFFFF;
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+}
+header.site-header #topnav .nav-dropdown a {
+  color: var(--text);
+  border-radius: var(--r-sm);
+}
+header.site-header #topnav .nav-dropdown a:is(:hover, :focus-visible) {
+  color: var(--atlas-action);
+  background: var(--bg-hover);
+}
+header.site-header #topnav .nav-dropdown a[aria-current="page"] {
+  color: var(--atlas-action);
+  background: var(--bg-active);
+  font-weight: 600;
+}
+
+.subbar {
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border);
+}
+
+#side {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+}
+aside a.active {
+  color: var(--atlas-action);
+  background: var(--bg-active);
+  box-shadow: inset 3px 0 0 var(--atlas-action);
+  font-weight: 600;
+}
+
+/* ── Typography Hierarchy ────────────────────────────────────────────────── */
+main#main > h1,
+.dbshell h1,
+.lesson-content h1 {
+  font-family: var(--serif);
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.eyebrow {
+  color: var(--atlas-action);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* ── Cards, Buttons & Inputs ─────────────────────────────────────────────── */
+.tile,
+.panel,
+.lesson-card,
+.case-card,
+.study-figure,
+.metric,
+.arch-stage,
+.diagram-explanation,
+.surface {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-hover) var(--ease-standard),
+              transform var(--dur-hover) var(--ease-standard),
+              background-color var(--dur-hover) var(--ease-standard);
+}
+.tile:hover,
+.case-card:hover {
+  border-color: #A9BCF1;
+  background: #F7F9FF;
+  transform: translateY(-2px);
+}
+
+button, .button, input, select, textarea {
+  border-radius: var(--r-md);
+}
+button.primary, .button.primary, .primary {
+  background: var(--atlas-action);
+  border-color: var(--atlas-action);
+  color: #FFFFFF;
+  font-weight: 600;
+  transition: background var(--dur-hover) var(--ease-standard), transform var(--dur-press) var(--ease-standard);
+}
+button.primary:hover, .button.primary:hover, .primary:hover {
+  background: var(--atlas-navy);
+  border-color: var(--atlas-navy);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+button.primary:active, .button.primary:active, .primary:active {
+  transform: scale(0.98);
+}
+
+.pill, .badge-pill, .taglink {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 999px;
+}
+.pill.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.pill.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+/* Force full-bleed layout for Login and Homepage */
+body[data-view="profiles"],
+body[data-view="home"] {
+  --bg: #FFFFFF !important;
+  background: #FFFFFF !important;
+}
+body[data-view="profiles"] .layout,
+body[data-view="home"] .layout {
+  display: block !important;
+  max-width: none !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body[data-view="profiles"] main#main,
+body[data-view="home"] main#main,
+body[data-view="home"] main#main > .home-content {
+  max-width: none !important;
+  width: 100% !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+}
+
+/* Profile avatar & mobile bottom nav Atlas Blue accents */
+.profile-avatar {
+  background: var(--atlas-action) !important;
+  color: #FFFFFF !important;
+}
+.mobile-bottom-nav {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-top: 1px solid var(--border) !important;
+}
+.mobile-bottom-nav a[aria-current="page"],
+.mobile-bottom-nav button.is-active {
+  background: var(--bg-active) !important;
+  color: var(--atlas-action) !important;
+}
+
+/* ── Atlas Login Page ────────────────────────────────────────────────────── */
+body[data-view="profiles"] {
+  background: #FFFFFF;
+}
+body[data-view="profiles"] main#main {
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body[data-view="profiles"] .subbar,
+body[data-view="profiles"] footer,
+body[data-view="profiles"] .mobile-bottom-nav,
+body[data-view="profiles"] #topnav,
+body[data-view="profiles"] #mobileNavBtn,
+body[data-view="profiles"] #menu,
+body[data-view="profiles"] #side {
+  display: none !important;
+}
+
+.atlas-login {
+  min-height: 100svh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) clamp(18px, 4vw, 36px) 24px;
+  background: var(--atlas-sky);
+}
+.atlas-login-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+.atlas-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+.atlas-logo i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
+  position: relative;
+  flex: none;
+}
+.atlas-logo i::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+.atlas-login-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  padding: 24px 0 72px;
+}
+.atlas-login-stage h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #FFFFFF;
+  font-size: clamp(46px, 8vw, 92px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0;
+  animation: atlasUp var(--dur-hero) var(--ease-entrance) both;
+}
+.atlas-login-stage > p {
+  color: rgba(255, 255, 255, 0.92);
+  margin: 14px 0 32px;
+  font-size: clamp(16px, 2vw, 19px);
+  font-weight: 400;
+  animation: atlasUp var(--dur-hero) 90ms var(--ease-entrance) both;
+}
+.atlas-names {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: min(420px, 100%);
+}
+.atlas-names li {
+  animation: atlasUp 0.7s var(--ease-entrance) both;
+}
+.atlas-names li:nth-child(1) { animation-delay: 120ms; }
+.atlas-names li:nth-child(2) { animation-delay: 200ms; }
+.atlas-names li:nth-child(3) { animation-delay: 280ms; }
+.atlas-names li + li {
+  margin-top: 10px;
+}
+.atlas-profile-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+  padding: 0 14px 0 26px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--atlas-ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  box-shadow: 0 10px 30px rgba(10, 50, 140, 0.18);
+  transition: transform var(--dur-standard) var(--ease-entrance),
+              background var(--dur-standard) var(--ease-standard),
+              box-shadow var(--dur-standard) var(--ease-standard);
+}
+.atlas-profile-btn span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--atlas-pale);
+  color: var(--atlas-ink);
+  display: grid;
+  place-items: center;
+  transition: background var(--dur-hover) var(--ease-standard),
+              color var(--dur-hover) var(--ease-standard),
+              transform var(--dur-hover) var(--ease-entrance);
+}
+.atlas-profile-btn:hover,
+.atlas-profile-btn:focus-visible {
+  transform: translateY(-3px) scale(1.015);
+  background: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(10, 50, 140, 0.24);
+}
+.atlas-profile-btn:hover span,
+.atlas-profile-btn:focus-visible span {
+  background: var(--atlas-blue);
+  color: #FFFFFF;
+  transform: translateX(2px);
+}
+.atlas-profile-btn:active {
+  transform: scale(0.985);
+}
+.atlas-mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: 1;
+}
+.atlas-mountains svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.atlas-mountains path {
+  fill: #FFFFFF;
+}
+
+@keyframes atlasUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Atlas Homepage Hero & Overlapping Lifecycle Stage ───────────────────── */
+body[data-view="home"] main#main {
+  max-width: none !important;
+  padding: 0 0 64px !important;
+  margin: 0 !important;
+}
+body[data-view="home"] .subbar {
+  display: none;
+}
+
+.atlas-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(36px, 6vw, 72px) clamp(18px, 4vw, 40px) 150px;
+  background: var(--atlas-sky);
+  text-align: center;
+}
+.atlas-hero-inner {
+  max-width: 920px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 3;
+}
+.atlas-hero-pill {
+  display: inline-block;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  background: rgba(27, 58, 158, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 6px 16px;
+  margin-bottom: 20px;
+  animation: atlasUp var(--dur-hero) var(--ease-entrance) both;
+}
+.atlas-hero h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #FFFFFF;
+  font-size: clamp(44px, 7.2vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  margin: 0 auto;
+  text-wrap: balance;
+  animation: atlasUp var(--dur-hero) 70ms var(--ease-entrance) both;
+}
+.atlas-hero p {
+  color: #FFFFFF;
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.45;
+  max-width: 36em;
+  margin: 20px auto 30px;
+  text-shadow: 0 1px 2px rgba(22, 70, 141, 0.25);
+  animation: atlasUp var(--dur-hero) 130ms var(--ease-entrance) both;
+}
+.atlas-hero-cta {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: atlasUp var(--dur-hero) 190ms var(--ease-entrance) both;
+}
+.atlas-btn-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: var(--atlas-ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 22px rgba(10, 40, 120, 0.2);
+  transition: transform var(--dur-hover) var(--ease-entrance), box-shadow var(--dur-hover) var(--ease-standard);
+}
+.atlas-btn-light:hover {
+  transform: translateY(-2px);
+  color: var(--atlas-ink);
+  box-shadow: 0 10px 28px rgba(10, 40, 120, 0.28);
+}
+.atlas-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: rgba(27, 58, 158, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #FFFFFF;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--dur-hover) var(--ease-standard), transform var(--dur-hover) var(--ease-standard);
+}
+.atlas-btn-ghost:hover {
+  background: rgba(27, 58, 158, 0.72);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.atlas-stage {
+  max-width: 1160px;
+  margin: -110px auto 0;
+  padding: 0 clamp(14px, 3vw, 32px);
+  position: relative;
+  z-index: 4;
+}
+.atlas-frame {
+  border-radius: var(--r-2xl);
+  background: var(--atlas-wall);
+  padding: clamp(16px, 2.5vw, 28px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 32px 96px rgba(31, 79, 224, 0.25);
+}
+.atlas-frame-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: #FFFFFF;
+}
+.atlas-frame-head a {
+  color: #FFFFFF !important;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.atlas-frame-badge {
+  background: rgba(27, 58, 158, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.atlas-frame .asset-lifecycle-frame {
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: #FFFFFF;
+  box-shadow: 0 20px 56px rgba(10, 30, 100, 0.22);
+  display: block;
+}
+
+.atlas-home-body {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 56px) clamp(16px, 4vw, 40px) 0;
+}
+.atlas-home-body .atlas-section-title {
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin: 36px 0 8px;
+}
+
+/* Continuation + Progress Split */
+.atlas-dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  margin-top: 24px;
+}
+.atlas-continue-card {
+  background: linear-gradient(160deg, #5B86EE, #2C58D6);
+  color: #FFFFFF;
+  border-radius: var(--r-3xl);
+  padding: clamp(24px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-float);
+}
+.atlas-continue-card .eyebrow {
+  color: rgba(255, 255, 255, 0.85);
+}
+.atlas-continue-card h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.1;
+  color: #FFFFFF;
+  margin: 0;
+}
+.atlas-continue-card p {
+  color: rgba(255, 255, 255, 0.88);
+  margin: 0;
+}
+.atlas-continue-card .atlas-btn-light {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+/* ── SQL Lab & Code Surfaces ─────────────────────────────────────────────── */
+.sql-workspace .editor-shell {
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: #FFFFFF;
+}
+.editor-shell .copy-btn,
+.sql-lines .copy-btn,
+.sql-lines .code-wrap > .copy-btn {
+  display: none !important;
+}
+.sql-workspace .editor-head {
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border);
+}
+.sql-workspace .editor-shell textarea,
+.lab-editor #answerSQL,
+.sql-lines #lineNums,
+#tutSqlText {
+  background: #F5F7FC;
+  color: #14161C;
+  caret-color: #1F4FE0;
+  font-family: var(--font-mono);
+}
+.sql-workspace textarea::selection,
+.lab-editor textarea::selection {
+  background: #C9D8FF;
+  color: #14161C;
+}
+
+/* ── Lesson Reader & Diagrams ────────────────────────────────────────────── */
+.lesson-content .section :is(p, li) {
+  line-height: 1.72;
+  font-size: 16px;
+}
+.study-figure {
+  background: #F8FAFF;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+}
+
+/* ── Responsive Breakpoints ──────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .atlas-dash-grid {
+    grid-template-columns: 1fr;
+  }
+  .atlas-stage {
+    margin-top: -72px;
+  }
+  .atlas-hero {
+    padding-bottom: 104px;
+  }
+}
+
+@media (max-width: 500px) {
+  .atlas-login {
+    padding: 18px 16px;
+  }
+  .atlas-login-stage {
+    padding-bottom: 44px;
+  }
+  .atlas-login-stage h1 {
+    font-size: clamp(40px, 11vw, 56px);
+  }
+  .atlas-hero h1 {
+    font-size: clamp(36px, 9.5vw, 52px);
+  }
+  .atlas-frame {
+    padding: 12px;
+    border-radius: var(--r-xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
