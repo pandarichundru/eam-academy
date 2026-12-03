@@ -16,7 +16,15 @@ async function check() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route(/^https:\/\//, route => route.abort());
-    await page.goto(url);
+    for (const script of ['app.js', 'profiles.js']) {
+      await page.route('**/' + script, route => route.abort(), {times: 1});
+      await page.goto(url);
+      const retry = page.getByRole('button', {name: 'Retry', exact: true});
+      await retry.waitFor();
+      assert.equal(await page.locator('#main').isVisible(), false, script + ' failure exposed the signed-in shell');
+      await retry.click();
+      await page.locator('[data-select-profile]').first().waitFor();
+    }
     async function capture(name, selector) {
       await page.locator(selector).first().waitFor();
       for (const width of [320,390,768,1440]) {

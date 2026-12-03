@@ -1,0 +1,821 @@
+as_displayed_uppercase,finding,source_object_count,example_object_id
+#JOBS,Temporary identifier,1,2928
+#PRIMARYKEY3VALUES,Temporary identifier,1,2663
+#R5CALCEVTLINES,Temporary identifier,6,2480
+#R5DWTMPBUDGETDETAILITEMS,Temporary identifier,1,3023
+#R5DWTMPLOCATIONS,Temporary identifier,2,3022
+#R5DWTMPOBJECTS,Temporary identifier,2,3022
+#R5REPBZDLUD_TABLE,Temporary identifier,1,3699
+#R5REPBZDLUP_TABLE,Temporary identifier,1,3700
+#TAPRDEL,Temporary identifier,1,921
+#TCODE,Temporary identifier,1,3966
+#TCODES,Temporary identifier,3,2719
+#TCOMP,Temporary identifier,1,3982
+#TCONTMP,Temporary identifier,2,3714
+#TCVEVENTS,Temporary identifier,5,2814
+#TCVFTMP,Temporary identifier,1,3736
+#TDOCUMENT,Temporary identifier,1,2702
+#TDOCUMENT_EXISTS,Temporary identifier,1,2702
+#TEIVTMP,Temporary identifier,1,3752
+#TEMP,Temporary identifier,3,3686
+#TEMPOBJECTS,Temporary identifier,1,3898
+#TEQUIPMENT,Temporary identifier,2,2507
+#TINSTMPLOC,Temporary identifier,1,3977
+#TINSTMPOBJ,Temporary identifier,1,3978
+#TKPISCORES,Temporary identifier,1,3386
+#TMAXSCHHRS,Temporary identifier,1,3982
+#TO7CVMA,Temporary identifier,1,2837
+#TO7CVMAIN_ANALYZEDATA_PARMS,Temporary identifier,1,2833
+#TO7CVMAIN_ANALYZEDATA_STMTPARM,Temporary identifier,1,2833
+#TO7CVMAIN_CONVERTDATA_PARAMLIST,Temporary identifier,1,2837
+#TO7CVMAIN_CONVERTDATA_STMTPARM,Temporary identifier,1,2837
+#TO7CVMAIN_KEYS,Temporary identifier,1,2843
+#TO7CVMAIN_ROLLBACKCONVERSION_EXPR,Temporary identifier,1,2862
+#TO7CVMAIN_ROLLBACKCONVERSION_ROWPARMS,Temporary identifier,1,2862
+#TO7CVMAIN_ROLLBACKCONVERSION_STMTPARMS,Temporary identifier,1,2862
+#TO7CVMAIN_SETMAPPINGPARAMS_PARMS,Temporary identifier,1,2865
+#TO7REPBZSIGNRESULT,Temporary identifier,1,3709
+#TO7REPJZCODLRESULT,Temporary identifier,1,3716
+#TO7REPPZPRFQRESULTS,Temporary identifier,1,3731
+#TO7REPSZRETFRESULTS,Temporary identifier,1,3738
+#TO7REPWZCALR_REPWZCALR_PARMS,Temporary identifier,1,3746
+#TO7REPWZJOVH_RESULTS,Temporary identifier,1,3756
+#TO7REPWZPERFRESULTS,Temporary identifier,1,3759
+#TO7REPWZPSCRRESULT,Temporary identifier,1,3760
+#TOBJ,Temporary identifier,1,3982
+#TOBJECTS,Temporary identifier,1,2692
+#TPARAMDATA,Temporary identifier,2,3428
+#TPARM,Temporary identifier,1,3740
+#TPERS,Temporary identifier,1,3982
+#TPITMP,Temporary identifier,2,3703
+#TPOTMP,Temporary identifier,1,3730
+#TPROMPT,Temporary identifier,1,3645
+#TPROPERTIES_ACS,Temporary identifier,1,915
+#TPROPERTIES_ACS_UPD2,Temporary identifier,1,1269
+#TPROPERTIES_PRV,Temporary identifier,1,960
+#TPROPERTIES_TOU,Temporary identifier,1,2254
+#TPROPERTIES_TOU_DEL,Temporary identifier,1,970
+#TRACETEMP,Temporary identifier,1,3312
+#TRESULTSET,Temporary identifier,115,2493
+#TRETURN,Temporary identifier,1,2913
+#TROOTITMES,Temporary identifier,3,2471
+#TSTACK,Temporary identifier,4,2471
+#TTEMP,Temporary identifier,1,3007
+#TTEMPACDVALUES,Temporary identifier,1,2720
+#TTMP,Temporary identifier,2,3712
+#TTOOL,Temporary identifier,1,3982
+#TWEIBULL,Temporary identifier,3,3674
+#TWORKORDER,Temporary identifier,1,3320
+#TXMLRESULTS,Temporary identifier,2,2824
+5DESCRIPTIONS,No base-table match,10,538
+78,No base-table match,1,1152
+7IBUY,No base-table match,1,3378
+@CHILD,Variable identifier,2,4077
+@CHILDRENS,Variable identifier,1,4087
+@DDFIELDS,Variable identifier,1,4079
+@NSTATE,Variable identifier,1,3272
+@PARENTS,Variable identifier,5,4086
+@R5GETWOPARTS,Variable identifier,1,4601
+@R5LRFEQUIPTYPE,Variable identifier,2,4094
+@SPART,Variable identifier,2,3330
+@SSTATEMENT,Variable identifier,11,3385
+@STATES,Variable identifier,1,3272
+@T,Variable identifier,4,4068
+@TAB,Variable identifier,2,4095
+@TATTR,Variable identifier,1,4258
+@TBINSTOCK,Variable identifier,1,2571
+@TBOILER,Variable identifier,1,4176
+@TCOMMENTS,Variable identifier,1,4734
+@TDESTKEYS,Variable identifier,1,2875
+@TEMISSIONS,Variable identifier,2,4726
+@TEQUIPSTACK,Variable identifier,1,4088
+@TERRINFO,Variable identifier,1,2847
+@TERRORTABLE,Variable identifier,1,3366
+@TEVENTITMES,Variable identifier,1,3885
+@TFLEXSQL,Variable identifier,1,4735
+@THIER,Variable identifier,1,4157
+@TLEVELITEMS,Variable identifier,2,2779
+@TNEWDATASPIES,Variable identifier,1,2846
+@TNONCONFORMITYEQUIP,Variable identifier,1,4088
+@TPARAMS,Variable identifier,1,4176
+@TPARTS,Variable identifier,1,2571
+@TPRC,Variable identifier,1,4242
+@TPREDTABLE,Variable identifier,1,3981
+@TPROJECTS,Variable identifier,5,2779
+@TPROMPT,Variable identifier,1,3832
+@TREFDATA,Variable identifier,1,2838
+@TREFFIELDS,Variable identifier,1,2864
+@TRETURN,Variable identifier,174,4038
+@TSRCFIELDS,Variable identifier,1,2864
+@TSRCKEYS,Variable identifier,1,2875
+@TSTACK,Variable identifier,166,2719
+@TTEMP,Variable identifier,2,4538
+@WEIGHT,Variable identifier,1,3272
+A,No base-table match,3,3192
+ABOVE,No base-table match,1,4646
+ACCORDINGLY,No base-table match,1,3917
+ACT,No base-table match,1,3925
+ACTIVITY,No base-table match,2,926
+ADDITIONAL,No base-table match,1,2699
+ADMIN,No base-table match,1,2407
+ADR,No base-table match,1,4544
+AGREEMENT,No base-table match,1,3593
+ALH,No base-table match,1,2567
+ALL,No base-table match,30,1189
+ALWAYS,No base-table match,1,3993
+AN,No base-table match,1,2434
+AND,No base-table match,3,2705
+ANY,No base-table match,1,4943
+ARE,No base-table match,1,3579
+AS,No base-table match,213,4
+AVERAGE,No base-table match,1,3938
+BEING,No base-table match,1,4546
+BOILER,No base-table match,2,216
+BOTH,No base-table match,1,921
+BRC,No base-table match,1,3690
+BUDGET,No base-table match,1,3853
+BUDGETSTRUCTURE,No base-table match,1,3853
+BUNDLE,No base-table match,1,3280
+BY,No base-table match,1,3553
+C1,No base-table match,1,4978
+C2,No base-table match,1,4979
+C2_INT,No base-table match,1,2422
+CACHE,No base-table match,1,2194
+CACT,No base-table match,3,2778
+CADD,No base-table match,2,3948
+CADDCHILDLOC,No base-table match,1,3023
+CADDCHILDOBJ,No base-table match,1,3023
+CAPM,No base-table match,1,3114
+CATALOGUE,No base-table match,3,2784
+CC1,No base-table match,1,3826
+CCAL,No base-table match,1,2679
+CCALCGROSSPRICE,No base-table match,1,2784
+CCALCPURPRICE,No base-table match,2,3564
+CCAT,No base-table match,1,3869
+CCHK_ACTIVITY,No base-table match,1,2722
+CCLASSTEXT,No base-table match,1,2734
+CCLAUSETEXT,No base-table match,1,2734
+CCMLP,No base-table match,4,2706
+CCOMMENT,No base-table match,1,4826
+CCOMMENTS,No base-table match,1,4633
+CCOMPANY,No base-table match,1,3997
+CCSCE,No base-table match,1,2708
+CCURSOR_DOCKLINE,No base-table match,2,2683
+CCURSOR_ORDER,No base-table match,2,2755
+CCURSOR_ORDERLINE,No base-table match,2,2755
+CCURSOR_PROMPTS,No base-table match,1,3833
+CCURSOR_REQLINES2,No base-table match,1,3665
+CCURSOR_TRACKINGPROMPTS,No base-table match,1,3833
+CCUR_JOBS,No base-table match,1,2928
+CCUR_REQLINES,No base-table match,1,2772
+CCUR_RET,No base-table match,1,3833
+CCUSTBOIL,No base-table match,2,3828
+CC_DYNAMICDOCS,No base-table match,1,2696
+CC_EXTCHARGES,No base-table match,1,3310
+CDATA,No base-table match,1,2526
+CDATES,No base-table match,1,2659
+CDEFBINQTY,No base-table match,1,2727
+CDESCLINE,No base-table match,1,2734
+CDIMENSION,No base-table match,1,2987
+CDMX,No base-table match,1,3432
+CDMX2,No base-table match,1,3432
+CEMPLOYEE,No base-table match,1,3284
+CEQUIPCURSOR,No base-table match,2,2507
+CEVENT,No base-table match,2,3883
+CEVT,No base-table match,3,2710
+CFAILURES,No base-table match,1,3676
+CFIFO,No base-table match,1,4581
+CFK,No base-table match,2,2939
+CFLDCOUNT,No base-table match,1,3965
+CFUNS,No base-table match,1,3676
+CGET_AD,No base-table match,1,2696
+CGET_ADDETAILS,No base-table match,1,2696
+CGHG,No base-table match,2,4726
+CHARACTER,No base-table match,1,3825
+CHILD,No base-table match,4,5245
+CHILDPARTS,No base-table match,1,3117
+CHILDREN,No base-table match,1,2658
+CHILDRENS,No base-table match,1,4087
+CHL,No base-table match,1,3955
+CICON,No base-table match,2,3295
+CINDEXES,No base-table match,3,2936
+CINSERT_CUR,No base-table match,16,3391
+CLIFO,No base-table match,1,4581
+CLOAD_R5DWORG_CUR,No base-table match,1,3410
+CLOCAL,No base-table match,3,2804
+CLOCAL1,No base-table match,2,3620
+CLOCAL2,No base-table match,2,3620
+CLOGICALMETERS,No base-table match,1,2925
+CMAXSCHHRS,No base-table match,1,3982
+CMET1,No base-table match,1,2679
+CNUOG,No base-table match,1,4790
+COBD,No base-table match,1,3488
+COBJ,No base-table match,1,3964
+COBJECT,No base-table match,1,3986
+CODES,No base-table match,1,3635
+COL,No base-table match,1,3720
+COLDPLANNINGSESSIONS,No base-table match,1,3519
+COLUMN,No base-table match,12,251
+COLUMNSFIRSTN,No base-table match,1,3699
+COLUMNSPKUK,No base-table match,1,3699
+COLUMNSTOPIVOT,No base-table match,1,3699
+CONTRACT,No base-table match,1,2715
+CONVERTED,No base-table match,1,2704
+COTP,No base-table match,1,2710
+COUD,No base-table match,1,3744
+COUNT,No base-table match,2,4990
+CPARTICON,No base-table match,1,3295
+CPER,No base-table match,1,3996
+CPERS,No base-table match,1,3982
+CPPA,No base-table match,1,2782
+CPROJECT,No base-table match,1,2912
+CR5DWRUNCTRL_CURSOR,No base-table match,1,3398
+CRCMLEVEL,No base-table match,1,3676
+CRCV,No base-table match,1,3664
+CREADING,No base-table match,1,2925
+CRESOURCE,No base-table match,1,4831
+CRISKLEVEL,No base-table match,1,3677
+CROUTE,No base-table match,1,4102
+CRUNPARAMETERS,No base-table match,1,2947
+CS,No base-table match,2,4077
+CSE,No base-table match,1,3058
+CSHIFT,No base-table match,1,3284
+CSHUTOBS,No base-table match,1,2761
+CSM,No base-table match,2,4077
+CSOURCE,No base-table match,20,2979
+CSQ,No base-table match,1,889
+CSW,No base-table match,2,4083
+CTABLES,No base-table match,4,2938
+CTEMPJOBLINE,No base-table match,1,2727
+CTEXT,No base-table match,2,2725
+CTEXT2,No base-table match,1,2725
+CTOOL,No base-table match,1,3998
+CTRADE,No base-table match,1,3999
+CTRUNCDIM,No base-table match,1,3044
+CTRUNCFACT,No base-table match,1,3044
+CUOG,No base-table match,1,4790
+CUPDATE_CUR,No base-table match,22,3390
+CUPDCONS,No base-table match,1,3270
+CURRENT,No base-table match,1,3821
+CURSOR,No base-table match,1,3288
+CURSOR_AUDITDATA,No base-table match,1,2341
+CURSOR_AUDITFIELDDATA,No base-table match,1,2341
+CURSOR_RESULTS,No base-table match,1,4571
+CURSOR_UDSSCREEN,No base-table match,3,2748
+CURSOR_UDSSCREENFIELDS,No base-table match,2,2748
+CUR_CAT,No base-table match,1,783
+CUR_CHECK_USP,No base-table match,2,3116
+CUR_DEFERRED,No base-table match,1,2207
+CUR_EMPLOYEE,No base-table match,1,3979
+CUR_EQUIPMENT,No base-table match,1,3980
+CUR_FUN_DESC,No base-table match,1,3677
+CUR_REQUIREDCOMP,No base-table match,1,3991
+CUR_REQUIREDOBJ,No base-table match,1,3989
+CUR_REQUIREDPERS,No base-table match,1,3990
+CUR_REQUIREDTOOL,No base-table match,1,3992
+CUR_STRCUT_ORDER,No base-table match,2,3118
+CUR_SUPPLIER,No base-table match,1,3984
+CUR_TOOL,No base-table match,1,3985
+CUR_USP,No base-table match,2,3118
+CUSERGROUP,No base-table match,1,3965
+CWCV,No base-table match,1,3744
+CWORKSPACEICON,No base-table match,1,3295
+C_ACT,No base-table match,3,3876
+C_ACTEVENT_SESSION_CODES,No base-table match,1,976
+C_ACTIVITIES,No base-table match,1,3858
+C_ACTS,No base-table match,1,3858
+C_ADD,No base-table match,2,3266
+C_ADO,No base-table match,1,2563
+C_APR_DEL,No base-table match,1,921
+C_AUDIT,No base-table match,2,2
+C_AUDITATTRIB,No base-table match,1,2407
+C_AUDITPK,No base-table match,1,2411
+C_BUDGETS,No base-table match,1,3854
+C_BUDGETSDETAILS,No base-table match,1,3854
+C_BUDGET_HIERACHY,No base-table match,1,3293
+C_BUNDLEWOS,No base-table match,1,3280
+C_BUP,No base-table match,1,2581
+C_BZSIGNRESULT,No base-table match,1,3709
+C_C1,No base-table match,9,474
+C_C2,No base-table match,1,2864
+C_CCD,No base-table match,2,2540
+C_CDC,No base-table match,1,2583
+C_CEE,No base-table match,1,3098
+C_CHECKEXCHRATE,No base-table match,1,3915
+C_CHILD,No base-table match,1,3386
+C_CHILDPARTSCOUNT,No base-table match,1,2739
+C_CHILDREN,No base-table match,1,4218
+C_CHRLIST,No base-table match,1,2866
+C_CII,No base-table match,1,3485
+C_CIT,No base-table match,1,2540
+C_CLR,No base-table match,1,2704
+C_CLREC,No base-table match,1,3366
+C_CODE,No base-table match,1,3966
+C_COMM,No base-table match,3,4880
+C_CONVERSIONS,No base-table match,5,2852
+C_CRAFT,No base-table match,2,4347
+C_CSP,No base-table match,1,4072
+C_CUR1,No base-table match,2,2595
+C_CUR2,No base-table match,1,2595
+C_CURSOR,No base-table match,2,650
+C_CV_EVENTS,No base-table match,2,2814
+C_CV_POSPPO,No base-table match,1,2818
+C_CV_POSSTC_REC,No base-table match,1,2820
+C_DEFBINQTY,No base-table match,1,2558
+C_DEL,No base-table match,3,918
+C_DELETED,No base-table match,395,9
+C_DES,No base-table match,1,3477
+C_DIM,No base-table match,1,2983
+C_DOC,No base-table match,2,3484
+C_DOCS,No base-table match,2,3097
+C_DOCSTODELETE,No base-table match,1,2901
+C_DTC,No base-table match,1,2833
+C_ECH,No base-table match,1,4116
+C_EEL,No base-table match,1,3494
+C_ELA_PRV,No base-table match,1,3052
+C_ELM,No base-table match,4,3051
+C_EMPAVAIL,No base-table match,1,4588
+C_EOB,No base-table match,2,2590
+C_ESS,No base-table match,1,3098
+C_EST,No base-table match,1,3945
+C_ESTDMA_EVT,No base-table match,1,3148
+C_ESTFIX_EVT,No base-table match,1,3149
+C_ESTHIR_EVT,No base-table match,1,3150
+C_ESTHOURS,No base-table match,1,4387
+C_ESTLAB_EVT,No base-table match,1,3151
+C_ESTMAT_EVT,No base-table match,1,3153
+C_ESTTOOL_EVT,No base-table match,1,3155
+C_ESY,No base-table match,1,4885
+C_ETP,No base-table match,1,3946
+C_EVA,No base-table match,1,2554
+C_EVENT,No base-table match,3,3439
+C_EVENTCURSOR,No base-table match,2,478
+C_EVENT_CODES,No base-table match,1,976
+C_EVO,No base-table match,1,2590
+C_EVO2,No base-table match,1,2590
+C_EVO3,No base-table match,1,2590
+C_EVT,No base-table match,9,859
+C_EVT2,No base-table match,3,3675
+C_EVTREL,No base-table match,1,3688
+C_EXISTING,No base-table match,1,2806
+C_EXTMENU,No base-table match,1,2716
+C_FIELDS,No base-table match,1,2410
+C_GETACTS,No base-table match,1,3288
+C_GROUPS,No base-table match,2,2749
+C_HEADER,No base-table match,4,3271
+C_HOURS,No base-table match,1,3987
+C_INS,No base-table match,6,560
+C_INSERT,No base-table match,1,632
+C_INSERTED,No base-table match,606,10
+C_INSTALLEDLANG,No base-table match,1,2921
+C_INSTR,No base-table match,3,4387
+C_INS_DEL,No base-table match,997,12
+C_INT,No base-table match,2,2406
+C_INV,No base-table match,1,2550
+C_INVOICE,No base-table match,1,3523
+C_IVD,No base-table match,1,2548
+C_IVL,No base-table match,1,3641
+C_IVL3,No base-table match,1,3641
+C_JZACOS,No base-table match,1,3715
+C_JZCODLRESULT,No base-table match,1,3716
+C_JZPBCS,No base-table match,1,3718
+C_KBARTICLES,No base-table match,1,3353
+C_KTT,No base-table match,1,2582
+C_LANG,No base-table match,1,2920
+C_LANGHIST,No base-table match,1,3834
+C_LINEINFO,No base-table match,1,3917
+C_LOCAL,No base-table match,1,2799
+C_LOCAL1,No base-table match,1,2756
+C_LOCAL3,No base-table match,1,2756
+C_LOCALCUR,No base-table match,1,4632
+C_LRF_CHILD_CUR,No base-table match,1,3426
+C_MAPPING,No base-table match,1,2843
+C_MLP,No base-table match,2,2790
+C_MODULE,No base-table match,1,2984
+C_MPACT,No base-table match,2,4001
+C_MPEVT,No base-table match,2,4001
+C_NODEFBINQTY,No base-table match,1,2558
+C_NOTES,No base-table match,1,3538
+C_OBD,No base-table match,1,2915
+C_OBJ,No base-table match,2,2692
+C_OBJECTHIERARCHY,No base-table match,2,3838
+C_OBJECTS,No base-table match,1,3995
+C_OBJECTSDM,No base-table match,1,3877
+C_ODC,No base-table match,1,3493
+C_OED,No base-table match,2,2563
+C_OLDCHILDPARTS,No base-table match,1,3873
+C_ORG,No base-table match,1,2049
+C_ORGOPTIONS,No base-table match,1,576
+C_ORS,No base-table match,1,586
+C_PAGES,No base-table match,1,1244
+C_PAR,No base-table match,2,3428
+C_PARAMS,No base-table match,1,2865
+C_PARENT,No base-table match,1,4030
+C_PEOPLES,No base-table match,1,4396
+C_PER,No base-table match,1,2661
+C_PIDDMA_EVT,No base-table match,1,3520
+C_PIDFIX_EVT,No base-table match,1,3521
+C_PIDHIR_EVT,No base-table match,1,3522
+C_PK,No base-table match,2,2693
+C_PNOFIX_EVT,No base-table match,1,3541
+C_PNOHIR_EVT,No base-table match,1,3542
+C_PORDMA_EVT,No base-table match,1,3545
+C_PORFIX_EVT,No base-table match,1,3546
+C_PORHIR_EVT,No base-table match,1,3547
+C_PPC,No base-table match,1,2769
+C_PRJ,No base-table match,1,4242
+C_PROMPT,No base-table match,1,3645
+C_PROPERTIES,No base-table match,5,915
+C_PRV,No base-table match,2,3047
+C_PWP,No base-table match,1,2745
+C_PWP2,No base-table match,1,2745
+C_QUL,No base-table match,1,2552
+C_R5PERMISSIONS,No base-table match,1,2808
+C_R5TABPERMISSIONS,No base-table match,1,2808
+C_REA,No base-table match,1,3098
+C_REC,No base-table match,3,2831
+C_RECIDS,No base-table match,1,2862
+C_RECORD,No base-table match,2,4682
+C_REDUCTIONS,No base-table match,1,3844
+C_REFDATA,No base-table match,1,2838
+C_REL,No base-table match,2,3674
+C_REL2,No base-table match,1,3689
+C_REL_CA,No base-table match,2,3674
+C_REMDMA_EVT,No base-table match,1,3692
+C_REMFIX_EVT,No base-table match,1,3693
+C_REMHIR_EVT,No base-table match,1,3694
+C_REMLAB_EVT,No base-table match,1,3695
+C_REMMAT_EVT,No base-table match,1,3696
+C_REP,No base-table match,1,3331
+C_REQ,No base-table match,2,3910
+C_RESOURCE,No base-table match,1,3287
+C_RESULTS,No base-table match,3,3732
+C_RFQ,No base-table match,1,3350
+C_RIS,No base-table match,1,3331
+C_RISK,No base-table match,1,2717
+C_RPB,No base-table match,1,3820
+C_RQL,No base-table match,1,4119
+C_RRL,No base-table match,1,3719
+C_SCORES,No base-table match,1,4646
+C_SRC,No base-table match,1,2864
+C_STC,No base-table match,1,3510
+C_STMTS,No base-table match,1,4312
+C_STO,No base-table match,1,3769
+C_STRUCTURE,No base-table match,2,3335
+C_STRUCTURES,No base-table match,1,3817
+C_STW_ACTIVITIES,No base-table match,1,2796
+C_SUBEXPS,No base-table match,2,4362
+C_SYS,No base-table match,2,3048
+C_TABLEMAPPINGS,No base-table match,1,2862
+C_TABLES,No base-table match,1,3967
+C_TANK,No base-table match,1,539
+C_TASK,No base-table match,2,4347
+C_TCC,No base-table match,1,3190
+C_TCL,No base-table match,1,3190
+C_TEMP,No base-table match,6,4187
+C_TEMPLATECONDITION,No base-table match,1,2739
+C_TEMPTABLE,No base-table match,1,3981
+C_TEXT,No base-table match,1,4744
+C_TOP10,No base-table match,1,3834
+C_TRA,No base-table match,2,2552
+C_TRADE,No base-table match,1,4398
+C_TRANS,No base-table match,1,3286
+C_TRANSLINES,No base-table match,1,2541
+C_TREE,No base-table match,1,3386
+C_TRL,No base-table match,6,2555
+C_TST,No base-table match,1,2592
+C_UIL,No base-table match,1,3323
+C_UIL2,No base-table match,1,3323
+C_UPD,No base-table match,3,804
+C_UPDATEABLEKPI,No base-table match,1,3386
+C_UPDATED,No base-table match,113,659
+C_URLPARAMETER,No base-table match,1,2697
+C_VAR,No base-table match,2,4029
+C_VIOLATIONS,No base-table match,1,2835
+C_WO,No base-table match,1,3427
+C_WORESOURCES,No base-table match,1,4602
+C_WPKL,No base-table match,1,3940
+C_WZPSCRRESULT,No base-table match,1,3760
+DAE,No base-table match,2,3948
+DATABASE,No base-table match,1,3558
+DATE,No base-table match,3,2991
+DAYS,No base-table match,1,3726
+DDF,No base-table match,1,4079
+DEFAULT,No base-table match,2,2558
+DELETED_ROW,No base-table match,1,322
+DEPENDENT,No base-table match,1,3842
+DESCRIPTIONS,No base-table match,28,772
+DIW,No base-table match,1,4081
+DMM3,No base-table match,1,3272
+DMM4,No base-table match,1,3272
+DOCUMENT,No base-table match,1,2702
+DSTENANTS,No base-table match,2,3809
+DURING,No base-table match,1,3011
+E,No base-table match,2,2810
+EACH,No base-table match,2,921
+EAM,No base-table match,2,1065
+ECS,No base-table match,1,3807
+ENC,No base-table match,1,3720
+ENC2,No base-table match,1,3720
+ENTITY,No base-table match,1,2787
+EOB,No base-table match,1,3113
+EQR,No base-table match,1,2586
+EQUIPMENT,No base-table match,2,2762
+ESF,No base-table match,1,3962
+EVENT,No base-table match,1,2022
+EXTENDED,No base-table match,1,1152
+FGM,No base-table match,1,3244
+FUTURE,No base-table match,2,586
+F_GET_BUDGETSTRUCTURE_HIER,No base-table match,1,3293
+F_GET_REPGETHIERCODE_LOC1_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_LOC2_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_LOC3_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_LOC4_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_OBJ1_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_STC1_HIER,No base-table match,1,4901
+F_GET_REPGETHIERCODE_STC4_HIER,No base-table match,2,4901
+F_GET_REPGETHIERCODE_STC_HIER,No base-table match,1,4901
+F_GET_REPGETHIERPARENT_LOC_HIER,No base-table match,4,3513
+F_GET_REPVALIDLOC_HIERARCHY,No base-table match,1,4938
+F_IMPORTSDMPARENT_HIER_1A,No base-table match,1,4187
+F_MENU_HIDDEN_HIERARCHY,No base-table match,1,5147
+F_METERREADINGINFO_HIER_1A,No base-table match,1,4194
+F_METERREADINGINFO_HIER_2A,No base-table match,1,4196
+F_OBJRESOURCE_HIER_1,No base-table match,2,3335
+F_OBJRESOURCE_HIER_1A,No base-table match,1,4204
+F_TRANSFEREQUIPMENT_HIER_1,No base-table match,2,4218
+F_TREQ_PSLFOSTER,No base-table match,1,4218
+GENERATE,No base-table match,1,2787
+GET_PARAMLABEL,No base-table match,1,3705
+GET_R5REPORLCOL,No base-table match,1,5249
+HEADER,No base-table match,2,2743
+IF,No base-table match,2,2695
+IN,No base-table match,14,3148
+INCRLINO,No base-table match,1,3320
+INFORMATION_SCHEMA,No base-table match,6,2846
+INPUT,No base-table match,1,3285
+INSEVCED,No base-table match,1,1479
+INSTALLATION,No base-table match,1,2762
+ITS,No base-table match,2,14
+IUC,No base-table match,1,3856
+JOB,No base-table match,1,3883
+JUST,No base-table match,1,2743
+KSF,No base-table match,2,3667
+LOC_CURSOR,No base-table match,1,4139
+LONG,No base-table match,1,3424
+MASTER,No base-table match,3,2433
+MENUITEM,No base-table match,1,4722
+MENUITEMS,No base-table match,1,4722
+MLP,No base-table match,1,4601
+MODE,No base-table match,1,3631
+MOS,No base-table match,1,2049
+MSDB,No base-table match,2,2928
+NBRREPORTDATES,No base-table match,1,3723
+NCO,No base-table match,1,3434
+NEXT,No base-table match,1,1189
+NOT,No base-table match,1161,11
+O7ACTXXX_GET_EVT_HIERARCHY,No base-table match,9,2480
+O7ACTXXX_GET_PRJ_HIERARCHY,No base-table match,5,2480
+O7CKSTTL_GET_HIERARCHY_R5STORES,No base-table match,1,4043
+O7CREOB1_GET_HIERARCHY_1,No base-table match,1,2753
+O7CREOB1_GET_HIERARCHY_2,No base-table match,1,2753
+O7CREOB1_GET_HIERARCHY_3,No base-table match,1,2753
+O7CRESTL_GET_HIERARCHY1,No base-table match,1,2756
+O7CRSTL2_GET_HIERARCHY_R5STORES,No base-table match,1,2793
+O7CRTWLW_PRJ_HIERARCHY,No base-table match,1,2807
+O7CRTWLW_STC_HIERARCHY,No base-table match,1,2807
+O7CVMAIN_GETCUSTOMSTATEMENTS,No base-table match,1,2862
+O7CVMAIN_SPLIT,No base-table match,3,2847
+O7DOREAD_GET_HIERARCHY_1,No base-table match,1,2925
+O7DWETLDM_PREPAREWOCOSTWORKTABLES_GET_HIERARCHY_1,No base-table match,1,3023
+O7DWETLDM_PREPAREWOCOSTWORKTABLES_GET_HIERARCHY_2,No base-table match,1,3023
+O7EASEPO_GET_HIERARCHY_1,No base-table match,1,3057
+O7ESTXXX_GET_EVT_HIERARCHY,No base-table match,6,3148
+O7ESTXXX_GET_PRJ_HIERARCHY,No base-table match,6,3148
+O7EXISTJ2_GET_HEIRARCHY_1,No base-table match,1,3176
+O7EXISTU_GET_HIERARCHY_1,No base-table match,1,3181
+O7FUELISSUEALLOWED_CHECKTANK,No base-table match,1,4067
+O7GETAGR_GET_OBJ_HIERARCHY,No base-table match,1,3289
+O7GETAGR_GET_PRJ_HIERARCHY,No base-table match,1,3289
+O7GETAGR_GET_STC_HIERARCHY,No base-table match,1,3289
+O7GETEQUIPCHILDPARENT,No base-table match,3,3952
+O7GETEQUIPCHILDRENS,No base-table match,1,3954
+O7GETEQUIPPARENTS,No base-table match,1,3958
+O7JOBCNT_GET_PRJ_HIERARCHY,No base-table match,1,3385
+O7JOBCNT_GET_STC_HIERARCHY,No base-table match,1,3385
+O7KPISCORES_GET_HIERARCHY,No base-table match,1,3386
+O7KPISCORES_GET_HIERARCHY2,No base-table match,1,3386
+O7LRF_GETCHILD,No base-table match,1,3426
+O7MATRIX_GET_HIERARCHY1,No base-table match,1,3432
+O7MATRIX_GET_HIERARCHY2,No base-table match,1,3432
+O7OBJECTS_INSERT_EVTOBJ_HIER,No base-table match,1,3490
+O7OBJECTS_UPDATE_CHILDREN_HIER,No base-table match,3,3492
+O7ORDXXX_GET_EVT_HIERARCHY,No base-table match,3,3501
+O7ORDXXX_GET_PRJ_HIERARCHY,No base-table match,3,3501
+O7OXCOPY_GET_HIERARCHY1,No base-table match,1,3510
+O7OXWARU_GET_HIERARCHY1,No base-table match,1,3512
+O7OXWARU_GET_HIERARCHY2,No base-table match,1,3512
+O7PIDXXX_GET_EVT_HIERARCHY,No base-table match,4,3520
+O7PIDXXX_GET_PRJ_HIERARCHY,No base-table match,4,3520
+O7PNOXXX_GET_EVT_HIERARCHY2,No base-table match,2,3541
+O7PNOXXX_GET_PRJ_HIERARCHY,No base-table match,2,3541
+O7PORXXX_GET_EVT_HIERARCHY2,No base-table match,3,3545
+O7PORXXX_GET_PRJ_HIERARCHY,No base-table match,3,3545
+O7PRESTC_GET_HIERARCHY_1,No base-table match,1,3629
+O7PRESTC_GET_HIERARCHY_2,No base-table match,1,3629
+O7REMXXX_GET_EVT_HIERARCHY,No base-table match,3,3695
+O7REMXXX_GET_EVT_HIERARCHY2,No base-table match,3,3692
+O7REMXXX_GET_PRJ_HIERARCHY,No base-table match,6,3692
+O7REPEQUIPMENTHIER,No base-table match,2,4729
+O7REPUZBANA_GETBDS_HIERARCHY1,No base-table match,2,3741
+O7TOTALAVAILABLEQTY_HIER_1,No base-table match,1,4792
+O7TRANS_DO_TRANS_GET_HIER,No base-table match,1,3838
+O7TRANS_MOVE_OBJECT_GET_HIER,No base-table match,1,3842
+O7UBUBAT_GET_HIERARCHY1,No base-table match,1,3854
+O7UPOBJ3_GET_HIERARCHY,No base-table match,1,3899
+O7UPOBJM_GET_HIERARCHY,No base-table match,2,2753
+O7UPOBJS_GET_HIERARCHY,No base-table match,1,3902
+O7WLSPREV_GET_EQUIP_CHILD_HIERARCHY,No base-table match,1,2507
+O7WMBWOGX5POPDUPJOBS_GET_HIERARCHY1,No base-table match,1,3942
+O7WMBWOGX5POPDUPJOBS_GET_HIERARCHY2,No base-table match,1,3942
+OBD,No base-table match,1,3685
+OBJ,No base-table match,2,3116
+OBJTREE,No base-table match,1,4643
+OBJ_GIS_UPDATECOUNT,No base-table match,1,3898
+OF,No base-table match,12,1780
+OLO,No base-table match,1,2746
+ONE,No base-table match,1,3482
+OPENXML,No base-table match,3,2824
+OR,No base-table match,1,3540
+ORDERLINES,No base-table match,1,3598
+ORG,No base-table match,3,3685
+OTHER,No base-table match,1,2558
+OUP,No base-table match,2,4097
+PAGECACHE,No base-table match,1,1945
+PARENTS,No base-table match,8,3957
+PART,No base-table match,2,3846
+PARTCUR,No base-table match,1,4789
+PATTERN,No base-table match,1,3441
+PERMIT,No base-table match,1,2746
+PEV,No base-table match,1,3948
+POINT,No base-table match,2,2705
+POST,No base-table match,1,3497
+PPM,No base-table match,1,2921
+PRE,No base-table match,2,2594
+PREINS_BOO,No base-table match,1,493
+PREUPD_PFV_GET_PARENT_HIERARCHY,No base-table match,1,3519
+PROCESSING,No base-table match,1,2562
+PROVIDED,No base-table match,1,4969
+PSC,No base-table match,1,3661
+QUERY,No base-table match,1,3069
+QUEUE,No base-table match,1,2928
+Q_ALLREC,No base-table match,1,4723
+R,No base-table match,2,478
+R5,No base-table match,2,2738
+R5BACKLOG,Name also occurs in recovered CREATE VIEW,2,3391
+R5BUDGET,No base-table match,1,3023
+R5BUDGETDETAILITEMS,Name also occurs in recovered CREATE VIEW,4,3023
+R5BUDGET_GET_LOC_HIERARCHY_1,No base-table match,1,3976
+R5BUDGET_GET_LOC_HIERARCHY_2,No base-table match,1,3976
+R5BVDWDIMENTITY,Name also occurs in recovered CREATE VIEW,1,5033
+R5BVDWDIMSTATUS,Name also occurs in recovered CREATE VIEW,1,5033
+R5CHARGEDEFSEQUENCES,Name also occurs in recovered CREATE VIEW,1,3683
+R5CONTRA,No base-table match,1,2587
+R5ELA_GLOBAL_TEMP_,No base-table match,6,3047
+R5EVENTOBJECT,No base-table match,1,2902
+R5I,No base-table match,1,3548
+R5INSTOREREPCHILDREN,Name also occurs in recovered CREATE VIEW,2,3662
+R5IPORDERLINEAVAIL,Name also occurs in recovered CREATE VIEW,1,3375
+R5IPORDERPRICEUPDATES,Name also occurs in recovered CREATE VIEW,2,3378
+R5IPORDERS,Name also occurs in recovered CREATE VIEW,1,3377
+R5IPORDERSEWS,Name also occurs in recovered CREATE VIEW,1,3376
+R5IPREQLINEAVAIL,Name also occurs in recovered CREATE VIEW,1,3375
+R5IPREQUISITIONPRICEUPDATES,Name also occurs in recovered CREATE VIEW,1,3378
+R5JOBREPAIRS,Name also occurs in recovered CREATE VIEW,1,3662
+R5LEVEL1,Name also occurs in recovered CREATE VIEW,1,4095
+R5LEVEL2,Name also occurs in recovered CREATE VIEW,1,4095
+R5LEVEL3,Name also occurs in recovered CREATE VIEW,1,4095
+R5LEVEL3A,Name also occurs in recovered CREATE VIEW,1,4095
+R5LEVEL4,Name also occurs in recovered CREATE VIEW,1,4095
+R5LOCATION,No base-table match,1,4161
+R5LOCATIONS,Name also occurs in recovered CREATE VIEW,23,3743
+R5LOWSTOCKREQUSITION,No base-table match,1,2772
+R5MP2CRAFTS,No base-table match,3,4387
+R5MP2INSTR,No base-table match,2,4347
+R5MP2INVCOST,No base-table match,1,4343
+R5MP2INVVEND,No base-table match,3,2879
+R5MP2INVVEND_EXT,No base-table match,2,2879
+R5MP2INVY,No base-table match,1,4358
+R5MP2METER,No base-table match,1,4363
+R5MP2MTRHIST,No base-table match,1,4409
+R5MP2REQMT,No base-table match,1,4391
+R5MP2TASK,No base-table match,2,4385
+R5MP2TASKEQ,No base-table match,8,2880
+R5MP2TSKCRAFT,No base-table match,5,4347
+R5MP2TSKINSTR,No base-table match,6,4347
+R5MP2TSKMETER,No base-table match,1,2880
+R5MP2USERSITE,No base-table match,1,4378
+R5MP2VENDOR,No base-table match,1,4401
+R5MP2WAREHOUSE,No base-table match,3,4340
+R5MP2WAREHOUSESITE,No base-table match,1,4404
+R5MSPI_O7MPACTS_GET_HIERARCHY1,No base-table match,1,3988
+R5MSPI_O7MPACTS_GET_HIERARCHY2,No base-table match,1,3988
+R5MSPI_O7MPACTS_GET_HIERARCHY3,No base-table match,1,3988
+R5MSPI_O7MPACTS_GET_HIERARCHY4,No base-table match,1,3988
+R5MSPI_O7OBJECTINCLASS_GET_HIERARCHY1,No base-table match,1,3995
+R5ODTSVAL,Name also occurs in recovered CREATE VIEW,3,1135
+R5OGCSVAL,Name also occurs in recovered CREATE VIEW,1,1136
+R5ONJOBLINES,Name also occurs in recovered CREATE VIEW,1,3662
+R5ONREQUI,Name also occurs in recovered CREATE VIEW,1,4928
+R5OPVARDESC,Name also occurs in recovered CREATE VIEW,1,5220
+R5ORDERLINES_REVISIONS,Name also occurs in recovered CREATE VIEW,1,5248
+R5OVDSVAL,Name also occurs in recovered CREATE VIEW,1,1152
+R5PM,No base-table match,1,2178
+R5QUOTATION,No base-table match,1,2784
+R5REPAIRBIN,No base-table match,1,3847
+R5REP_LOCATION_HIERARCHY_1,No base-table match,1,4139
+R5SUMUSG,Name also occurs in recovered CREATE VIEW,1,2588
+R5TEM,No base-table match,1,3426
+R5TLSVIEW_1,Name also occurs in recovered CREATE VIEW,3,5275
+R5TOOLSUSED,Name also occurs in recovered CREATE VIEW,1,3697
+R5TRSANSLINES,No base-table match,1,2735
+R5VFLEETBILLLINES,Name also occurs in recovered CREATE VIEW,2,3969
+RECORD,No base-table match,1,3898
+RECORDS,No base-table match,1,2806
+RELATED,No base-table match,1,3905
+RENTITY,No base-table match,1,3681
+REPGET_CLASS_LOC_HIER,No base-table match,1,4678
+REPGET_LOCORG_HIER,No base-table match,1,4678
+REQUISITION,No base-table match,2,17
+REVISION,No base-table match,1,3766
+ROUTESEGMENT,No base-table match,1,4637
+RPB,No base-table match,1,2483
+RTYPE,No base-table match,1,3681
+RVO,No base-table match,1,3690
+SECTION,No base-table match,1,916
+SELECT,No base-table match,2,547
+SEQNO,No base-table match,1,3725
+SERVICE,No base-table match,1,3824
+SFM,No base-table match,1,3958
+SFM2,No base-table match,1,3958
+SS,No base-table match,2,4750
+STATEMENT,No base-table match,10,2480
+STATUS,No base-table match,2,3635
+STC,No base-table match,8,2483
+STO,No base-table match,1,2588
+STOCK,No base-table match,3,3330
+STOCKTAKE,No base-table match,1,2794
+STORE,No base-table match,1,3681
+STORES,No base-table match,1,2571
+STRUCTURE,No base-table match,1,3117
+SUB,No base-table match,1,3188
+SVT,No base-table match,1,2747
+SWP,No base-table match,1,2750
+SYNTAX,No base-table match,1,3940
+SYSCOLUMNS,No base-table match,3,2409
+SYSINDEXES,No base-table match,1,2948
+SYSOBJECTS,No base-table match,18,2
+SYSTEM,No base-table match,1,2412
+T,No base-table match,2,3431
+TABLE,No base-table match,1,2583
+TABLESDATALAKE,No base-table match,1,3700
+TASK,No base-table match,1,2813
+TAT2,No base-table match,1,3824
+TCM,No base-table match,1,2810
+TCM2,No base-table match,1,2597
+TEMP,No base-table match,3,3188
+TEMPLATE,No base-table match,1,2582
+TEMPORARY,No base-table match,1,2727
+TEST,No base-table match,2,1215
+THE,No base-table match,70,178
+THEM,No base-table match,2,325
+THESE,No base-table match,2,3481
+THIS,No base-table match,1,2727
+TO,No base-table match,2,5159
+TOPOBJRTYPE,No base-table match,1,3116
+TOTAL,No base-table match,2,1189
+TRACKINGDATA,No base-table match,1,3826
+TRADERATES,No base-table match,1,2577
+TRANSACTION,No base-table match,1,3681
+TRANSLINES,No base-table match,1,3190
+TRIGGERS,No base-table match,1,2410
+TSK,No base-table match,2,2741
+TST,No base-table match,1,3383
+TST2,No base-table match,1,3383
+TYPE,No base-table match,1,3635
+U5,No base-table match,3,1873
+UDF,No base-table match,1,3250
+UPD,No base-table match,182,1934
+USED,No base-table match,2,3047
+USER,No base-table match,1,2743
+USER_CONSTRAINTS,Name also occurs in recovered CREATE VIEW,2,2939
+USER_OBJECTS,Name also occurs in recovered CREATE VIEW,2,2456
+USER_TABLES,Name also occurs in recovered CREATE VIEW,3,2831
+USER_TAB_COLUMNS,Name also occurs in recovered CREATE VIEW,10,474
+UTILITY,No base-table match,1,3098
+V,No base-table match,1,3811
+V_GETDATE,Name also occurs in recovered CREATE VIEW,4,4151
+WHICH,No base-table match,1,4575
+WILL,No base-table match,1,3568
+WOS,No base-table match,1,3271
+WSG,No base-table match,1,2750

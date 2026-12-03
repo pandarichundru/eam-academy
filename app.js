@@ -62,7 +62,7 @@ function mountOrbitsAndWaves(host, { waveModes = ['', 'w2'] } = {}) {
 
 function riseWords(node, text, start = 0) {
   if (!node) return;
-  node.setAttribute('aria-label', text);
+  if (node.matches('h1')) node.setAttribute('aria-label', text);
   node.textContent = '';
   const parts = String(text ?? '').split(' ');
   parts.forEach((t, k) => {
@@ -248,7 +248,7 @@ function renderProfileMenu() {
   const totalLessons = lessons.length || 187;
   const doneCnt = Array.isArray(done) ? lessons.filter(l => done.includes(l.id)).length : 0;
   const pct = totalLessons ? Math.round((doneCnt / totalLessons) * 100) : 0;
-  host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="Profile options: ${E(p.name)}" aria-expanded="false" aria-haspopup="menu">`
+  host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="${E(p.name)} Learner profile ${E(p.initials)}" aria-expanded="false" aria-haspopup="menu">`
     + `<span class="label"><span class="name">${E(p.name)}</span><small>Learner profile</small></span>`
     + `<span class="profile-avatar avatar" aria-hidden="true">${E(p.initials)}</span>`
     + `<svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`
@@ -1610,8 +1610,8 @@ function analyzeCodeObject(item) {
   const timing = /\bINSTEAD\s+OF\b/i.test(src) ? 'INSTEAD OF' : (/\bAFTER\b/i.test(src) ? 'AFTER' : (/\bFOR\b/i.test(src) ? 'FOR' : '—'));
   const events = ['INSERT', 'UPDATE', 'DELETE'].filter(ev => new RegExp('\\b' + ev + '\\b', 'i').test(src.slice(0, 400)));
 
-  const writes = uniq([...src.matchAll(/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_#@]+)\]?/gi)].map(m => m[1]));
-  const reads = uniq([...src.matchAll(/\b(?:FROM|JOIN)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_#@]+)\]?/gi)].map(m => m[1])).filter(t => !['INSERTED', 'DELETED'].includes(t));
+  const writes = uniq([...src.matchAll(/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_$#@]+)\]?/gi)].map(m => m[1]));
+  const reads = uniq([...src.matchAll(/\b(?:FROM|JOIN)\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_$#@]+)\]?/gi)].map(m => m[1])).filter(t => !['INSERTED', 'DELETED'].includes(t));
   const procs = uniq([...src.matchAll(/\bEXEC(?:UTE)?\s+(?:\[?dbo\]?\.)?\[?([A-Za-z0-9_]+)\]?/gi)].map(m => m[1]));
   const params = [...src.matchAll(/(@[A-Za-z0-9_]+)\s+([A-Za-z0-9_]+(?:\([^)]+\))?)/g)].slice(0, 12).map(m => [m[1], m[2]]);
 
@@ -1704,12 +1704,24 @@ function renderTableDetail(t, td) {
   const el = $('tableFullDetail');
   if (!el) return;
   if (!td) {
-    loadRealManifest().then(manifest=>{
-      if(!el.isConnected)return;
-      const entry=manifest.tables.find(row=>row.table.toUpperCase()===t.toUpperCase());
-      el.innerHTML=entry ? '<h2>Restored column definitions</h2><p>Source · backup manifest. Export ordering · '+E(entry.ordering)+'</p>'
-        +table(['Column','SQL type'],entry.columns) : '<p>No detailed schema available.</p>';
-    }).catch(()=>{el.textContent='Reconnect to read the restored column definitions.';});
+    loadRealManifest().then(async manifest => {
+      if (!el.isConnected) return;
+      const entry = manifest.tables.find(row => row.table.toUpperCase() === t.toUpperCase());
+      if (!entry) { el.textContent = 'No detailed schema available.'; return; }
+      const heading = '<h2>Restored column definitions</h2>';
+      el.innerHTML = heading + table(['Column', 'SQL type'], entry.columns.map(c => [c.name, c.sql_type]));
+      try {
+        const schema = await asset(entry.export_path);
+        if (!el.isConnected) return;
+        const pk = schema.primary_key.join(', ') || 'None recorded';
+        el.innerHTML = heading + '<p>SQL Server catalog snapshot · <code>' + E(schema.full_name) + '</code> · EAM116_VAN</p>'
+          + '<p>Primary key: <code>' + E(pk) + '</code> · Outbound foreign keys: ' + schema.foreign_keys.length + '</p>'
+          + table(['Column', 'SQL type', 'Nullable', 'Max length', 'Precision', 'Scale'], schema.columns.map(c =>
+            [c.name, c.sql_type, c.nullable ? 'Yes' : 'No', c.max_length === -1 ? 'MAX' : c.max_length ?? '—', c.precision ?? '—', c.scale ?? '—']));
+      } catch {
+        if (el.isConnected) el.insertAdjacentHTML('beforeend', '<p>Reconnect to load keys and column properties.</p>');
+      }
+    }).catch(() => { if (el.isConnected) el.textContent = 'Reconnect to read the restored column definitions.'; });
     return;
   }
   const pkBadge = td.pk_source === 'pk' ? '<span class="pill ok">Physical PK</span>'
@@ -2416,6 +2428,10 @@ function renderAssess(m) {
 }
 
 async function route() {
+  if (!window.EAMProfiles) {
+    window.showStartupError?.();
+    return;
+  }
   releaseCompanion();
   stopTrackingTask();
   $('main').onclick = null;

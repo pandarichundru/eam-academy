@@ -55,7 +55,9 @@
   <script src="appearance.js"></script>
 </head>
 <body>
-  <p id="profileStartup" role="status">Opening EAM Academy…</p>
+  <div id="profileStartup"><div><p id="startupMessage" role="status">Opening EAM Academy…</p>
+    <button id="startupRetry" type="button" hidden onclick="location.reload()">Retry</button>
+  </div></div>
   <!-- Skip navigation -->
   <a class="skip" href="#main">Skip to content</a>
 
@@ -219,7 +221,13 @@
     </button>
   </nav>
 
-  <script src="profiles.js"></script>
+  <script>
+    function showStartupError() {
+      document.getElementById('startupMessage').textContent = 'The Academy could not load.';
+      document.getElementById('startupRetry').hidden = false;
+    }
+  </script>
+  <script src="profiles.js" onerror="showStartupError()"></script>
   <script src="sql-formatter/sql-engine.js"></script>
   <script src="query-client.js"></script>
   <script src="challenges.js"></script>
@@ -235,6 +243,6 @@
   <script src="simulator.js"></script>
   <script src="field-guide.js"></script>
   <script src="sql-tutorial.js"></script>
-  <script src="app.js" onerror="document.body.dataset.view='static'"></script>
+  <script src="app.js" onerror="showStartupError()"></script>
 </body>
 </html>
