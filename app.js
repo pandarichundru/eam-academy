@@ -1110,7 +1110,7 @@ function lessonPage(id) {
     + '<div class="lesson-sticky"><div class="lesson-sticky-row"><strong>' + E(l.title) + '</strong><button type="button" class="primary" data-sticky-done></button></div><progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress></div>'
     + (['L068', 'L130', 'L152'].includes(id) ? laborLifecycle() : '')
     + `<div class="reader-takeaway"><strong>Key takeaway</strong><p>${glossaryText(l.diagram?.answer || l.concept)}</p></div>`
-    + `<div id="lessonFigure">${lessonVisual(l)}</div>` + guidedLinks(l.id)
+    + `<div id="lessonFigure"><div data-figure-diagram></div><div data-figure-records></div><div data-figure-status></div></div>` + guidedLinks(l.id)
     + `<details class="reader-check"><summary>Check yourself · ${E(l.diagram?.question || 'What evidence would verify the result?')}</summary><p>${glossaryText(l.diagram?.answer || l.verify)}</p></details><div class="reader-links">${aboutMethodLink()}<button type="button" data-ask-lesson>Ask Claude about this lesson</button></div>
       <dialog class="lesson-coach" aria-labelledby="coachTitle"><form method="dialog"><button aria-label="Close lesson coach">Close</button></form><h2 id="coachTitle">Ask Claude about this lesson</h2><p>Open Claude and paste this lesson prompt. You can edit it first.</p><label for="coachPrompt">Lesson prompt</label><textarea id="coachPrompt">${E('Help me understand ' + l.title + '. ' + l.concept + '\nScenario: ' + l.scenario + '\nAsk me one question at a time and help me verify my reasoning.')}</textarea><div class="row"><button type="button" data-copy-coach>Copy prompt</button><a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Open Claude ↗</a></div><small aria-live="polite"></small></dialog>`
     + (id === 'L129' ? groupingWalkthrough() : '')
@@ -2285,7 +2285,6 @@ async function route() {
     main.innerHTML = '<p role="status">Opening page…</p>';
     await Promise.all([loadCurriculum(), ...loadReferences(r)]);
     if (current !== generation) return;
-    if (!lessons[0]?.diagram) loadVisuals().catch(()=>{});
     renderNav(r, id);
     switch (r) {
       case 'home': main.innerHTML = fieldHome(); break;
@@ -2794,7 +2793,8 @@ async function route() {
           location.hash = navCtx.originRoute;
         };
       }
-      main.onclick = event => {
+      document.onclick = event => {
+        if (current !== generation) return;
         const link = event.target.closest('a[href]');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') return;
         if(link.dataset.noteJump) sessionStorage.setItem('noteJump',link.dataset.noteJump);
@@ -2803,7 +2803,8 @@ async function route() {
         if (standalone) sessionStorage.setItem('academyToolReturn', JSON.stringify({
           path:new URL(link.href).pathname, origin:location.href, profile:EAMProfiles.getActiveProfileId(), title:main.querySelector('h1')?.textContent
         }));
-        if (!['lesson','workshop','workshops','pump','architecture','troubleshoot','flows','tables','search','codes'].includes(r)) return;
+        if (!standalone && !main.contains(link)) return;
+        if (!standalone && !['lesson','workshop','workshops','pump','architecture','troubleshoot','flows','tables','search','codes'].includes(r)) return;
         if (!standalone && !/^#(table|code|sql|sql-real|exercise|simulator|doc|er|triggers|procedures)(\/|$)/.test(href)) return;
         const controls = [...main.querySelectorAll('input[type=search][id],select[id]')];
         writeNavCtx({originRoute:currentHashRoute, originLabel:main.querySelector('h1')?.textContent,
@@ -3115,31 +3116,60 @@ function loadCurriculum() {
   return curriculumRequest;
 }
 const visualRequests = new Map();
-function loadVisuals() {
-  return Promise.all(['lesson-diagrams.json','lesson-notes.json','lesson-records.json'].map(path=>{
-    if (!visualRequests.has(path)) visualRequests.set(path,fetchContent(path).catch(error=>{
-      visualRequests.delete(path); throw error;
-    }));
-    return visualRequests.get(path);
-  })).then(([diagrams,notes,records])=>{
-    for (const l of lessons) Object.assign(l,{diagram:diagrams[l.id],diagramNotes:notes[l.id],records:records[l.id]});
-  });
-}
-async function finishFigure(id,current) {
-  const host=$('lessonFigure'), lesson=lessons.find(l=>l.id===id);
-  if (!host || host.firstElementChild) return;
-  host.textContent='Loading diagram and evidence…';
-  try {
-    await loadVisuals();
-    if (current!==generation) return;
-    host.innerHTML=lessonVisual(lesson);
-    if (lesson.diagram?.answer) document.querySelector('.reader-takeaway p').innerHTML=glossaryText(lesson.diagram.answer);
-    document.querySelector('.reader-check summary').textContent='Check yourself · '+lesson.diagram.question;
-    document.querySelector('.reader-check p').innerHTML=glossaryText(lesson.diagram.answer || lesson.verify);
-  } catch {
-    host.innerHTML='<button type="button">Retry diagram and evidence</button>';
-    host.firstChild.onclick=()=>{host.replaceChildren();finishFigure(id,current);};
+function loadVisualFile(path, field) {
+  if (!visualRequests.has(path)) {
+    const request = fetchContent(path).then(data => {
+      for (const lesson of lessons) lesson[field] = data[lesson.id];
+    }).catch(error => {
+      visualRequests.delete(path);
+      throw error;
+    });
+    visualRequests.set(path, request);
   }
+  return visualRequests.get(path);
+}
+
+async function finishFigure(id, current) {
+  const host = $('lessonFigure');
+  const lesson = lessons.find(item => item.id === id);
+  if (!host || !lesson) return;
+  const diagram = host.querySelector('[data-figure-diagram]');
+  const records = host.querySelector('[data-figure-records]');
+  const status = host.querySelector('[data-figure-status]');
+  let drawn = false;
+  async function load(path, field, label) {
+    const message = document.createElement('div');
+    message.setAttribute('role', 'status');
+    message.textContent = 'Loading ' + label + '…';
+    status.append(message);
+    try {
+      await loadVisualFile(path, field);
+    } catch {
+      if (current !== generation) return;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Retry ' + label;
+      retry.onclick = () => { message.remove(); load(path, field, label); };
+      message.replaceChildren(retry);
+      return;
+    }
+    if (current !== generation) return;
+    message.remove();
+    if (field === 'records') records.innerHTML = recordsBehind(lesson);
+    if (!drawn && lesson.diagram && lesson.diagramNotes) {
+      drawn = true;
+      diagram.innerHTML = lessonVisual(lesson);
+      const check = document.querySelector('.reader-check');
+      if (lesson.diagram.answer) document.querySelector('.reader-takeaway p').innerHTML = glossaryText(lesson.diagram.answer);
+      check.querySelector('summary').textContent = 'Check yourself · ' + lesson.diagram.question;
+      check.querySelector('p').innerHTML = glossaryText(lesson.diagram.answer || lesson.verify);
+    }
+  }
+  await Promise.all([
+    load('lesson-diagrams.json', 'diagram', 'diagram'),
+    load('lesson-notes.json', 'diagramNotes', 'diagram explanations'),
+    load('lesson-records.json', 'records', 'record evidence')
+  ]);
 }
 const referenceFiles = [
   ['catalog.json', ['search','tables','table','er'], value => {catalog = value;}],

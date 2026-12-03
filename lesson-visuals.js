@@ -75,7 +75,7 @@ function lessonVisual(lesson) {
     case 'L081': case 'L088': visual = calendarLab(); break;
     default: visual = diagramExplorer(lesson);
   }
-  return visual + recordsBehind(lesson);
+  return visual;
 }
 
 document.addEventListener('click', event => {
@@ -127,7 +127,7 @@ function presentLesson(lesson) {
   const diagram = lesson.diagram;
   const fp = typeof firstPrinciples !== 'undefined' ? firstPrinciples[lesson.id] : null;
   const labels = diagram?.labels || (lesson.walkthrough?.length ? lesson.walkthrough.map((_,i)=>'Step '+(i+1)) : ['Query','Check the result']);
-  const notes = diagram ? lesson.diagramNotes : (lesson.walkthrough?.length ? lesson.walkthrough : [lesson.sql,lesson.verify]);
+  const notes = diagram ? (lesson.diagramNotes || []) : (lesson.walkthrough?.length ? lesson.walkthrough : [lesson.sql,lesson.verify]);
   const fpCallout = fp
     ? `<details class="mb-sm"><summary>First Principle &amp; Socratic checkpoint</summary><p><strong>Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>Pause &amp; Predict:</strong> ${E(fp.socratic?.question || '')}</p><p class="muted"><em>Hint:</em> ${E(fp.socratic?.hint || '')}</p></details>`
     : '';
