@@ -65,20 +65,54 @@ function fitLifecycleFrame(frame) {
   resize();
 }
 function fieldHome() {
+  const profile = window.EAMProfiles?.getActiveProfile();
+  const completed = new Set(Array.isArray(done) ? done : []);
+  const count = lessons.filter(l => completed.has(l.id)).length;
+  const total = lessons.length;
+  const pct = total ? Math.round(100 * count / total) : 0;
   const resume = nextLearningTask();
+  const nextLesson = lessons.find(l => !completed.has(l.id));
+  const resumedLesson = resume.route === 'lesson' && lessons.find(l => l.id === resume.id);
+  const task = resume.route === 'lesson' && (!resumedLesson || completed.has(resumedLesson.id))
+    ? nextLesson ? {route:'lesson',id:nextLesson.id,label:'Continue '+nextLesson.title} : {route:'learn',label:'Review curriculum'}
+    : resume;
+  const day = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata',weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  const quizLesson = q => lessons.find(l => l.module === q.module && String(l.title).toLowerCase() === String(q.lesson).toLowerCase());
+  const missed = quizzes.find(q => quizState[q.id] === false && quizLesson(q));
+  const recall = missed || quizzes.find(q => quizState[q.id] === undefined && completed.has(quizLesson(q)?.id)) || quizzes.find(q => quizState[q.id] === undefined && quizLesson(q));
+  const recallLesson = recall && quizLesson(recall);
+  const saved = read('practiceSolved', []);
+  const solved = new Set((Array.isArray(saved) ? saved : []).map(Number));
+  let exercise = 1;
+  while (exercise <= 110 && solved.has(exercise)) exercise++;
+  const card = (href, kicker, title, description, action) => '<a class="hm-card" href="#'+E(href)+'"><span class="hm-kicker mono">'+E(kicker)+'</span><h3>'+E(title)+'</h3><p>'+E(description)+'</p><span class="hm-action">'+E(action)+' '+ICON_FLOW_ARROW+'</span></a>';
   const entryTiles = [
-    ['learn', 'Curriculum', `${lessons.length} lessons`, ICON_BOOK, 'Study functional and technical modules with First Principles, Socratic checkpoints, diagrams and sources.'],
-    ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query seven table families with 55 graded exercises grounded in R5 schema keys.'],
-    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading on training data.'],
+    ['learn', 'Curriculum', total+' lessons', ICON_BOOK, 'Functional and technical modules, diagrams and sources.'],
+    ['sql-real', 'Real 11.6 SQL Lab', '1,713 tables', ICON_DATABASE, 'Query the restored schema with graded exercises.'],
+    ['sql', 'Synthetic SQL Lab', '110 challenges', ICON_TERMINAL, 'Practice joins and reports with instant grading.'],
     ['technical', 'Technical Library', '4,034 objects', ICON_COMPASS, 'Explore triggers, procedures, ER diagrams and the R5/U5 crosswalk.']
   ];
-  return '<div class="home-content"><section class="guide-hero"><div class="eyebrow">EAM Academy · Learn</div><h1>The full asset lifecycle</h1><p>Follow the records that connect each stage, from purchase to retirement.</p><div class="hero-links">' + A(resumeLink(resume),resume.label,'button primary') + A('practice','SQL Practice · 110','button') + '<a href="data/database-reference.html">Database Reference</a>' + A('pump','Explore the pump case study') + aboutMethodLink() + '</div></section>'
-    + '<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe>'
-    + '<section><h2>Choose where to work</h2><div class="grid home-tiles">'
-    + entryTiles.map(([r, t, meta, icon, d]) => `<a class="tile entry-tile" href="#${r}"><div class="entry-head"><span class="entry-icon" aria-hidden="true">${icon}</span><span class="pill tabular">${E(meta)}</span></div><h3>${E(t)}</h3><p>${E(d)}</p></a>`).join('')
+  const modules = Object.entries(groups).map(([name, items]) => {
+    const n = items.filter(l => completed.has(l.id)).length;
+    const value = items.length ? Math.round(n/items.length*100) : 0;
+    return '<a class="hm-module" href="#module/'+U(name)+'"><span class="hm-module-top"><strong>'+E(name)+'</strong><span class="mono tabular">'+n+'/'+items.length+'</span></span><progress value="'+n+'" max="'+Math.max(1,items.length)+'" aria-label="'+E(name)+' completion"></progress><small>'+ (value === 100 ? 'Complete' : n ? 'In progress' : 'Not started')+'</small></a>';
+  }).join('');
+  const greeting = getIstGreeting().replace(/[.!]$/, '');
+  const summary = total && count === total ? 'Curriculum complete. Keep your knowledge fresh with revision and SQL practice.' : count ? count+' of '+total+' lessons complete. Make your next step count.' : 'Start with the big picture, then follow the records that connect each stage of the asset lifecycle.';
+  return '<div class="home-content hm">'
+    + '<section class="hm-hero" aria-labelledby="hm-title"><div><p class="hm-kicker mono">'+E(day)+'</p><h1 id="hm-title">'+E(greeting)+(profile ? ', <em>'+E(profile.name)+'</em>' : '')+'.</h1><p class="hm-intro">'+E(summary)+'</p><div class="row hero-links">'+A(resumeLink(task),task.label,'button primary')+A('practice','SQL practice','button')+A('pump','Pump case study')+'</div></div>'
+    + '<div class="hm-ring" role="img" aria-label="'+pct+' percent, '+count+' of '+total+' lessons complete"><svg viewBox="0 0 128 128" aria-hidden="true"><circle class="hm-ring-track" cx="64" cy="64" r="54"/><circle class="hm-ring-value" cx="64" cy="64" r="54" pathLength="100" stroke-dasharray="'+pct+' 100" transform="rotate(-90 64 64)"/></svg><div><strong>'+pct+'%</strong><small class="mono">'+count+'/'+total+' lessons</small></div></div></section>'
+    + '<section class="hm-section"><p class="hm-kicker mono">Today</p><h2>Three small steps</h2><div class="hm-today">'
+    + card(resumeLink(task),'Your next step',task.label,'Pick up your learning journey.','Open task')
+    + (recallLesson ? card('lesson/'+U(recallLesson.id),missed ? 'Retry a question' : 'Quick recall',recallLesson.title,'Review the lesson and try its knowledge check.','Open lesson') : card('learn','Quick recall','Review what you learned','Revisit a topic to reinforce your knowledge.','Browse curriculum'))
+    + (exercise <= 110 ? card('exercise/'+exercise,'SQL practice','Exercise '+exercise+' of 110','Build confidence by querying the training database.','Solve exercise') : card('practice','SQL practice','All 110 exercises solved','Revisit the challenges or try the restored schema.','Review practice'))
     + '</div></section>'
-    + learningDashboard()
-    + '<div class="row footer-links">' + A('coverage','Inspect curriculum coverage') + A('flows','Browse business process flows') + '<a href="sql-formatter/">Offline SQL Formatter</a></div></div>';
+    + '<section class="hm-section"><p class="hm-kicker mono">Your path</p><h2>Module by module</h2><div class="hm-modules">'+modules+'</div></section>'
+    + '<section class="hm-section"><p class="hm-kicker mono">The big picture</p><h2>The full asset lifecycle</h2><p class="muted">Follow the records that connect each stage, from purchase to retirement.</p><iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" loading="lazy" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe></section>'
+    + '<section class="hm-section"><p class="hm-kicker mono">Tools</p><h2>Choose where to work</h2><div class="grid home-tiles">'
+    + entryTiles.map(([r,t,meta,icon,d]) => '<a class="tile entry-tile" href="#'+r+'"><div class="entry-head"><span class="entry-icon" aria-hidden="true">'+icon+'</span><span class="pill tabular">'+E(meta)+'</span></div><h3>'+E(t)+'</h3><p>'+E(d)+'</p></a>').join('')
+    + '</div></section>'+learningDashboard()
+    + '<div class="row footer-links">'+A('coverage','Inspect curriculum coverage')+A('flows','Browse business process flows')+'<a href="data/database-reference.html">Database Reference</a><a href="sql-formatter/">Offline SQL Formatter</a>'+aboutMethodLink()+'</div></div>';
 }
 let outlineObserver;
 function attachLessonContents() {
