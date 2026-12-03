@@ -1884,3 +1884,69 @@ body[data-view="home"] {
   .vis-orbit-dial { max-width: 170px; margin: 0 auto; }
   .vis-hub-wires { display: none; }
 }
+
+/* Carry one blue monogram between the picker and header. */
+.avatar-flight, .login-surface .person.selected-profile .avatar,
+.login-surface .person .avatar {
+  background:var(--brand); color:var(--brand-ink); font-weight:700;
+  box-shadow:0 0 0 2px white, 0 5px 18px #0b2a7838;
+}
+.avatar-flight { transform-origin:top left; font-size:.78rem; }
+.transitioning:has(.avatar-flight) :is(.profile-avatar,.selected-profile .avatar,.flight-end) { visibility:hidden; }
+.login-surface.settled :is(.in,.w i), .transition-layer .person { animation:none; }
+.login-surface .person.selected-profile { transform:none; }
+body.transitioning > :not(.transition-layer) { pointer-events:none; }
+
+/* Workspace hierarchy follows Home's editorial headings and compact controls. */
+body:not([data-view="home"],[data-view="profiles"]) main {
+  min-inline-size:0; overflow-wrap:anywhere;
+}
+:is(main#main,.dbshell) :is(.section>h2,.panel>h2,.lesson-content>h2),
+body:not([data-view="home"],[data-view="profiles"]) main#main>h2 {
+  font:500 clamp(1.5rem,2.2vw,2rem)/1.18 var(--serif);
+  color:var(--ink); letter-spacing:-.014em; text-wrap:balance;
+}
+main#main>h1 + p.muted { max-inline-size:72ch; line-height:1.6; }
+:is(.related-card,.lesson-row,.quiz-box,.notes-card,.lab-question,.lab-results,.lesson-records,.rail,.editor-shell,.continuity-bar) {
+  border-radius:var(--r-lg); border-color:var(--line);
+}
+:is(.related-card,.quiz-box,.notes-card,.lab-question,.lab-results,.lesson-records) {
+  background:var(--surface); box-shadow:var(--shadow);
+}
+:is(.related-card,.lesson-row,.taglink,.quiz-opt,.arch-stage,.lesson-nav a) {
+  transition:background-color .18s var(--ease),border-color .18s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease);
+}
+@media (hover:hover) {
+  :is(a.related-card,a.lesson-row,.lesson-nav a):hover {border-color:var(--sky); box-shadow:var(--lift);transform:translateY(-2px)}
+  :is(a.taglink,.quiz-opt):hover {background:var(--soft);border-color:var(--sky);color:var(--deep)}
+}
+.quiz-opt:has(:checked) {box-shadow:inset 3px 0 var(--brand);background:var(--soft);color:var(--deep)}
+:is(#side,main,.dbshell) :is(a,button,input,select,textarea,summary):focus-visible {
+  outline:3px solid var(--brand);outline-offset:2px;
+}
+main :is(input,select,textarea,button,.button) {max-inline-size:100%;min-inline-size:0}
+main :is(.button,button,.taglink,.pill) {white-space:normal;overflow-wrap:anywhere}
+main :is(.scroll,pre) {max-inline-size:100%;overflow-x:auto}
+main :is(input,select,textarea,button,summary,a) {scroll-margin-block:calc(var(--sticky-top,64px) + 4.5rem) 6rem}
+@media(max-width:768px) {
+  main :is(button:not(.gloss-term),.button,select,input[type=search],.quiz-opt,summary) {min-block-size:44px}
+  main :is(input:not([type=checkbox],[type=radio]),textarea,select) {font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(.tile,.related-card,.lesson-row,.lesson-nav a,.taglink,.quiz-opt,.person):hover {transform:none!important}
+}
+main .row > .row {min-inline-size:0;max-inline-size:100%}
+main a.tile:hover,main a.related-card:hover {text-decoration:none}
+main a.tile:hover h3,main a.related-card:hover strong {color:var(--brand)}
+@media(max-width:899px) {
+  header.site-header {grid-template-columns:minmax(0,1fr) auto}
+  header.site-header nav#topnav {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+  header.site-header nav#topnav .nav-group-btn {min-width:0}
+  header.site-header nav#topnav .nav-dropdown:not([hidden]) {max-height:calc(100dvh - 130px);overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:899px) {
+  /* Fractional positions follow the grid immediately during orientation changes. */
+  #topnav #navIndicator {transition:none;width:calc(100% / 3)!important;transform:translateX(0)!important}
+  #topnav:has([data-nav-group="sql"].is-active) #navIndicator {transform:translateX(100%)!important}
+  #topnav:has([data-nav-group="library"].is-active) #navIndicator {transform:translateX(200%)!important}
+}
