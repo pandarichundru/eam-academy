@@ -1,15 +1,18 @@
 // Run with Playwright installed and dist served locally. Pass the URL and
-// a screenshot directory as arguments for side-by-side release review.
+// an output directory, and optionally an approved baseline directory for pixel comparison.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const [url, screenshots] = process.argv.slice(2);
+const path = require('node:path');
+const [url, screenshots, approved] = process.argv.slice(2);
 
 async function check() {
   fs.mkdirSync(screenshots, {recursive:true});
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const page = await browser.newPage({reducedMotion:'reduce'});
+    await page.clock.setFixedTime(new Date('2026-12-01T08:00:00Z'));
+    const pixels = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route(/^https:\/\//, route => route.abort());
@@ -18,7 +21,32 @@ async function check() {
       await page.locator(selector).first().waitFor();
       for (const width of [320,390,768,1440]) {
         await page.setViewportSize({width,height:850});
-        await page.screenshot({path:screenshots+'/'+name+'-'+width+'.png'});
+        await page.evaluate(() => document.fonts.ready);
+        const filename = name+'-'+width+'.png';
+        const image = await page.screenshot({path:path.join(screenshots,filename), animations:'disabled', caret:'hide'});
+        if (approved) {
+          const baseline = fs.readFileSync(path.join(approved,filename));
+          const changed = await pixels.evaluate(async images => {
+            const [a,b] = await Promise.all(images.map(async data => {
+              const img = new Image();
+              img.src = 'data:image/png;base64,' + data;
+              await img.decode();
+              const c = document.createElement('canvas');
+              c.width = img.width;
+              c.height = img.height;
+              const ctx = c.getContext('2d');
+              ctx.drawImage(img,0,0);
+              return ctx.getImageData(0,0,c.width,c.height);
+            }));
+            if (a.width !== b.width || a.height !== b.height) return 'dimensions changed';
+            let count = 0;
+            for (let i=0; i<a.data.length; i+=4) {
+              if ([0,1,2,3].some(channel => a.data[i+channel] !== b.data[i+channel])) count++;
+            }
+            return count;
+          }, [baseline,image].map(buffer => buffer.toString('base64')));
+          assert.equal(changed,0,filename+' differs from its approved screenshot ('+changed+')');
+        }
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), name+' at '+width);
       }
     }

@@ -81,7 +81,7 @@ const files = [
   "workshops.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '13';
+const version = prefix + '14';
 const cacheName = version + ':learner-workspace-v1';
 const referencePack = files.filter(path=>/^data\/(code|docs|tables)-\d+\.json$/.test(path));
 const figures = ['lesson-diagrams.json','lesson-notes.json','lesson-records.json'];
