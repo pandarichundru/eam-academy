@@ -1076,7 +1076,7 @@ function lessonPage(id) {
     + `<div class="lesson-toolbar"><div class="row lesson-meta"><span class="pill">${l.type === 'intro' ? 'Academy introduction' : 'HxGN primary'}</span>${s.infor ? '<span class="pill">Infor supporting</span>' : ''}${i >= 0 ? `<small class="tabular">Lesson ${i + 1} of ${sequence.length}</small>` : ''}</div><div class="row lesson-actions"><details class="view-menu"><summary>View</summary><div class="view-menu-list"><button type="button" id="focusLesson" aria-pressed="false">Focus mode</button><button type="button" data-present-lesson="${E(id)}">Present lesson</button></div></details><button data-mark="${id}" title="Bookmark this lesson" class="${isMarked ? 'is-active' : ''}">${isMarked ? `${ICON_BOOKMARK_FILL}<span>Bookmarked</span>` : `${ICON_BOOKMARK}<span>Bookmark</span>`}</button></div></div>`
     + '<div class="lesson-sticky"><div class="lesson-sticky-row"><strong>' + E(l.title) + '</strong><button type="button" class="primary" data-sticky-done></button></div><progress class="reader-progress" aria-label="Reading progress" max="100" value="0"></progress></div>'
     + (['L068', 'L130', 'L152'].includes(id) ? laborLifecycle() : '')
-    + `<section class="section reader-field-note"><h2>On the job</h2><p>${glossaryText(l.scenario)}</p><small>Practice scenario · PLANT01</small></section>`
+    + `<section class="section reader-field-note scenario-card"><div class="scenario-head"><span class="scenario-badge">PLANT01 · Practical Scenario</span><span class="pill">${E(l.module)}</span></div><h2>On the job</h2><div class="scenario">${glossaryText(l.scenario)}</div><p class="scenario-note muted">Fictional PLANT01 operational scenario for learning; trace the linked records below.</p></section>`
     + `<div id="lessonFigure"><div data-figure-diagram></div><div data-figure-records></div><div data-figure-status></div></div>` + guidedLinks(l.id)
     + `<details class="reader-check"><summary>Check yourself · ${E(l.diagram?.question || 'What evidence would verify the result?')}</summary><p>${glossaryText(l.diagram?.answer || l.verify)}</p></details>`
     + (id === 'L129' ? groupingWalkthrough() : '')
@@ -2180,6 +2180,7 @@ async function route() {
   if (window.EAMProfiles && (!window.EAMProfiles.getActiveProfileId() || r === 'profiles')) {
     document.body.dataset.view = 'profiles';
     renderNav('home', '');
+    loadCurriculum().catch(() => {});
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
     const cards = [...main.querySelectorAll('[data-select-profile]')];
@@ -2228,9 +2229,12 @@ async function route() {
   document.body.dataset.view = r;
   const main = $('main');
   try {
-    main.innerHTML = '<p role="status">Opening page…</p>';
-    await Promise.all([loadCurriculum(), ...loadReferences(r)]);
-    if (current !== generation) return;
+    const needsFetch = !curriculumReady || referenceFiles.some(([path, pages]) => pages.includes(r) && !loadedRefPaths.has(path));
+    if (needsFetch) {
+      main.innerHTML = '<p role="status">Opening page…</p>';
+      await Promise.all([loadCurriculum(), ...loadReferences(r)]);
+      if (current !== generation) return;
+    }
     renderNav(r, id);
     switch (r) {
       case 'home':
@@ -3050,6 +3054,8 @@ function fetchContent(path) {
     return response.json();
   });
 }
+let curriculumReady = false;
+const loadedRefPaths = new Set();
 function loadCurriculum() {
   if (!curriculumRequest) curriculumRequest = Promise.all(curriculumFiles.map(fetchContent))
     .then(([core, intro, en, fp, questions]) => {
@@ -3061,6 +3067,7 @@ function loadCurriculum() {
         (modules[l.module] ??= []).push(l);
       }
       lessons = all; groups = modules; enrichment = en; firstPrinciples = fp; quizzes = questions;
+      curriculumReady = true;
     }).catch(error => { curriculumRequest = null; throw error; });
   return curriculumRequest;
 }
@@ -3128,7 +3135,7 @@ const referenceFiles = [
 const referenceRequests = new Map();
 function loadReferences(page) {
   return referenceFiles.filter(([, pages]) => pages.includes(page)).map(([path,, assign]) => {
-    if (!referenceRequests.has(path)) referenceRequests.set(path, fetchContent(path).then(assign).catch(error => {
+    if (!referenceRequests.has(path)) referenceRequests.set(path, fetchContent(path).then(v => { assign(v); loadedRefPaths.add(path); }).catch(error => {
       referenceRequests.delete(path); throw error;
     }));
     return referenceRequests.get(path);
