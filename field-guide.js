@@ -64,6 +64,43 @@ function fitLifecycleFrame(frame) {
   new frame.contentWindow.ResizeObserver(resize).observe(body);
   resize();
 }
+// Native scroll, one scheduled frame, no new dependencies or pinned scroll trap.
+let stopHomeMotion = () => {};
+function startHomeMotion(root) {
+  stopHomeMotion();
+  const stage = root.querySelector('.hm-route');
+  if (!stage || !window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const line = stage.querySelector('.hm-route-ink');
+  const steps = [...stage.querySelectorAll('.hm-route-stop')];
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    if (!stage.isConnected) { stopHomeMotion(); return; }
+    const box = stage.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const p = Math.max(0, Math.min(1,(vh * .85 - box.top) / Math.max(1,box.height + vh * .45)));
+    line.style.strokeDashoffset = String(1-p);
+    steps.forEach((node,i) => node.classList.toggle('is-reached', p >= i/(steps.length-1)));
+    stage.querySelector('.hm-route-count').textContent = String(Math.min(7,Math.floor(p*6)+1)).padStart(2,'0');
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  schedule();
+  stopHomeMotion = () => {
+    cancelAnimationFrame(frame); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',schedule);
+    stopHomeMotion = () => {};
+  };
+}
+function homeRouteVisual() {
+  const names = ['Plan','Acquire','Register','Operate','Maintain','Analyze','Retire'];
+  const xs = [45,165,285,405,525,645,765];
+  const ys = [48,98,48,98,48,98,48];
+  const path = 'M45 48 C105 48 105 98 165 98 S225 48 285 48 S345 98 405 98 S465 48 525 48 S585 98 645 98 S705 48 765 48';
+  return '<figure class="hm-route" aria-label="Illustrative seven-stage asset lifecycle"><div class="hm-route-label mono"><span>Asset lifecycle / 07 stages</span><span><b class="hm-route-count">07</b> / 07</span></div>'
+    + '<svg viewBox="0 0 810 150" role="img" aria-label="Plan, acquire, register, operate, maintain, analyze, retire"><path class="hm-route-ghost" d="'+path+'"/><path class="hm-route-ink" pathLength="1" d="'+path+'"/>'
+    + names.map((name,i) => '<g class="hm-route-stop is-reached"><circle cx="'+xs[i]+'" cy="'+ys[i]+'" r="6"/><text text-anchor="middle" x="'+xs[i]+'" y="'+(ys[i]+(i%2?25:-20))+'">'+name+'</text></g>').join('')+'</svg><figcaption>Scroll to trace the asset journey, then explore each stage below.</figcaption></figure>';
+}
 function fieldHome() {
   const profile = window.EAMProfiles?.getActiveProfile();
   const completed = new Set(Array.isArray(done) ? done : []);
@@ -107,11 +144,10 @@ function fieldHome() {
     + (recallLesson ? card('lesson/'+U(recallLesson.id),missed ? 'Retry a question' : 'Quick recall',recallLesson.title,'Review the lesson and try its knowledge check.','Open lesson') : card('learn','Quick recall','Review what you learned','Revisit a topic to reinforce your knowledge.','Browse curriculum'))
     + (exercise <= 110 ? card('exercise/'+exercise,'SQL practice','Exercise '+exercise+' of 110','Build confidence by querying the training database.','Solve exercise') : card('practice','SQL practice','All 110 exercises solved','Revisit the challenges or try the restored schema.','Review practice'))
     + '</div></section>'
-    + '<section class="hm-section"><p class="hm-kicker mono">Your path</p><h2>Module by module</h2><div class="hm-modules">'+modules+'</div></section>'
-    + '<section class="hm-section"><p class="hm-kicker mono">The big picture</p><h2>The full asset lifecycle</h2><p class="muted">Follow the records that connect each stage, from purchase to retirement.</p><iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" loading="lazy" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe></section>'
+    + '<section class="hm-section"><p class="hm-kicker mono">The big picture</p><h2>The full asset lifecycle</h2><p class="muted">Follow the records that connect each stage, from purchase to retirement.</p>'+homeRouteVisual()+'<iframe class="asset-lifecycle-frame" src="asset-lifecycle.html" loading="lazy" title="Explore the seven asset lifecycle stages" onload="fitLifecycleFrame(this)"></iframe></section>'
     + '<section class="hm-section"><p class="hm-kicker mono">Tools</p><h2>Choose where to work</h2><div class="grid home-tiles">'
     + entryTiles.map(([r,t,meta,icon,d]) => '<a class="tile entry-tile" href="#'+r+'"><div class="entry-head"><span class="entry-icon" aria-hidden="true">'+icon+'</span><span class="pill tabular">'+E(meta)+'</span></div><h3>'+E(t)+'</h3><p>'+E(d)+'</p></a>').join('')
-    + '</div></section>'+learningDashboard()
+    + '</div></section>'+'<section class="hm-section"><p class="hm-kicker mono">Your path</p><h2>Module by module</h2><div class="hm-modules">'+modules+'</div></section>'+learningDashboard()
     + '<div class="row footer-links">'+A('coverage','Inspect curriculum coverage')+A('flows','Browse business process flows')+'<a href="data/database-reference.html">Database Reference</a><a href="sql-formatter/">Offline SQL Formatter</a>'+aboutMethodLink()+'</div></div>';
 }
 let outlineObserver;
