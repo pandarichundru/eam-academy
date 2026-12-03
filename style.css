@@ -2744,8 +2744,8 @@ footer {
     pointer-events: none;
   }
   header nav#topnav .nav-dropdown {
-    position: static !important;
-    display: flex !important;
+    position: static;
+    display: flex;
     flex-direction: column;
     gap: 6px;
     width: 100%;
