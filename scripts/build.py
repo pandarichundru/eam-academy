@@ -342,13 +342,13 @@ def render_lesson_body(l, enrichment, groups):
     if fp and fp.get('bedrock'):
         cons = fp.get('constraints', {})
         fp_html = f'''<div class="fp-card">
-          <h3>First-Principles Deconstruct · Under the Hood</h3>
+          <h3>Why it works</h3>
           <p class="fp-bedrock">{e(fp.get('bedrock', ''))}</p>
-          <div class="fp-mental-model"><strong>Mental model &amp; R5 table truth</strong>{e(fp.get('mentalModel', ''))}</div>
+          <div class="fp-mental-model"><strong>How the R5 records fit together</strong>{e(fp.get('mentalModel', ''))}</div>
           <div class="fp-autopsy">
-            <div class="fp-autopsy-col"><span class="fp-tag hard">Hard invariant</span><p>{e(cons.get('hard', ''))}</p></div>
-            <div class="fp-autopsy-col"><span class="fp-tag config">Site config</span><p>{e(cons.get('config', ''))}</p></div>
-            <div class="fp-autopsy-col"><span class="fp-tag myth">Common myth</span><p>{e(cons.get('myth', ''))}</p></div>
+            <div class="fp-autopsy-col"><span class="fp-tag hard">Always true</span><p>{e(cons.get('hard', ''))}</p></div>
+            <div class="fp-autopsy-col"><span class="fp-tag config">Depends on your site</span><p>{e(cons.get('config', ''))}</p></div>
+            <div class="fp-autopsy-col"><span class="fp-tag myth">Common misunderstanding</span><p>{e(cons.get('myth', ''))}</p></div>
           </div>
         </div>'''
 
@@ -356,11 +356,11 @@ def render_lesson_body(l, enrichment, groups):
     socratic_html = ''
     if soc := fp.get('socratic'):
         socratic_html = f'''<section class="socratic-box">
-          <div class="eyebrow">Claude Method · Socratic Guided Discovery</div>
-          <h3>Pause &amp; Predict before reading the solution</h3>
+
+          <h3>What do you expect to happen?</h3>
           <p>{e(soc.get('question', ''))}</p>
-          <details class="mt-sm"><summary>Need a Socratic hint?</summary><p>{e(soc.get('hint', ''))}</p></details>
-          <details class="mt-sm"><summary>Reveal reasoning</summary><p>{e(soc.get('reasoning', ''))}</p></details>
+          <details class="mt-sm"><summary>Show a hint</summary><p>{e(soc.get('hint', ''))}</p></details>
+          <details class="mt-sm"><summary>Explain the answer</summary><p>{e(soc.get('reasoning', ''))}</p></details>
         </section>'''
 
     # Feynman Check & Failure Mode
@@ -368,17 +368,17 @@ def render_lesson_body(l, enrichment, groups):
     if fey := fp.get('feynman'):
         feynman_html = f'''<section class="section">
           <div class="feynman-box">
-            <h3>Feynman Check · Teach It Plainly</h3>
+            <h3>Explain it to a colleague</h3>
             <p>{e(fey.get('prompt', ''))}</p>
-            <details class="mt-sm"><summary>Compare against Strong Signal &amp; Jargon Trap</summary>
+            <details class="mt-sm"><summary>Compare your explanation</summary>
               <div class="feynman-rubric">
-                <div><strong>Strong signal:</strong><p>{e(fey.get('strongSignal', ''))}</p></div>
-                <div><strong>Avoid this jargon trap:</strong><p>{e(fey.get('jargonTrap', ''))}</p></div>
+                <div><strong>What to include</strong><p>{e(fey.get('strongSignal', ''))}</p></div>
+                <div><strong>Where people get stuck</strong><p>{e(fey.get('jargonTrap', ''))}</p></div>
               </div>
             </details>
           </div>
         </section>'''
-    failure_html = f'<div class="failure-callout mt-sm"><strong>Production failure mode to avoid:</strong> {e(fp.get("failureMode", ""))}</div>' if fp.get('failureMode') else ''
+    failure_html = f'<div class="failure-callout mt-sm"><strong>Watch for this:</strong> {e(fp.get("failureMode", ""))}</div>' if fp.get('failureMode') else ''
     check_html = f'<p>{e(more.get("check", ""))}</p>' if more.get('check') else ''
 
     # Context section (now rendered across all lesson types)
@@ -447,7 +447,7 @@ def render_lesson_body(l, enrichment, groups):
         }.get(ltype, 'Before starting, confirm the relevant organization, authorized role, and referenced master data.')
         steps_html = ''.join(f'<li>{e(s)}</li>' for s in walkthrough)
         procedure_html = f'''<section class="section">
-          <h2>Prerequisites and written walkthrough</h2>
+          <h2>Before you start and what to do</h2>
           <p>{e(intro_text)}</p>
           <ol class="steps">{steps_html}</ol>
         </section>'''
@@ -509,6 +509,7 @@ def render_lesson_body(l, enrichment, groups):
         </div>
       </div>
 
+      <section class="reader-field-note"><h2>On the job</h2><p>{e(scenario)}</p><small>Practice scenario · PLANT01</small></section>
       {figure_html}
       <section class="section">
         <h2>What you will learn</h2>
@@ -516,11 +517,7 @@ def render_lesson_body(l, enrichment, groups):
         {fp_html}
       </section>
 
-      <section class="section">
-        <h2>Business scenario</h2>
-        <div class="scenario">{e(scenario)}</div>
-        <p class="muted">Fictional PLANT01 example for learning; not a live EAM transaction.</p>
-      </section>
+
 
       {socratic_html}
       {reading_html}
