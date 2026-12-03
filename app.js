@@ -101,7 +101,7 @@ document.addEventListener('click', ev => {
 
 function getIstGreeting(now = new Date()) {
   try {
-    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }).format(now));
+    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(now));
     return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   } catch {
     return 'Welcome back.';
@@ -134,11 +134,12 @@ function profileWelcomeScreen() {
     + `<div class="profile-login-hero">`
     + `<div class="profile-login-brand"><div class="profile-login-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg></div><span>EAM <b>Academy</b> <small>Field Manual</small></span></div>`
     + `<div><h1 class="profile-greet" id="welcomeGreeting">${E(getIstGreeting())}</h1><p class="profile-hero-sub">Pick up where you left off: lessons, notes, quizzes and SQL practice.</p></div>`
+    + `<figure class="login-workflow" aria-label="Illustrative maintenance workflow"><svg viewBox="0 0 440 100" role="img" aria-label="Request leads to work order, repair and history"><path class="route-track" d="M35 30H405"/><path class="route-line" pathLength="1" d="M35 30H405"/><g><circle cx="35" cy="30" r="7"/><circle cx="158" cy="30" r="7"/><circle cx="282" cy="30" r="7"/><circle cx="405" cy="30" r="7"/></g><g text-anchor="middle"><text x="35" y="56">Request</text><text x="158" y="56">Work order</text><text x="282" y="56">Repair</text><text x="405" y="56">History</text></g></svg><figcaption>Illustrative maintenance journey · from request to history</figcaption></figure>`
     + `<div><div class="profile-ist-clock mono" id="welcomeIstClock" aria-label="Current India Standard Time"><i>IST</i><b id="welcomeIstTime">--:--:--</b><span id="welcomeIstDate"></span></div>`
     + `<div class="profile-tip"><span class="mono">Field tip</span>Press 1, 2 or 3 to jump straight into your profile.</div></div>`
     + `</div>`
     + `<div class="profile-login-pick">`
-    + `<h2 id="welcomeHeading">Who’s learning today?</h2>`
+    + `<h2 id="welcomeHeading">Who’s <em>learning</em> today?</h2>`
     + `<p class="profile-pick-sub">Choose your profile to continue with your own progress.</p>`
     + `<div class="profile-list">${cards}</div>`
     + `<div class="profile-foot"><span>Progress is saved per profile</span>${themeBtn}</div>`
@@ -2226,6 +2227,7 @@ async function route() {
     startWelcomeIstClock();
     const cards = [...main.querySelectorAll('[data-select-profile]')];
     main.focus({ preventScroll: true });
+    // Keep all profile rows neutral until explicitly selected.
     const heroEl = main.querySelector('.profile-login-hero');
     const onPointerMove = e => {
       if (!heroEl) return;
@@ -2234,8 +2236,12 @@ async function route() {
       heroEl.style.setProperty('--my', (e.clientY - rect.top) + 'px');
     };
     const onKeyDown = e => {
-      if (document.body.dataset.view !== 'profiles' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (document.body.dataset.view !== 'profiles' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
+      if (document.querySelector('dialog[open]') || document.activeElement?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+      const focused = cards.indexOf(document.activeElement);
+      if (focused >= 0 && ['ArrowDown','ArrowUp'].includes(e.key)) {
+        e.preventDefault(); cards[(focused + (e.key === 'ArrowDown' ? 1 : cards.length - 1)) % cards.length]?.focus(); return;
+      }
       const idx = Number(e.key) - 1;
       if (Number.isInteger(idx) && idx >= 0 && idx < cards.length) {
         e.preventDefault();
@@ -2266,6 +2272,7 @@ async function route() {
         }
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         setTimeout(() => {
+          if (current !== generation || document.body.dataset.view !== 'profiles') return;
           stopWelcomeIstClock();
           window.EAMProfiles.setActiveProfileId(pid);
           reloadProfileState();
