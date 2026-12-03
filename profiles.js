@@ -13,13 +13,63 @@
   ];
 
   const ACTIVE_KEY = 'eam3:activeProfile';
+  const CUSTOM_PROFILES_KEY = 'eam3:customProfiles';
   const PROFILE_KEYS = [
     'noteSections', 'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
     'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
     'resumeTask', 'workspaceDrafts', 'readingPositions',
-    'socraticDone', 'feynmanDrafts', 'certificates', 'learnerFullName'
+    'socraticDone', 'feynmanDrafts', 'certificates', 'learnerFullName', 'lifecycleStage'
   ];
+
+  function normalizeName(name) {
+    return String(name ?? '').trim().replace(/\s+/g, ' ');
+  }
+
+  function computeInitials(name) {
+    const clean = normalizeName(name);
+    if (!clean) return '?';
+    const parts = clean.split(' ');
+    return (parts.length > 1 ? parts.slice(0, 2).map(w => w[0]).join('') : clean.slice(0, 2)).toUpperCase();
+  }
+
+  function readCustomProfiles() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_PROFILES_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.id && normalizeName(p.name));
+    } catch {
+      return [];
+    }
+  }
+
+  function writeCustomProfiles(list) {
+    try {
+      localStorage.setItem(CUSTOM_PROFILES_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  function getProfiles() {
+    const custom = readCustomProfiles().filter(cp => !LEARNERS.some(lp => lp.id === cp.id || lp.name.toLowerCase() === cp.name.toLowerCase()));
+    return [...LEARNERS, ...custom];
+  }
+
+  function createOrFindProfile(rawName) {
+    const clean = normalizeName(rawName);
+    if (!clean) return null;
+    const all = getProfiles();
+    const existing = all.find(p => p.name.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    const slugBase = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'learner';
+    let id = 'u-' + slugBase.slice(0, 24);
+    let n = 2;
+    while (all.some(p => p.id === id)) {
+      id = 'u-' + slugBase.slice(0, 20) + '-' + n++;
+    }
+    const profile = { id, name: clean, initials: computeInitials(clean), role: 'EAM Learner', custom: true };
+    writeCustomProfiles([...readCustomProfiles(), profile]);
+    return profile;
+  }
 
   function getSupabaseConfig() {
     if (global.EAM_SUPABASE && global.EAM_SUPABASE.url && global.EAM_SUPABASE.anonKey) {
@@ -32,7 +82,7 @@
   }
 
   function validProfileId(id) {
-    return LEARNERS.some(p => p.id === id) ? id : '';
+    return getProfiles().some(p => p.id === id) ? id : '';
   }
 
   function getActiveProfileId() {
@@ -54,7 +104,7 @@
 
   function getActiveProfile() {
     const id = getActiveProfileId();
-    return LEARNERS.find(p => p.id === id) || null;
+    return getProfiles().find(p => p.id === id) || null;
   }
 
   function storageKey(profileId, key) {
@@ -229,6 +279,9 @@
   global.EAMProfiles = {
     LEARNERS,
     PROFILE_KEYS,
+    getProfiles,
+    createOrFindProfile,
+    computeInitials,
     getActiveProfileId,
     setActiveProfileId,
     getActiveProfile,

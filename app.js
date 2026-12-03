@@ -30,21 +30,202 @@ function reloadProfileState() {
 }
 reloadProfileState();
 
+const motionCalm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = () => window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+function svgEl(tag, attrs, parent) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.append(node);
+  return node;
+}
+
+function mountOrbitsAndWaves(host, { waveModes = ['', 'w2'] } = {}) {
+  if (!host || host.querySelector(':scope > svg.orbits')) return;
+  const o = svgEl('svg', { class: 'orbits', viewBox: '0 0 1200 1200', 'aria-hidden': 'true' });
+  host.prepend(o);
+  [[270, 14], [400, 22], [540, 32]].forEach(([r, t], i) => {
+    svgEl('circle', { cx: 600, cy: 600, r }, o);
+    const g = svgEl('g', { class: 'spin', style: `--t:${t}s;animation-delay:-${i * 5}s` }, o);
+    svgEl('circle', { cx: 600, cy: 600, r, class: 'trail', transform: `rotate(${(-120 * 180 / Math.PI / r).toFixed(2)} 600 600)` }, g);
+    svgEl('circle', { cx: 600 + r, cy: 600, r: 6, class: 'dot' }, g);
+  });
+  waveModes.forEach(c => {
+    const w = svgEl('svg', { class: ('waves ' + c).trim(), viewBox: '0 0 2400 130', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, host);
+    svgEl('path', {
+      d: c === 'w3'
+        ? 'M0 75Q150 15 300 75T600 75T900 75T1200 75T1500 75T1800 75T2100 75T2400 75V130H0Z'
+        : 'M0 60Q300 0 600 60T1200 60T1800 60T2400 60V130H0Z'
+    }, w);
+  });
+}
+
+function riseWords(node, text, start = 0) {
+  if (!node) return;
+  node.setAttribute('aria-label', text);
+  node.textContent = '';
+  const parts = String(text ?? '').split(' ');
+  parts.forEach((t, k) => {
+    if (!t) return;
+    const w = document.createElement('span');
+    const i = document.createElement('i');
+    w.className = 'w';
+    w.setAttribute('aria-hidden', 'true');
+    i.textContent = t;
+    i.style.setProperty('--i', start + k);
+    w.append(i);
+    node.append(w, ' ');
+  });
+}
+
+let profileTransitionBusy = false;
+async function flyAvatar(fromRect, toEl, text) {
+  if (!fromRect || !toEl || motionCalm()) return;
+  const toRect = toEl.getBoundingClientRect();
+  if (!fromRect.width || !toRect.width) return;
+  const el = document.createElement('div');
+  el.className = 'avatar-flight';
+  el.textContent = text;
+  Object.assign(el.style, {
+    left: fromRect.left + 'px',
+    top: fromRect.top + 'px',
+    width: fromRect.width + 'px',
+    height: fromRect.height + 'px'
+  });
+  document.body.append(el);
+  try {
+    await el.animate([
+      { transform: 'translate(0,0) scale(1)' },
+      { transform: `translate(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px) scale(${toRect.width / fromRect.width})`, opacity: 0.78 }
+    ], { duration: 670, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).finished;
+  } catch {}
+  el.remove();
+}
+
+async function openProfileWithTransition(pid, cardEl, currentRoute) {
+  if (profileTransitionBusy || !window.EAMProfiles) return;
+  const calm = motionCalm();
+  const curLogin = document.getElementById('login');
+  const sourceAvatar = cardEl?.querySelector('.avatar');
+  const sourceRect = sourceAvatar ? sourceAvatar.getBoundingClientRect() : null;
+  let overlay = null;
+  if (!calm && curLogin && curLogin.animate) {
+    profileTransitionBusy = true;
+    cardEl?.classList.add('selected-profile');
+    overlay = curLogin.cloneNode(true);
+    overlay.removeAttribute('id');
+    overlay.classList.add('transition-layer');
+    overlay.style.top = '0';
+    overlay.style.left = '0';
+    overlay.scrollTop = window.scrollY || 0;
+    overlay.inert = true;
+    document.body.classList.add('transitioning');
+    document.body.append(overlay);
+  }
+  try {
+    enteringHomeFromPicker = currentRoute === 'profiles' || currentRoute === 'home';
+    window.EAMProfiles.setActiveProfileId(pid);
+    reloadProfileState();
+    renderProfileMenu();
+    window.EAMProfiles.pullFromSupabase(pid, () => {
+      if (window.EAMProfiles.getActiveProfileId() !== pid) return;
+      reloadProfileState();
+      renderProfileMenu();
+      route();
+    });
+    if (currentRoute === 'profiles') location.hash = 'home';
+    else await route();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    updateNavChroming();
+    if (overlay && !calm) {
+      const profile = window.EAMProfiles.getActiveProfile();
+      const targetAv = document.querySelector('#profileMenu .profile-avatar');
+      await Promise.all([
+        overlay.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], { duration: 760, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }).finished,
+        flyAvatar(sourceRect, targetAv, profile?.initials || '?')
+      ]);
+    }
+  } catch (err) {
+    console.warn(err);
+  } finally {
+    overlay?.getAnimations().forEach(a => a.cancel());
+    overlay?.remove();
+    document.body.classList.remove('transitioning');
+    profileTransitionBusy = false;
+    updateNavChroming();
+    document.getElementById('profileMenuBtn')?.focus({ preventScroll: true });
+  }
+}
+
+async function closeProfileWithTransition({ focusNew = false } = {}) {
+  if (profileTransitionBusy || !window.EAMProfiles) return;
+  const calm = motionCalm();
+  const prevProfile = window.EAMProfiles.getActiveProfile();
+  const navAvatar = document.querySelector('#profileMenu .profile-avatar');
+  const fromRect = navAvatar ? navAvatar.getBoundingClientRect() : null;
+  profileTransitionBusy = true;
+  document.body.classList.add('transitioning');
+  let overlay = null;
+  try {
+    window.EAMProfiles.setActiveProfileId('');
+    reloadProfileState();
+    renderProfileMenu();
+    await route();
+    const realLogin = document.getElementById('login');
+    if (!calm && realLogin && realLogin.animate) {
+      overlay = realLogin.cloneNode(true);
+      overlay.removeAttribute('id');
+      overlay.classList.add('transition-layer');
+      overlay.style.transform = 'translateY(-105%)';
+      overlay.inert = true;
+      document.body.append(overlay);
+      const targetCard = prevProfile
+        ? [...overlay.querySelectorAll('[data-select-profile]')].find(b => b.dataset.selectProfile === prevProfile.id)
+        : null;
+      const targetAv = targetCard?.querySelector('.avatar') || null;
+      await Promise.all([
+        overlay.animate([{ transform: 'translateY(-105%)' }, { transform: 'translateY(0)' }], { duration: 760, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }).finished,
+        flyAvatar(fromRect, targetAv, prevProfile?.initials || '')
+      ]);
+    }
+  } catch (err) {
+    console.warn(err);
+  } finally {
+    overlay?.getAnimations().forEach(a => a.cancel());
+    overlay?.remove();
+    document.body.classList.remove('transitioning');
+    profileTransitionBusy = false;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (focusNew) {
+      document.getElementById('who')?.focus({ preventScroll: true });
+    } else if (prevProfile) {
+      const card = [...document.querySelectorAll('[data-select-profile]')].find(b => b.dataset.selectProfile === prevProfile.id);
+      (card || document.getElementById('who'))?.focus({ preventScroll: true });
+    }
+  }
+}
+
 function renderProfileMenu() {
   const host = $('profileMenu');
   if (!host || !window.EAMProfiles) return;
   const p = window.EAMProfiles.getActiveProfile();
   if (!p) { host.innerHTML = ''; return; }
   const syncLabel = window.EAMProfiles.getSyncStatus();
-  host.innerHTML = `<button type="button" class="profile-trigger" id="profileMenuBtn" aria-label="Learner profile: ${E(p.name)}" aria-expanded="false" aria-haspopup="menu">`
-    + `<span class="profile-avatar" aria-hidden="true">${E(p.initials)}</span>`
-    + `<span class="profile-name-label">${E(p.name)}</span>`
+  const totalLessons = lessons.length || 187;
+  const doneCnt = Array.isArray(done) ? lessons.filter(l => done.includes(l.id)).length : 0;
+  const pct = totalLessons ? Math.round((doneCnt / totalLessons) * 100) : 0;
+  host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="Profile options: ${E(p.name)}" aria-expanded="false" aria-haspopup="menu">`
+    + `<span class="label"><span class="name">${E(p.name)}</span><small>Learner profile</small></span>`
+    + `<span class="profile-avatar avatar" aria-hidden="true">${E(p.initials)}</span>`
+    + `<svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`
     + `</button>`
     + `<div class="profile-dropdown" id="profileDropdown" role="menu" hidden>`
-    + `<div class="profile-drop-head"><strong>${E(p.name)}</strong><small>${E(syncLabel)}</small></div>`
-    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile">Switch profile</button>`
-    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress">My learning progress</button>`
-    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSignOut">Sign out</button>`
+    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><small>${E(syncLabel)}</small><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My profile</span></button>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20V14"/></svg><span>My progress</span></button>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg><span>Switch profile</span></button>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuCreateProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 12-5M19 10v8M15 14h8"/></svg><span>Create new profile</span></button>`
+    + `<button type="button" class="profile-drop-item close-profile" role="menuitem" id="menuSignOut"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h12m-5-5 5 5-5 5"/></svg><span>Close profile</span></button>`
     + `</div>`;
   const btn = $('profileMenuBtn'), drop = $('profileDropdown');
   const setDropOpen = (open, focusFirst = false) => {
@@ -74,20 +255,32 @@ function renderProfileMenu() {
     else if (ev.key === 'ArrowUp') { ev.preventDefault(); items[(idx - 1 + items.length) % items.length]?.focus(); }
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDropOpen(false); btn.focus(); }
   };
-  $('menuSwitchProfile').onclick = () => {
+  $('menuMyProfile').onclick = () => {
     setDropOpen(false);
-    location.hash = 'profiles';
+    const homeProg = document.querySelector('#homeProgress');
+    if (document.body.dataset.view === 'home' && homeProg) {
+      homeProg.scrollIntoView({ behavior: motionCalm() ? 'instant' : 'smooth' });
+      const h2 = homeProg.querySelector('h2');
+      if (h2) { h2.tabIndex = -1; h2.focus({ preventScroll: true }); }
+    } else {
+      location.hash = 'progress';
+    }
   };
   $('menuMyProgress').onclick = () => {
     setDropOpen(false);
     location.hash = 'progress';
   };
+  $('menuSwitchProfile').onclick = () => {
+    setDropOpen(false);
+    closeProfileWithTransition({ focusNew: false });
+  };
+  $('menuCreateProfile').onclick = () => {
+    setDropOpen(false);
+    closeProfileWithTransition({ focusNew: true });
+  };
   $('menuSignOut').onclick = () => {
     setDropOpen(false);
-    window.EAMProfiles.setActiveProfileId('');
-    reloadProfileState();
-    renderProfileMenu();
-    route();
+    closeProfileWithTransition({ focusNew: false });
   };
 }
 
@@ -108,47 +301,34 @@ function getIstGreeting(now = new Date()) {
   }
 }
 
-function atlasMountains() {
-  return '<div class="atlas-mountains" aria-hidden="true"><svg viewBox="0 0 1440 280" preserveAspectRatio="none"><defs><linearGradient id="atlasMist1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.96"/></linearGradient><linearGradient id="atlasMist2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EAF2FF" stop-opacity="0.58"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/></linearGradient></defs><path fill="url(#atlasMist1)" d="M0 280V170C120 132 210 92 300 124C390 156 470 72 575 94C680 116 745 168 850 132C955 96 1045 48 1160 88C1275 128 1360 152 1440 126V280Z"/><path fill="url(#atlasMist2)" d="M0 280V212C160 176 280 162 400 188C520 214 630 140 770 162C910 184 1020 212 1170 172C1290 140 1380 168 1440 192V280Z"/></svg></div>';
-}
-
 function profileWelcomeScreen() {
-  const cards = window.EAMProfiles.LEARNERS.map((profile, idx) =>
-    `<li style="--stagger:${idx}"><button type="button" class="atlas-profile-btn" data-select-profile="${E(profile.id)}">
-      <div class="atlas-profile-card-top">
-        <span class="atlas-profile-dot" aria-hidden="true"></span>
-        <kbd class="atlas-keycap" aria-hidden="true">${idx + 1}</kbd>
-      </div>
-      <div class="atlas-profile-card-bottom">
-        <div class="atlas-profile-copy">
-          <span class="atlas-profile-name">${E(profile.name)}</span>
-          <span class="atlas-profile-sub">Open workspace</span>
-        </div>
-        <span class="atlas-arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-      </div>
-    </button></li>`
+  const allProfiles = window.EAMProfiles.getProfiles ? window.EAMProfiles.getProfiles() : window.EAMProfiles.LEARNERS;
+  const hint = allProfiles.length <= 3 ? 'Press 1, 2, or 3' : `Press 1–${Math.min(allProfiles.length, 9)} to select`;
+  const cards = allProfiles.map((profile, idx) =>
+    `<button type="button" class="person" data-select-profile="${E(profile.id)}" aria-label="Open ${E(profile.name)} profile">
+      <span class="row"><span class="avatar" aria-hidden="true">${E(profile.initials)}</span>${idx < 9 ? `<kbd aria-hidden="true">${idx + 1}</kbd>` : ''}</span>
+      <span class="row"><b>${E(profile.name)}</b><span class="go" aria-hidden="true">›</span></span>
+    </button>`
   ).join('');
-  return `<section class="atlas-login" aria-labelledby="welcomeHeading">
-    <div class="atlas-sky-glow" aria-hidden="true"></div>
-    <header class="atlas-login-top">
-      <div class="atlas-logo atlas-logo--light"><i aria-hidden="true"></i><span>EAM Academy</span></div>
-      <span class="atlas-env-pill">HxGN EAM · Infor 11.6 Field Guide</span>
-    </header>
-    <div class="atlas-login-stage">
-      <div class="atlas-login-copy">
-        <span class="atlas-kicker">Interactive Training &amp; Offline SQL Workspace</span>
-        <h1 id="welcomeHeading">Who’s learning today?</h1>
-        <p>Select your profile to open your curriculum, live SQL labs, and saved notes.</p>
-      </div>
-      <div class="atlas-login-dock">
-        <div class="atlas-login-dock-bar">
-          <span>Choose a learner profile</span>
-          <span class="atlas-key-hint">Keyboard · Press 1, 2, or 3</span>
-        </div>
-        <ul class="atlas-names" aria-label="Choose your learner profile">${cards}</ul>
+  return `<section id="login" class="sky" aria-labelledby="welcomeHeading">
+    <div class="aurora a" aria-hidden="true"></div><div class="aurora b" aria-hidden="true"></div>
+    <div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true"></span><span>EAM Academy</span></div><span class="pill">HxGN EAM · Infor 11.6 Field Guide</span></div>
+    <div class="hello">
+      <span class="pill in">Interactive Training &amp; Offline SQL Workspace</span>
+      <h1 class="rise" id="welcomeHeading">Who’s learning today?</h1>
+      <p class="in" style="--d:.5s">Select your profile to open your curriculum, live SQL labs, and saved notes.</p>
+      <div class="picker in" style="--d:.65s">
+        <header><span>Choose a learner profile</span><span id="shortcutHint">${E(hint)}</span></header>
+        <div class="people" aria-label="Saved learner profiles">${cards}</div>
+        <form id="form" novalidate>
+          <div class="create-field"><label for="who">Create or open a profile</label><input id="who" name="who" autocomplete="off" maxlength="30" placeholder="Enter your name" aria-describedby="err"></div>
+          <button class="btn primary" type="submit">Continue <span aria-hidden="true">→</span></button>
+          <div class="error" id="err" role="alert"></div>
+        </form>
+        <p class="local-note">No password required · Progress is saved separately on this device.</p>
       </div>
     </div>
-    ${atlasMountains()}</section>`;
+  </section>`;
 }
 
 let welcomeCleanup = () => {};
@@ -2207,11 +2387,16 @@ async function route() {
     loadCurriculum().catch(() => {});
     const main = $('main');
     main.innerHTML = profileWelcomeScreen();
+    const loginHost = $('login');
+    mountOrbitsAndWaves(loginHost, { waveModes: ['', 'w2'] });
+    riseWords($('welcomeHeading'), 'Who’s learning today?');
     const cards = [...main.querySelectorAll('[data-select-profile]')];
+    const whoInput = $('who');
+    const errEl = $('err');
     main.focus({ preventScroll: true });
     const onKeyDown = e => {
-      if (document.body.dataset.view !== 'profiles' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (document.body.dataset.view !== 'profiles' || profileTransitionBusy || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName)) return;
       const idx = Number(e.key) - 1;
       if (Number.isInteger(idx) && idx >= 0 && idx < cards.length) {
         e.preventDefault();
@@ -2220,25 +2405,42 @@ async function route() {
     };
     welcomeCleanup = () => document.removeEventListener('keydown', onKeyDown);
     document.addEventListener('keydown', onKeyDown);
-    let selecting = false;
     cards.forEach(btn => {
+      btn.addEventListener('pointermove', e => {
+        const rect = btn.getBoundingClientRect();
+        btn.style.setProperty('--x', (e.clientX - rect.left) + 'px');
+        btn.style.setProperty('--y', (e.clientY - rect.top) + 'px');
+      });
       btn.onclick = () => {
-        if (selecting) return;
-        selecting = true;
-        const pid = btn.dataset.selectProfile;
+        if (profileTransitionBusy) return;
         btn.classList.add('on');
-        enteringHomeFromPicker = r === 'profiles' || r === 'home';
-        window.EAMProfiles.setActiveProfileId(pid);
-        reloadProfileState();
-        renderProfileMenu();
-        window.EAMProfiles.pullFromSupabase(pid, () => {
-          if (window.EAMProfiles.getActiveProfileId() !== pid) return;
-          reloadProfileState(); renderProfileMenu(); route();
-        });
-        if (r === 'profiles') location.hash = 'home';
-        else route();
+        openProfileWithTransition(btn.dataset.selectProfile, btn, r);
       };
     });
+    if (whoInput) {
+      whoInput.oninput = () => {
+        if (errEl) errEl.textContent = '';
+        whoInput.removeAttribute('aria-invalid');
+      };
+    }
+    const form = $('form');
+    if (form) {
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (profileTransitionBusy) return;
+        const clean = String(whoInput?.value || '').trim().replace(/\s+/g, ' ');
+        if (!clean) {
+          if (errEl) errEl.textContent = 'Enter your name to continue.';
+          whoInput?.setAttribute('aria-invalid', 'true');
+          whoInput?.focus();
+          return;
+        }
+        const profile = window.EAMProfiles.createOrFindProfile(clean);
+        if (!profile) return;
+        const matchCard = cards.find(c => c.dataset.selectProfile === profile.id) || null;
+        openProfileWithTransition(profile.id, matchCard, r);
+      };
+    }
     return;
   }
   const navCtxKey = () => `eam3:navContext:${window.EAMProfiles?.getActiveProfileId() || 'anon'}`;
@@ -2264,6 +2466,7 @@ async function route() {
       case 'home':
         main.innerHTML = fieldHome(enteringHomeFromPicker);
         enteringHomeFromPicker = false;
+        if (typeof mountHomeExperience === 'function') mountHomeExperience();
         break;
       case 'method': main.innerHTML = methodPage(); break;
       case 'architecture': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.architecturePage(id) : H('Architecture', 'Unavailable'); break;
@@ -2841,6 +3044,7 @@ async function route() {
       }
       setDrawer(false);
       setMobileNav(false);
+      updateNavChroming();
     }
   } catch (e) {
     if (current === generation) {
@@ -3092,6 +3296,7 @@ function loadCurriculum() {
       }
       lessons = all; groups = modules; enrichment = en; firstPrinciples = fp; quizzes = questions;
       curriculumReady = true;
+      renderProfileMenu();
     }).catch(error => { curriculumRequest = null; throw error; });
   return curriculumRequest;
 }
@@ -3332,3 +3537,105 @@ function noteSection(id,main) {
     (headings.find(h=>h.textContent===pick.value)||note).scrollIntoView();
   }
 }
+
+/* ── Nav Indicator, Scroll Progress, Back-to-Top & Card Spotlight/3D Tilt ── */
+let chromingFrame = 0;
+let hoveredGlowEl = null, pendingGlow = null, glowFrame = 0;
+function updateNavChroming() {
+  const header = document.querySelector('header.site-header');
+  const nav = $('topnav');
+  const indicator = $('navIndicator');
+  const scrollBar = $('scrollProgress');
+  const backTop = $('backTop');
+  const view = document.body.dataset.view;
+  if (!header || view === 'profiles') {
+    if (backTop) backTop.hidden = true;
+    return;
+  }
+  const h = header.getBoundingClientRect().height || 64;
+  document.documentElement.style.setProperty('--nav-h', h + 'px');
+  const y = window.scrollY || 0;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollBar) scrollBar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+  if (backTop) backTop.hidden = y < window.innerHeight * 0.8;
+
+  if (nav && indicator) {
+    let activeBtn = nav.querySelector('.nav-group-btn.is-active');
+    if (view === 'home') {
+      const groupTargets = [['learn', '#path'], ['sql', '#spaces'], ['library', '#library']];
+      let chosen = 'learn';
+      for (const [g, sel] of groupTargets) {
+        const sec = document.querySelector(sel);
+        if (sec && sec.getBoundingClientRect().top <= h + window.innerHeight * 0.28) chosen = g;
+      }
+      nav.querySelectorAll('.nav-group-btn').forEach(b => b.classList.toggle('is-active', b.dataset.navGroup === chosen));
+      activeBtn = nav.querySelector(`.nav-group-btn[data-nav-group="${chosen}"]`) || activeBtn;
+    }
+    if (activeBtn && activeBtn.offsetWidth) {
+      const navRect = nav.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      indicator.style.width = btnRect.width + 'px';
+      indicator.style.transform = `translateX(${btnRect.left - navRect.left}px)`;
+      indicator.style.opacity = '1';
+    } else {
+      indicator.style.opacity = '0';
+    }
+  }
+}
+
+function scheduleNavChroming() {
+  if (!chromingFrame) chromingFrame = requestAnimationFrame(() => {
+    chromingFrame = 0;
+    updateNavChroming();
+  });
+}
+
+window.addEventListener('scroll', scheduleNavChroming, { passive: true });
+window.addEventListener('resize', scheduleNavChroming, { passive: true });
+if (window.ResizeObserver && document.querySelector('header.site-header')) {
+  new ResizeObserver(scheduleNavChroming).observe(document.querySelector('header.site-header'));
+}
+$('backTop')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: motionCalm() ? 'instant' : 'smooth' });
+});
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('motion-paused', document.hidden);
+});
+
+const GLOW_SELECTOR = '.card, .tile, .case-card, .quick a, .stats > div, .resume, .progress, .metric, .panel';
+function clearGlowSurface(el) {
+  if (!el) return;
+  el.style.setProperty('--rx', '0deg');
+  el.style.setProperty('--ry', '0deg');
+  el.style.removeProperty('--mx');
+  el.style.removeProperty('--my');
+}
+document.addEventListener('pointermove', e => {
+  if (motionCalm() || !finePointer() || e.pointerType === 'touch') return;
+  const el = e.target.closest(GLOW_SELECTOR);
+  if (hoveredGlowEl !== el) {
+    clearGlowSurface(hoveredGlowEl);
+    hoveredGlowEl = el;
+  }
+  if (!el) return;
+  pendingGlow = { el, x: e.clientX, y: e.clientY };
+  if (!glowFrame) glowFrame = requestAnimationFrame(() => {
+    glowFrame = 0;
+    const p = pendingGlow;
+    if (!p || p.el !== hoveredGlowEl) return;
+    const r = p.el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(r.width, p.x - r.left));
+    const y = Math.max(0, Math.min(r.height, p.y - r.top));
+    p.el.style.setProperty('--mx', x + 'px');
+    p.el.style.setProperty('--my', y + 'px');
+    if (p.el.classList.contains('card') || p.el.classList.contains('entry-tile')) {
+      p.el.style.setProperty('--rx', ((0.5 - y / Math.max(1, r.height)) * 5).toFixed(2) + 'deg');
+      p.el.style.setProperty('--ry', ((x / Math.max(1, r.width) - 0.5) * 6).toFixed(2) + 'deg');
+    }
+  });
+}, { passive: true });
+document.addEventListener('pointerleave', () => {
+  clearGlowSurface(hoveredGlowEl);
+  hoveredGlowEl = null;
+  pendingGlow = null;
+});
