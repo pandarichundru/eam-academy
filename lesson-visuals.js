@@ -196,7 +196,7 @@ function presentLesson(lesson) {
   const labels = diagram?.labels || (lesson.walkthrough?.length ? lesson.walkthrough.map((_,i)=>'Step '+(i+1)) : ['Query','Check the result']);
   const notes = diagram ? (lesson.diagramNotes || []) : (lesson.walkthrough?.length ? lesson.walkthrough : [lesson.sql,lesson.verify]);
   const fpCallout = fp
-    ? `<details class="mb-sm"><summary>First Principle &amp; Socratic checkpoint</summary><p><strong>Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>Pause &amp; Predict:</strong> ${E(fp.socratic?.question || '')}</p><p class="muted"><em>Hint:</em> ${E(fp.socratic?.hint || '')}</p></details>`
+    ? `<details class="mb-sm"><summary>Checkpoint</summary><p><strong>Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>Pause &amp; Predict:</strong> ${E(fp.socratic?.question || '')}</p><p class="muted"><em>Hint:</em> ${E(fp.socratic?.hint || '')}</p></details>`
     : '';
   const dialog = document.createElement('dialog');
   dialog.className = 'trainer-screen'; dialog.setAttribute('aria-label','Present '+lesson.title);

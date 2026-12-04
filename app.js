@@ -293,19 +293,6 @@ function getIstGreeting(now = new Date()) {
 
 let enteringHomeFromPicker = false;
 
-const roles = {
-  'Beginner': ['Introduction to EAM', 'Fundamentals', 'Equipment management', 'Work management'],
-  'Maintenance technician': ['Fundamentals', 'Equipment management', 'Work management', 'Inspection, safety and calibration'],
-  'Maintenance planner': ['Equipment management', 'Work management', 'Preventive maintenance', 'Materials and inventory'],
-  'Inventory specialist': ['Fundamentals', 'Materials and inventory', 'Purchasing management'],
-  'Purchasing specialist': ['Materials and inventory', 'Purchasing management'],
-  'Functional consultant': ['Fundamentals', 'Equipment management', 'Work management', 'Preventive maintenance', 'Materials and inventory', 'Purchasing management', 'Administration', 'Implementation and troubleshooting'],
-  'Technical consultant': ['Database and SQL', 'Customization and integration', 'Administration', 'Implementation and troubleshooting'],
-  'System administrator': ['Administration', 'Customization and integration', 'Fundamentals'],
-  'Implementation specialist': ['Implementation and troubleshooting', 'Administration', 'Equipment management', 'Materials and inventory', 'Work management'],
-  'Interview preparation': ['Fundamentals', 'Work management', 'Preventive maintenance', 'Database and SQL', 'Implementation and troubleshooting'],
-};
-
 const glossary = {
   'Asset': 'A physical equipment identity; see Creating assets.',
   'Position': 'The maintained function that an installed asset may occupy.',
@@ -543,8 +530,8 @@ function findLessonByTitle(t) {
 
 function renderNav(route, id) {
   const groupMap = {
-    learn: ['home', 'method', 'learn', 'lesson', 'module', 'paths', 'path', 'workshops', 'workshop', 'simulator', 'troubleshoot', 'pump', 'flows', 'progress', 'assess', 'coverage'],
-    sql: ['sql-tutorial', 'sql-course', 'practice', 'exercise', 'sql', 'sql-real'],
+    learn: ['home', 'learn', 'lesson', 'module', 'evidence', 'troubleshoot', 'pump', 'flows', 'progress', 'assess', 'coverage'],
+    sql: ['sql-tutorial', 'practice', 'exercise', 'sql', 'sql-real'],
     library: ['technical', 'architecture', 'triggers', 'procedures', 'codes', 'code', 'tables', 'table', 'er', 'crosswalk', 'reference', 'doc', 'search', 'glossary', 'fields', 'topics']
   };
   const activeGroup = Object.keys(groupMap).find(g => groupMap[g].includes(route)) || 'learn';
@@ -564,7 +551,7 @@ function renderNav(route, id) {
       if (link.hash === activeTarget) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    $('mobileMoreBtn')?.classList.toggle('is-active', ['progress', 'workshops', 'paths', 'reference'].includes(route));
+    $('mobileMoreBtn')?.classList.toggle('is-active', ['progress', 'reference'].includes(route));
   }
   const selected = lessons.find(l => l.id === id);
   const c = codeMeta.counts || {};
@@ -586,16 +573,13 @@ function renderNav(route, id) {
           }).join('');
         }).join('')
         + '<hr><div class="eyebrow">Practice &amp; Labs</div>'
-        + A('sql', 'Synthetic SQL Lab (28)', '')
-        + A('sql-real', 'Restored 11.6 Lab (1,713)', '')
+        + A('sql-real', 'SQL Workspace', '')
         + A('practice', 'SQL Exercises (110)', '');
     } else {
       $('side').innerHTML = '<div class="eyebrow">SQL Workspace</div>'
         + A('sql-tutorial', 'SQL Tutorial (A–Z · 32)', route === 'sql-tutorial' ? 'active' : '')
-        + A('sql-course', 'Learn SQL (10 lessons)', route === 'sql-course' ? 'active' : '')
         + A('practice', 'Solve an exercise (110)', route === 'practice' || route === 'exercise' ? 'active' : '')
-        + A('sql', 'Run query · Synthetic DB (28)', route === 'sql' ? 'active' : '')
-        + A('sql-real', 'Run query · Restored 11.6 (1,713)', route === 'sql-real' ? 'active' : '')
+        + A('sql-real', 'SQL Workspace', ['sql', 'sql-real'].includes(route) ? 'active' : '')
         + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
         + '<hr><div class="eyebrow">Schema &amp; Crosswalk</div>'
         + A('tables', 'Database Dictionary (1,713)', '')
@@ -618,9 +602,7 @@ function renderNav(route, id) {
   } else {
     if (menuBtnLabel) menuBtnLabel.textContent = 'Curriculum';
     const visited = new Set(read('visitedLessons', []));
-    $('side').innerHTML = '<div class="eyebrow">Pedagogy &amp; Curriculum</div>'
-      + A('method', 'First Principles & Claude Method', route === 'method' ? 'active' : '')
-      + '<hr><div class="eyebrow">Course curriculum</div>'
+    $('side').innerHTML = '<div class="eyebrow">Course curriculum</div>'
       + sideUpNext(route === 'lesson' ? id : '')
       + '<input type="search" id="sideFilter" class="side-filter" placeholder="Filter lessons" aria-label="Filter lessons" autocomplete="off">'
       + Object.entries(groups).map(([m, ls]) => {
@@ -643,14 +625,12 @@ function renderNav(route, id) {
     else if (route === 'er') bc.innerHTML = `${A('technical', 'Library')}${sep}ER Explorer${id ? sep + `<span class="bc-cur">${E(id)}</span>` : ''}`;
     else if (route === 'table' && id) bc.innerHTML = `${A('technical', 'Library')}${sep}${A('tables', 'Dictionary')}${sep}<span class="bc-cur">${E(id)}</span>`;
     else if (route === 'exercise' && id) bc.innerHTML = `${A('practice', 'SQL Exercises')}${sep}<span class="bc-cur">Exercise #${E(id)}</span>`;
-    else if (route === 'workshop' && id) bc.innerHTML = `${A('workshops', 'Workshops')}${sep}<span class="bc-cur">${E(id)}</span>`;
-    else if (route === 'path' && id) bc.innerHTML = `${A('paths', 'Role paths')}${sep}<span class="bc-cur">${E(id)}</span>`;
     else if (route === 'sql-tutorial') {
       const chap = window.SQL_TUTORIAL?.chapters.find(c => c.id === id);
       bc.innerHTML = chap ? `${A('sql-tutorial', 'SQL Tutorial (A–Z)')}${sep}<span class="bc-cur">${E(chap.title)}</span>` : `<span class="bc-cur">SQL Tutorial (A–Z)</span>`;
     }
     else {
-      const labels = { learn: 'Curriculum', method: 'First Principles & Claude Method', workshops: 'Workshops', 'sql-tutorial': 'SQL Tutorial (A–Z)', 'sql-course': 'Learn SQL', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study', paths: 'Role Paths' };
+      const labels = { learn: 'Curriculum', 'sql-tutorial': 'SQL Tutorial (A–Z)', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study' };
       bc.innerHTML = `<span class="bc-cur">${E(labels[route] || 'EAM Academy')}</span>`;
     }
   }
@@ -914,23 +894,6 @@ function stageLinks(stage) {
   return '<div class="row">' + A('lesson/' + stage.functional, 'EAM example') + A('lesson/' + stage.sql, 'Worked SQL lesson') +
     A('sql/' + stage.sql, 'Run example') + A('exercise/' + stage.exercise, 'Practice challenge') + '</div>';
 }
-function sqlCourse() {
-  return H('SQL learning', 'Read, explain and test a query', 'Master EAM SQL from first principles: logical execution order, relational grain, composite keys, anti-patterns, and performance. Practice in the Synthetic Lab or jump to the Restored EAM 11.6 Lab (1,713 real tables).')
-    + '<div class="row footer-links">' + A('sql-tutorial', 'SQL Tutorial (A–Z · 32 chapters)', 'button primary') + A('practice', 'Open SQL Exercises', 'button') + A('sql', 'Synthetic SQL Lab', 'button') + A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables)', 'button') + A('technical', 'Technical library', 'button') + A('workshop/' + U('Database and SQL'), 'Join troubleshooting workshop', 'button') + aboutMethodLink() + '</div>'
-    + `<section class="section"><h2>Logical SQL Execution Pipeline</h2><p class="muted">SQL is written top-to-bottom (<code>SELECT ... FROM ... WHERE ...</code>), but the engine executes it in the order below — which explains why <code>WHERE</code> cannot reference a <code>SELECT</code> alias and why <code>LEFT JOIN</code> filters in <code>WHERE</code> drop NULL rows.</p><div class="diagram"><span>1. FROM / JOIN</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>2. WHERE</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>3. GROUP BY</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>4. HAVING</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>5. SELECT</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>6. WINDOW (OVER)</span><span class="diagram-arrow">${ICON_FLOW_ARROW}</span><span>7. ORDER BY / LIMIT</span></div></section>`
-    + `<section class="section"><h2>EAM 11.6 Join Grain Cheat Sheet</h2>${table(['Pattern', 'When to use in EAM', 'Classic bug if done wrong'], [
-      ['N:1 Lookup (INNER JOIN)', 'Work order → Equipment (EVT_OBJECT = OBJ_CODE)', 'Joining on description instead of key causes duplicates.'],
-      ['1:N Summary (LEFT JOIN + COUNT(col))', 'Equipment → Work orders including idle assets', 'COUNT(*) counts NULL-padded rows as 1 instead of 0.'],
-      ['Composite Key Join', 'Activity → Booked Hours (BOO_EVENT + BOO_ACT)', 'Omitting ACT multiplies hours by activity count.'],
-      ['CTE Pre-Aggregation', 'Stock − Reserved Pick Lists (part + store grain)', 'Joining two 1:N tables before GROUP BY inflates stock.'],
-      ['Window Partitioning', 'Meter Reading Delta (PARTITION BY REA_METER)', 'Omitting PARTITION BY subtracts across different meters.'],
-    ])}</section>`
-    + '<h2>Five-stage SQL learning path</h2><div class="stage-list">' + sqlStages.map((stage, idx) => '<div class="panel stage-card"><div class="eyebrow tabular">Stage ' + String(idx + 1).padStart(2, '0') + '</div><h3>' + E(stage.title) +
-      '</h3><p class="mb-sm">' + E(stage.question) + '</p><p class="muted">' + E(stage.grain) + '</p>' + stageLinks(stage) + '</div>').join('') + '</div>'
-    + '<div class="mt-md mb-md">' + A('exercise/30', 'Fix a query that counts an idle asset as an order', 'button') + '</div>'
-    + '<h2>All SQL lessons (with grain, anti-patterns &amp; deep-dives)</h2>' + lessons.filter(l => l.type === 'technical').map(l => '<section class="list-item"><h3>' + lessonLink(l) + '</h3><p class="muted">' + E(sqlDeepDive[l.id]?.grain || sqlReading[l.id]?.[0] || l.concept) + '</p>' + (sqlDeepDive[l.id] ? `<p><small class="muted"><strong>Key pitfall:</strong> ${E(sqlDeepDive[l.id].pitfall)}</small></p>` : '') + '<div class="row">' + A('sql/' + l.id, 'Run in Synthetic Lab') + (sqlDeepDive[l.id]?.realTable ? A('sql-real/' + U(sqlDeepDive[l.id].realTable), 'Inspect ' + sqlDeepDive[l.id].realTable + ' in Real-Data Lab') : A('sql-real', 'Explore in Real-Data Lab')) + '</div></section>').join('');
-}
-
 function sqlTutorialPage(id) {
   const tut = window.SQL_TUTORIAL;
   if (!tut) return H('SQL Tutorial', 'Tutorial data unavailable', 'Ensure sql-tutorial.js is loaded.');
@@ -947,7 +910,7 @@ function sqlTutorialPage(id) {
       : (doneCount === total ? `<div class="note ok mb-md"><div><strong>All ${total} chapters completed!</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-claim="sql-tutorial">Claim Certificate</button></div></div></div>` : '');
     return H('SQL Tutorial · A to Z', 'Complete EAM SQL Reference & Tutorial', '32 in-depth chapters from SELECT basics and NULL 3-valued logic to composite joins, recursive CTEs, window functions, and EXPLAIN QUERY PLAN — with live-runnable Infor EAM 11.6 examples.')
       + certNote
-      + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong><div class="row">${aboutMethodLink()}${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div></div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
+      + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong><div class="row">${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div></div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
       + `<div id="tutOverviewSections">`
       + tut.sections.map(sec => {
         const chaps = tut.chapters.filter(c => c.section === sec.id);
@@ -968,7 +931,7 @@ function sqlTutorialPage(id) {
   const isDone = tutDone.has(chap.id);
 
   return H(`SQL Tutorial · ${sec ? sec.title : 'A to Z'}`, chap.title, chap.summary)
-    + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}${aboutMethodLink()}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
+    + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
     + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
     + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
     + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><details class="mb-sm"><summary>Pause &amp; Predict · Output grain check before running SQL</summary><p><strong>Target grain &amp; rule:</strong> ${E(chap.keyTakeaway)}</p></details><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" aria-label="Editable chapter SQL" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
@@ -1128,56 +1091,14 @@ function modulePage(m) {
   const modEval = modTrack ? modTrack.evaluate() : null;
   const certBar = modCert
     ? `<div class="note ok mt-sm"><div><strong>Certificate earned (${E(modCert.completionDate)}) · ${E(modCert.id)}</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-preview="${E(modCert.id)}">Preview Certificate</button><button type="button" data-cert-pdf="${E(modCert.id)}">Download PDF</button><button type="button" data-cert-print="${E(modCert.id)}">Print</button></div></div></div>`
-    : (modEval?.eligible ? `<div class="note ok mt-sm"><div><strong>Module requirements complete!</strong> ${aboutMethodLink()}<div class="row mt-sm"><button type="button" class="primary" data-cert-claim="module:${E(m)}">Claim Certificate</button></div></div></div>` : '');
+    : (modEval?.eligible ? `<div class="note ok mt-sm"><div><strong>Module requirements complete!</strong> <div class="row mt-sm"><button type="button" class="primary" data-cert-claim="module:${E(m)}">Claim Certificate</button></div></div></div>` : '');
   return H('Curriculum', m, moduleOutcomes[m] || ls[0].concept)
-    + (moduleAxioms[m] ? `<div class="module-axiom"><strong>First-Principles Axiom:</strong> ${E(moduleAxioms[m])}</div>` : '')
+    + (moduleAxioms[m] ? `<div class="module-axiom"><strong>Axiom:</strong> ${E(moduleAxioms[m])}</div>` : '')
     + certBar
-    + `<div class="panel mt-md"><div class="row between mb-sm"><div><strong class="tabular">${comp} of ${ls.length} lessons completed · ${socComp} Socratic predicted</strong>${modEval ? `<div class="muted"><small>Certificate criteria: ${E(modEval.statusText)}</small></div>` : ''}</div><div class="row">${aboutMethodLink()}${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Study ' + (ls.find(l => !done.includes(l.id)) || ls[0]).title, 'button primary')}</div></div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => {
+    + `<div class="panel mt-md"><div class="row between mb-sm"><div><strong class="tabular">${comp} of ${ls.length} lessons completed · ${socComp} predicted</strong>${modEval ? `<div class="muted"><small>Certificate criteria: ${E(modEval.statusText)}</small></div>` : ''}</div><div class="row">${A('lesson/' + (ls.find(l => !done.includes(l.id)) || ls[0]).id, 'Study ' + (ls.find(l => !done.includes(l.id)) || ls[0]).title, 'button primary')}</div></div>${progress(comp, ls.length)}<div class="lesson-list">${ls.map(l => {
       const lfp = firstPrinciples[l.id];
       return `<div class="lesson-row"><div class="row between"><div class="lesson-row-title"><span class="pill tabular">${E(l.id)}</span>${lessonLink(l)}</div><div class="row">${socraticDone.includes(l.id) ? `<span class="pill ok">${ICON_CHECK}<span>Predicted</span></span>` : ''}<span class="pill">${E(l.level)}</span></div></div><p class="muted">${E(l.concept)}</p>${lfp ? `<small class="muted"><strong>Pause &amp; Predict:</strong> ${E(lfp.socratic.question)}</small>` : ''}</div>`;
     }).join('')}</div></div>`;
-}
-
-function methodPage() {
-  const samplePromptSocratic = `Act as my HxGN / Infor EAM First Principles tutor using the Claude Learning Mode method.
-When I ask about an EAM screen, workflow, or SQL query (for example: PO receiving, PM generation, or R5EVENTS/R5TRANSLINES joins):
-1. Do NOT give me the procedural answer or final SQL right away.
-2. Start by asking me what physical reality or business invariant is at stake and what table/record grain is involved.
-3. Separate: (a) Hard EAM / database invariants, (b) Site-configurable policies, and (c) Common practitioner myths.
-4. Ask me ONE focused prediction question ("Pause & Predict") and wait for my answer before revealing step-by-step instructions.
-5. After I answer, point out any subtle production failure mode and ask me to explain the rule in 2 plain sentences for a shift technician.`;
-
-  const samplePromptSql = `Review my EAM 11.6 SQL question using First Principles before writing a single SELECT:
-- First ask me what 1 row of output must represent (the target grain, e.g., Part+Store or WorkOrder+Activity).
-- Make me list primary keys for each R5* table (e.g., OBJ_CODE+OBJ_ORG, EVT_CODE, ACT_EVENT+ACT_ACT) and predict whether each JOIN is 1:1, N:1, or 1:N.
-- Only confirm my SQL after checking for Cartesian fan-out, LEFT JOIN WHERE traps, and NULL 3-valued logic.`;
-
-  const samplePromptFeynman = `Evaluate my plain-English Feynman explanation of this EAM concept for an operator or maintenance buyer:
-- Highlight where I captured the core invariant ("Strong signal").
-- Flag any software jargon or vague menu-name hand-waving ("Jargon trap").
-- Give one short plant scenario at PLANT01 to stress-test my understanding.`;
-
-  return H('Pedagogy & Study System', 'About this method', 'EAM Academy pairs First Principles reasoning with Claude Socratic Discovery across five consistent learning stages.')
-    + `<section class="panel mb-md"><h2>The 5-Stage Learning Loop</h2>${methodStagesHtml()}</section>`
-    + `<section class="section"><h2>How the five stages work together</h2><div class="method-grid">`
-    + `<div class="panel"><h3>1. First-Principles &amp; Shannon Reduction</h3><p>Reduce complex workflows (pump swapouts, multi-store shortages, partial PO receipts) down to unbreakable invariants like <code>Physical Serial ≠ Duty Position</code> or <code>Available = On-Hand − Store Reservations</code>.</p></div>`
-    + `<div class="panel"><h3>2. Claude Learning Mode (Socratic Loop)</h3><p>Modeled on Socratic tutoring: predictions stick better than passive reading. Before steps or SQL appear, pause on the prediction prompt with optional hints and reasoning toggles.</p></div>`
-    + `<div class="panel"><h3>3. Mechanics-First &amp; Error Awareness</h3><p>Connect every operational workflow to its underlying R5 tables (<code>R5OBJECTS</code>, <code>R5EVENTS</code>, <code>R5TRANSLINES</code>, <code>R5ORDERS</code>) plus an explicit <strong>Failure Mode</strong> check so you diagnose silent production errors.</p></div>`
-    + `<div class="panel"><h3>4. Feynman + Active Recall</h3><p>Draft a plain-English explanation for a shift operator in your own words, compare against the rubric, and verify mastery via 194 scenario quizzes.</p></div>`
-    + `</div></section>`
-    + `<section class="section"><h2>Side-by-side comparison: Traditional Help vs. First Principles</h2>${table(['Dimension', 'Conventional EAM Manual', 'EAM Academy Study Method'], [
-      ['Starting point', 'Menu path: Equipment > Assets > New', 'Physical question: Is the seal leaking on P-101A specifically, or at position CW-DUTY?'],
-      ['Handling rules', 'Mixes hard software bugs with plant policy choices', 'Explicit Assumption Autopsy: Hard Invariant vs. Site Config vs. Common Myth'],
-      ['Active cognition', 'Passive read → copy → forget', 'Pause & Predict Socratic checkpoint BEFORE procedural steps appear'],
-      ['SQL & Reporting', 'Provides sample query without row-grain warning', 'Forces grain prediction first to catch Cartesian fan-out before JOINing'],
-      ['Verification', '"Click Save and check message banner"', 'Reconcile key balances, failure modes, Feynman explanation, and scenario quiz']
-    ])}</section>`
-    + `<section class="section"><h2>Copyable Claude Study Prompts for Self-Directed Practice</h2><p class="muted">Use these prompts alongside EAM Academy’s 187 lessons or when troubleshooting real EAM scenarios with Claude.</p>`
-    + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 1 · Socratic EAM Study Coach</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptSocratic)}</pre></div>`
-    + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 2 · First-Principles R5 SQL Debugger</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptSql)}</pre></div>`
-    + `<div class="fp-prompt-wrap panel mb-md"><div class="row between mb-sm"><strong>Prompt 3 · Feynman Plain-English Grader</strong><button type="button" data-copy-prompt>${ICON_COPY}<span>Copy prompt</span></button></div><pre class="prompt-box">${E(samplePromptFeynman)}</pre></div>`
-    + `</section>`
-    + `<div class="row footer-links">${A('lesson/INTRO01', 'Start Lesson INTRO01 with this method', 'button primary')}${A('workshops', 'Try a Decision Workshop', 'button')}${A('sql-tutorial', 'SQL Tutorial (A–Z)', 'button')}${A('assess', 'Practice 194 Scenario Quizzes', 'button')}</div>`;
 }
 
 function sourcePanel(l) {
@@ -1220,10 +1141,7 @@ function lessonPage(id) {
   const recent = read('recentLessons', []);
   write('recentLessons', [l.id, ...(Array.isArray(recent) ? recent.filter(x => x !== l.id) : [])].slice(0, 5));
   logActivity();
-  const activePath = read('activePath', '');
-  const pathModules = roles[activePath];
-  const inPath = Array.isArray(pathModules) && pathModules.includes(l.module);
-  const sequence = inPath ? pathModules.flatMap(m => groups[m]) : groups[l.module];
+  const sequence = groups[l.module];
   const i = sequence.indexOf(l), s = l.source, ev = s.evidence;
   const more = enrichment[l.id] || (l.type === 'intro' ? {} : enrichment[String(s.hex.page)] || {});
   const fp = firstPrinciples[l.id];
@@ -1231,7 +1149,7 @@ function lessonPage(id) {
   const related = sequence.filter(x => x.id !== id).slice(Math.max(0, i - 2), Math.max(0, i - 2) + 4);
   const lQuizzes = quizzes.filter(q => q.module === l.module && q.lesson.toLowerCase() === l.title.toLowerCase());
   const isMarked = marks.includes(id), isDone = done.includes(id);
-  const fpCard = fp ? `<div class="fp-card" aria-label="First principles breakdown"><h3>Why it works</h3><p class="fp-bedrock">${E(fp.bedrock)}</p><div class="fp-mental-model"><strong>How the R5 records fit together</strong>${E(fp.mentalModel)}</div><div class="fp-autopsy"><div class="fp-autopsy-col"><span class="fp-tag hard">Always true</span><p>${E(fp.constraints.hard)}</p></div><div class="fp-autopsy-col"><span class="fp-tag config">Depends on your site</span><p>${E(fp.constraints.config)}</p></div><div class="fp-autopsy-col"><span class="fp-tag myth">Common misunderstanding</span><p>${E(fp.constraints.myth)}</p></div></div></div>` : '';
+  const fpCard = fp ? `<div class="fp-card" aria-label="Breakdown"><h3>Why it works</h3><p class="fp-bedrock">${E(fp.bedrock)}</p><div class="fp-mental-model"><strong>How the R5 records fit together</strong>${E(fp.mentalModel)}</div><div class="fp-autopsy"><div class="fp-autopsy-col"><span class="fp-tag hard">Always true</span><p>${E(fp.constraints.hard)}</p></div><div class="fp-autopsy-col"><span class="fp-tag config">Depends on your site</span><p>${E(fp.constraints.config)}</p></div><div class="fp-autopsy-col"><span class="fp-tag myth">Common misunderstanding</span><p>${E(fp.constraints.myth)}</p></div></div></div>` : '';
   const socraticBox = fp?.socratic ? `<section class="socratic-box" aria-label="Prediction exercise"><div class="socratic-head"><div><h3>What do you expect to happen?</h3></div><span class="pill${sDone ? ' ok' : ''}" id="socStatus_${E(id)}">${sDone ? 'Predicted' : 'Not tried yet'}</span></div><p>${E(fp.socratic.question)}</p><div class="socratic-actions"><button type="button" data-socratic-hint="${E(id)}" aria-expanded="false">Show a hint</button><button type="button" class="primary" data-socratic-reveal="${E(id)}" aria-expanded="false">Explain the answer</button><button type="button" data-socratic-done="${E(id)}" class="${sDone ? 'is-completed' : ''}">${ICON_CHECK}<span>${sDone ? 'Predicted · undo' : 'I made a prediction'}</span></button></div><div class="socratic-hint-body" id="socHint_${E(id)}" hidden><strong>Hint:</strong> ${E(fp.socratic.hint)}</div><div class="socratic-reasoning-body" id="socReason_${E(id)}" hidden><strong>Reasoning:</strong> ${E(fp.socratic.reasoning)}</div></section>` : '';
   const feynmanBox = fp?.feynman ? `<div class="feynman-box"><h3>Explain it to a colleague</h3><p>${E(fp.feynman.prompt)}</p><div class="row between mb-sm"><label for="feynman_${E(id)}"><strong>Your plain-English explanation</strong></label><small class="save-state" id="feynSave_${E(id)}">Saved in browser</small></div><textarea id="feynman_${E(id)}" data-feynman="${E(id)}" placeholder="What would you check first, and why?">${E(feynmanDrafts[id] || '')}</textarea><details class="mt-sm"><summary>Compare your explanation</summary><div class="feynman-rubric"><div><strong>What to include</strong><p>${E(fp.feynman.strongSignal)}</p></div><div><strong>Where people get stuck</strong><p>${E(fp.feynman.jargonTrap)}</p></div></div></details></div>` : `<p><strong>Written scenario prompt:</strong> Explain how you would address this scenario: ${E(l.scenario)} What evidence would demonstrate success?</p><details><summary>Review answer guidance</summary><p>${E(l.concept)}</p><p>${E(l.verify)}</p></details>`;
 
@@ -1243,9 +1161,7 @@ function lessonPage(id) {
     + `<div id="lessonFigure"><div data-figure-diagram></div><div data-figure-records></div><div data-figure-status></div></div>` + guidedLinks(l.id)
     + `<details class="reader-check"><summary>Check yourself · ${E(l.diagram?.question || 'What evidence would verify the result?')}</summary><p>${glossaryText(l.diagram?.answer || l.verify)}</p></details>`
     + (id === 'L129' ? groupingWalkthrough() : '')
-    + (workshops.some(w => w.module === l.module) ? '<p class="mt-md">' + A('workshop/' + U(l.module), 'Open module workshop') + '</p>' : '')
     + sqlStages.filter(stage => [stage.sql, stage.functional].includes(id)).map(stage => '<section class="section"><h2>' + E(stage.title) + '</h2>' + stageLinks(stage) + '</section>').join('')
-    + (inPath ? '<p class="muted">' + A('path/' + U(activePath), activePath) + ' · Lesson ' + (i + 1) + ' of ' + sequence.length + '</p>' : '')
     + (pumpSteps.some(([step]) => step === id) ? '<p class="note">' + A('pump', 'Case study · From pump to preventive work order') + '</p>' : '')
     + (sqlResults[id] ? '<details class="sql-output"><summary>Inspect the expected training output</summary>' + table(sqlResults[id].columns, sqlResults[id].rows) + '</details>' : '')
     + (sqlReading[id] ? '<section class="section"><h2>How to read this query</h2><div class="callout-panel"><strong>' + E(sqlReading[id][0]) + '</strong><p class="mt-sm">' + E(sqlReading[id][1]) + '</p><h3>Try a variation</h3><p class="mb-sm">' + E(sqlReading[id][2]) + '</p></div></section>' : '')
@@ -1264,29 +1180,9 @@ function lessonPage(id) {
     + `<button class="primary${isDone ? ' is-completed' : ''}" data-done="${id}">${isDone ? `${ICON_CHECK_CIRCLE}<span>Completed · undo</span>` : `${ICON_CHECK_CIRCLE}<span>Mark complete</span>`}</button><div class="row between lesson-nav">${i ? `<a class="button" rel="prev" href="#lesson/${E(sequence[i - 1].id)}">${ICON_ARROW_LEFT}<span><small>Previous lesson</small>${E(sequence[i - 1].title)}</span></a>` : ''}${i < sequence.length - 1 ? `<a class="button" rel="next" href="#lesson/${E(sequence[i + 1].id)}"><span><small>Next lesson</small>${E(sequence[i + 1].title)}</span>${ICON_ARROW_RIGHT}</a>` : ''}</div><small class="lesson-shortcuts">Previous / next lesson · Alt + Shift + ← / →</small></article><aside class="rail" aria-label="Lesson references">${l.reference ? '<h2>Further reading</h2>' + lessonLink(lessons.find(item => item.id === l.reference)) : sourcePanel(l)}</aside></div>`;
 }
 
-function paths() {
-  return H('Learning paths', 'Choose a role', 'One shared curriculum, arranged for different job responsibilities.')
-    + '<div class="grid">' + Object.entries(roles).map(([r, ms]) => {
-      const total = ms.reduce((a, m) => a + groups[m].length, 0);
-      const comp = ms.reduce((a, m) => a + groups[m].filter(l => done.includes(l.id)).length, 0);
-      return `<a class="tile" href="#path/${U(r)}"><div class="row between mb-sm"><h3>${E(r)}</h3><span class="pill tabular">${comp}/${total}</span></div><p class="mb-sm">${total} lessons across ${ms.length} modules</p>${progress(comp, total)}</a>`;
-    }).join('') + '</div>';
-}
-
-function path(r) {
-  const ms = roles[r];
-  if (!ms) return H('Not found', 'Path not found');
-  const allPathLessons = ms.flatMap(m => groups[m]);
-  const comp = allPathLessons.filter(l => done.includes(l.id)).length;
-  const next = allPathLessons.find(l => !done.includes(l.id)) || allPathLessons[0];
-  return H('Learning path', r, 'Work through these modules in the suggested sequence.')
-    + `<div class="panel"><div class="row between"><strong>Overall path progress: ${comp} / ${allPathLessons.length} (${allPathLessons.length ? Math.round(comp / allPathLessons.length * 100) : 0}%)</strong><a class="button primary" href="#lesson/${E(next.id)}" data-start-path="${E(r)}">${comp ? 'Continue' : 'Start'} · ${E(next.title)}</a></div>${progress(comp, allPathLessons.length)}</div>`
-    + ms.map((m, i) => `<div class="panel list-item"><h3>${i + 1}. ${A('module/' + U(m), m)}</h3>${progress(groups[m].filter(l => done.includes(l.id)).length, groups[m].length)}<small>${groups[m].filter(l => done.includes(l.id)).length}/${groups[m].length} complete</small></div>`).join('');
-}
-
 function flowsPage() {
   return H('End-to-end workflows', 'EAM business process flows', 'Follow five core operational lifecycles from master data through transactions and closeout. Each stage links to the corresponding tutorial, R5 table evidence, and troubleshooting case.')
-    + `<div class="row mb-md">${A('architecture', 'Architecture Tracer', 'button')}${A('simulator', 'Interactive Simulator', 'button')}${A('troubleshoot', 'Troubleshooting Academy', 'button')}</div>`
+    + `<div class="row mb-md">${A('architecture', 'Architecture Tracer', 'button')}${A('troubleshoot', 'Troubleshooting Academy', 'button')}</div>`
     + businessFlows.map(f => `<section class="panel mb-md"><h2>${E(f.title)}</h2><p class="muted">${E(f.desc)}</p><div class="diagram">${f.steps.map((st, idx) => {
       const l = findLessonByTitle(st.lesson);
       return `${idx ? `<span class="diagram-arrow" aria-hidden="true">${ICON_FLOW_ARROW}</span>` : ''}<div class="flow-node"><span class="flow-step">${String(idx + 1).padStart(2, '0')}</span><strong>${l ? A('lesson/' + l.id, st.label) : E(st.label)}</strong><small>${A('table/' + U(st.table), st.table)}</small></div>`;
@@ -1326,7 +1222,6 @@ async function doSearch(q, offset = 0) {
   if (!offset) {
     const terms = searchText.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const names = q.trim() ? catalog.tables.filter(row => terms.every(t => [row[0],row[1],row[7],row[0]==='R5EVENTS'?'work order':''].join(' ').toLowerCase().includes(t))).slice(0, 20) : [];
-    const workshopHits = terms.length ? workshops.filter(w => (!mod || w.module === mod) && terms.every(t => [w.title, w.situation, w.module, w.role].join(' ').toLowerCase().includes(t))) : [];
     const hits = lessons.filter(l => (!mod || l.module === mod) && (!terms.length || terms.every(t => [l.title, l.module, l.concept, l.scenario, l.source.hex.title].join(' ').toLowerCase().includes(t))));
     $('lessonResults').innerHTML = (q || mod)
       ? (hits.length ? hits.slice(0, 30).map(l => `<div class="list-item">${lessonLink(l)}<p class="muted">${E(l.module)} · ${E(l.concept)}</p></div>`).join('') : '<p>No matching authored lesson. Try fewer terms or use the source results.</p>')
@@ -1339,10 +1234,9 @@ async function doSearch(q, offset = 0) {
     if (!mod && terms.length) {
       const matches = Object.entries(guidedCases).filter(([,c]) => terms.every(t =>
         [c.title,c.table,...Object.keys(c.row),c.row.order_id?'work order':''].join(' ').toLowerCase().includes(t)));
-      if (matches.length) $('lessonResults').innerHTML += '<h2>Simulator · related records</h2>' +
-        matches.map(([key,c])=>A('simulator/guide-'+key,c.title+' · '+c.table,'taglink')).join(' ');
+      if (matches.length) $('lessonResults').innerHTML += '<h2>Guided practice</h2>' +
+        matches.map(([key,c])=>A('evidence/'+key,c.title+' · '+c.table,'taglink')).join(' ');
     }
-    if (workshopHits.length) $('lessonResults').innerHTML += '<h2>Matching workshops</h2>' + workshopCards(workshopHits);
     if (names.length && !mod) $('lessonResults').innerHTML += '<h2>Database dictionary</h2>' + names.map(([name,pk,,,,,,meaning]) => A('table/' + U(name), name+' · '+meaning+(pk?' · '+pk:''), 'taglink')).join(' ');
     if (!mod && terms.length && terms.every(t => ('pump asset preventive maintenance schedule open work orders').includes(t))) {
       $('lessonResults').innerHTML += '<h2>Guided case study</h2>' + A('pump', 'From pump to preventive work order');
@@ -1429,9 +1323,7 @@ function technical() {
       ['codes', 'SQL object explorer', 'Views (304), Functions (947), Tables/Indexes (11), Flex SQL (8), Install Parameters (97), Classes & Categories.'],
       ['tables', 'Database dictionary', 'All 1,713 EAM 11.6 tables with 34,711 columns, meanings, primary/foreign keys, indexes & triggers.'],
       ['er/R5EVENTS', 'Visual ER relationship explorer', 'Interactive SVG parent/child diagram around any R5 key table.'],
-      ['sql', 'SQL lab & Self-Check', 'Read-only synthetic training database, 28 tables, click-to-insert schema, R5 crosswalk.'],
-      ['sql-real', 'Restored EAM 11.6 SQL Lab (1,713 tables)', 'Read-only real-data SQL lab across 7 table families (r5, u5, udf, cor, tx, datalake, other) and 55 verified exercises.'],
-      ['module/' + U('Database and SQL'), 'SQL tutorials', 'Ten executable SQLite lessons with expected outputs.'],
+      ['sql-real', 'SQL Workspace', 'Restored 11.6 · 1,713 tables or Synthetic DB · 28 tables'],
       ['module/' + U('Customization and integration'), 'Customization and integration', 'Alerts, imports, grids, web service prompts, GIS, and OAuth 2.0.'],
     ]);
 }
@@ -2209,10 +2101,29 @@ function wireSqlWorkspace(curGen, { runningLabel, runQuery, formatResultMeta, on
     };
   }
 }
+// Keep each editor's exercise or table context when switching databases.
+const workspaceLocations = new Map();
+function databaseSelector(active) {
+  const profile = window.EAMProfiles.getActiveProfileId();
+  const locations = workspaceLocations.get(profile) || {};
+  locations[active] = location.hash || '#' + active;
+  workspaceLocations.set(profile, locations);
+  const options = [
+    ['sql-real', 'Restored 11.6', '1,713'],
+    ['sql', 'Synthetic DB', '28']
+  ];
+  return '<nav class="database-switch" aria-label="SQL database">' +
+    options.map(([route, title, count]) => {
+      const current = active === route;
+      const target = locations[route] || '#' + route;
+      return `<a href="${E(target)}" ${current ? 'aria-current="page"' : ''}>${title}<small>${count} tables</small></a>`;
+    }).join('') + '</nav>';
+}
+
 function sqlPage(id) {
   const l = sqlExampleById(id);
-  return H('SQL practice · technical only', 'Read-only SQL lab', 'All tables and columns use exact Infor EAM 11.6 (EAM116) vanilla R5 names with synthetic training rows. Click schema columns to insert them, or use Check my output on lesson challenges.')
-    + `<div class="row mb-md">${A('sql', 'Synthetic Training Lab (28 tables)', 'chip active button')}${A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables · Real Backup)', 'chip button')}<span class="pill ok">Active dataset: Synthetic Training DB</span></div>`
+  return databaseSelector('sql')
+    + H('SQL practice · technical only', 'SQL Workspace', 'All tables and columns use exact Infor EAM 11.6 (EAM116) vanilla R5 names with synthetic training rows. Click schema columns to insert them, or use Check my output on lesson challenges.')
     + sqlMobileTabsHtml()
     + `<div class="sql-workspace" data-mobile-tab="query"><div class="panel sql-main-pane"><div class="sql-toolbar"><label for="sqlExample">Choose a report or lesson query</label><select id="sqlExample"><option value="">Custom query</option><optgroup label="EAM 11.6 vanilla reports">${vanillaReports.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup><optgroup label="Lesson queries">${lessons.filter(x => x.type === 'technical').map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${E(x.title)}</option>`).join('')}</optgroup></select></div>`
     + (id === 'asset-work-counts' ? '<p>Run the example on the full training database. Asset codes are grouped within their organization.</p><div class="row">' + A('lesson/L129', 'Return to grouping lesson') + A('exercise/35', 'Practice · Open and closed counts') + '</div>' : '')
@@ -2270,8 +2181,8 @@ function realSqlPage(selectedTable = '', selectedExerciseId = '') {
   const starter = selectedTable
     ? `SELECT * FROM ${quoteIdentIfNeeded(selectedTable)} LIMIT 25;`
     : 'SELECT ORG_CODE, ORG_DESC, ORG_CURR FROM R5ORGANIZATION ORDER BY ORG_CODE;';
-  return H('Restored backup · EAM 11.6 Vanilla (116_van.bak)', 'Real-Data Read-Only SQL Lab', 'Query real exported rows from the restored Microsoft SQL Server backup (1,713 tables across 7 families). Tables are lazy-loaded into read-only SQLite on demand; cross-family joins are supported.')
-    + `<div class="row mb-md">${A('sql', 'Synthetic Training Lab (28 tables)', 'chip button')}${A('sql-real', 'Restored EAM 11.6 Lab (1,713 tables · Real Backup)', 'chip active button')}<span class="pill ok">Active dataset: Restored 116_van.bak</span></div>`
+  return databaseSelector('sql-real')
+    + H('Restored backup · EAM 11.6 Vanilla (116_van.bak)', 'SQL Workspace', 'Query real exported rows from the restored Microsoft SQL Server backup (1,713 tables across 7 families). Tables are lazy-loaded into read-only SQLite on demand; cross-family joins are supported.')
     + `<div id="realBackupSummary" class="panel mb-md"><p class="muted">Loading backup manifest and family inventory…</p></div>`
     + sqlMobileTabsHtml()
     + `<div class="sql-workspace" data-mobile-tab="query"><div class="panel sql-main-pane"><div class="sql-toolbar"><label for="realSqlExample">Choose a real-data exercise (55 across 5 populated families)</label><select id="realSqlExample"><option value="">Custom query</option></select></div>`
@@ -2308,7 +2219,7 @@ function progressPage() {
     ? `<section class="panel mb-md"><h2>Active Recall &amp; Weak-Topic Review Queue</h2>`
       + (draftIds.length ? '<p>Unfinished practice · '+draftIds.slice(0,6).map(id=>A('exercise/'+U(id),'Exercise '+id)).join(' · ')+'</p>' : '')
       + (missedQuizzes.length ? `<p class="mb-sm"><strong>Missed quizzes to revisit:</strong> ${missedQuizzes.map(q => { const l = lessons.find(x => x.title === q.lesson && x.module === q.module); return l ? lessonLink(l) : E(q.lesson); }).join(' · ')}</p>` : '')
-      + (unpredictedDone.length ? `<p><strong>Completed lessons missing Socratic prediction:</strong> ${unpredictedDone.map(l => lessonLink(l)).join(' · ')}</p>` : '')
+      + (unpredictedDone.length ? `<p><strong>Completed lessons missing prediction:</strong> ${unpredictedDone.map(l => lessonLink(l)).join(' · ')}</p>` : '')
       + `</section>`
     : '';
 
@@ -2323,14 +2234,14 @@ function progressPage() {
     + `<h2>Bookmarks (${marks.length})</h2>${lessons.filter(l => marks.includes(l.id)).map(l => `<div class="list-item">${lessonLink(l)}</div>`).join('') || '<p class="muted">No bookmarks yet.</p>'}`
     + (Array.isArray(dbKeys) && dbKeys.length ? '<section class="panel"><h2>Database bookmarks on this device</h2>' + dbKeys.filter(k => typeof k === 'string').map(k => '<div class="list-item"><a href="data/database-reference.html#' + U(k) + '">' + E(k) + '</a></div>').join('') + '</section>' : '')
     + `<h2>Revision notes</h2>${lessons.filter(l => notes[l.id]).map(l => `<div class="list-item">${lessonLink(l)} <a href="#lesson/${E(l.id)}" data-note-jump="${E(l.id)}">${E(read('noteSections',{})[l.id] || 'Open note')}</a><p>${E(notes[l.id])}</p></div>`).join('') || '<p class="muted">No notes yet.</p>'}`
-    + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(certs.length, 'Certificates')}${metric(socraticDone.length + '/' + lessons.length, 'Socratic predicted')}${metric(Object.keys(feynmanDrafts).filter(k => feynmanDrafts[k]?.trim()).length, 'Feynman drafts')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
+    + `<div class="metrics mt-lg">${metric(valid.length + '/' + lessons.length, 'Completed')}${metric(certs.length, 'Certificates')}${metric(socraticDone.length + '/' + lessons.length, 'predicted')}${metric(Object.keys(feynmanDrafts).filter(k => feynmanDrafts[k]?.trim()).length, 'drafts')}${metric(marks.length, 'Bookmarked')}${metric(Object.keys(notes).filter(k => notes[k]).length, 'Notes')}${metric(qTot ? `${qOk}/${qTot}` : '0', 'Quiz score')}</div>`
     + `<details class="mt-md"><summary>Module progress (${Object.keys(groups).length} modules)</summary>${Object.entries(groups).map(([m, ls]) => `<div class="list-item"><div class="row between">${A('module/' + U(m), m)}<small>${ls.filter(l => done.includes(l.id)).length}/${ls.length}</small></div>${progress(ls.filter(l => done.includes(l.id)).length, ls.length)}</div>`).join('')}</details>`
     + `<div class="row mt-lg"><button id="exportProgress" class="primary">Export progress JSON</button><label class="button" for="importFile">Import progress JSON</label><input id="importFile" type="file" accept=".json,application/json" ><button id="resetProgress">Reset local progress</button></div><div id="importMsg" class="mt-sm"></div>`;
 }
 
 function assess() {
-  return H('Assessments & Quizzes', 'Interactive quizzes & Feynman checks', 'Test your understanding with 194 scenario-based quizzes across all 187 lessons, then verify First-Principles Feynman explanations.')
-    + `<div class="row between"><div class="row"><label for="assessPick">Module</label><select id="assessPick">${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><label><input id="missedOnly" type="checkbox" ${read('missedOnly', false) ? 'checked' : ''}> Review missed questions</label></div>${aboutMethodLink()}</div><div id="quizScore" class="score-strip" aria-live="polite"></div><div id="assessList"></div>`;
+  return H('Assessments & Quizzes', 'Interactive quizzes & checks', 'Test your understanding with 194 scenario-based quizzes across all 187 lessons, then verify explanations.')
+    + `<div class="row between"><div class="row"><label for="assessPick">Module</label><select id="assessPick">${Object.keys(groups).map(m => `<option>${E(m)}</option>`).join('')}</select><label><input id="missedOnly" type="checkbox" ${read('missedOnly', false) ? 'checked' : ''}> Review missed questions</label></div></div><div id="quizScore" class="score-strip" aria-live="polite"></div><div id="assessList"></div>`;
 }
 function quizReport(items) {
   const correct = items.filter(q => quizState[q.id] === true).length;
@@ -2345,10 +2256,10 @@ function renderAssess(m) {
   $('quizScore').innerHTML = quizReport(mQuizzes);
   $('assessList').innerHTML = `<h2>${missed ? 'Missed questions' : 'Module quiz'}</h2>`
     + (bank.length ? quizBlock(bank) : '<p class="muted">No questions in this selection.</p>')
-    + `<h2>First Principles · Feynman &amp; Scenario Checks</h2>`
+    + `<h2>Scenario Checks</h2>`
     + groups[m].map((l, i) => {
       const fp = firstPrinciples[l.id];
-      return `<details><summary>${i + 1}. ${E(l.title)} — ${E(l.scenario)}</summary>${fp ? `<p><strong>First-Principles Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>Feynman prompt:</strong> ${E(fp.feynman.prompt)}</p><p><strong>What to include</strong> ${E(fp.feynman.strongSignal)}</p><p class="muted"><strong>Avoid jargon trap:</strong> ${E(fp.feynman.jargonTrap)}</p>` : `<p><strong>Answer guidance:</strong> ${E(l.concept)}</p>`}${l.walkthrough.length ? `<ol>${l.walkthrough.map(x => `<li>${E(x)}</li>`).join('')}</ol>` : `<pre>${E(l.sql)}</pre>`}<p><strong>Validation:</strong> ${E(l.verify)}</p>${lessonLink(l)}</details>`;
+      return `<details><summary>${i + 1}. ${E(l.title)} — ${E(l.scenario)}</summary>${fp ? `<p><strong>Bedrock:</strong> ${E(fp.bedrock)}</p><p><strong>prompt:</strong> ${E(fp.feynman.prompt)}</p><p><strong>What to include</strong> ${E(fp.feynman.strongSignal)}</p><p class="muted"><strong>Avoid jargon trap:</strong> ${E(fp.feynman.jargonTrap)}</p>` : `<p><strong>Answer guidance:</strong> ${E(l.concept)}</p>`}${l.walkthrough.length ? `<ol>${l.walkthrough.map(x => `<li>${E(x)}</li>`).join('')}</ol>` : `<pre>${E(l.sql)}</pre>`}<p><strong>Validation:</strong> ${E(l.verify)}</p>${lessonLink(l)}</details>`;
     }).join('');
 }
 
@@ -2361,7 +2272,11 @@ async function route() {
   if (typeof stopTrackingTask === 'function') stopTrackingTask();
   $('main').onclick = null;
   const current = ++generation;
-  const hash = location.hash.slice(1) || document.body.dataset.initialRoute || 'home';
+  let hash = location.hash.slice(1) || document.body.dataset.initialRoute || 'home';
+  if (/^(method|paths?|workshops?|simulator|sql-course)(\/|$)/.test(hash)) {
+    hash = hash.startsWith('sql-course') ? 'sql-real' : 'learn';
+    history.replaceState(history.state, '', '#' + hash);
+  }
   const pos = hash.indexOf('/');
   const r = pos < 0 ? hash : hash.slice(0, pos);
   let id = '';
@@ -2395,7 +2310,7 @@ async function route() {
   const currentHashRoute = hash;
   const navCtx = readNavCtx();
   if (navCtx?.originRoute === currentHashRoute) navCtx.restorePending = true;
-  if (navCtx && !navCtx.restorePending && !['table', 'code', 'sql', 'sql-real', 'exercise','simulator','doc','er','triggers','procedures'].includes(r)) {
+  if (navCtx && !navCtx.restorePending && !['table', 'code', 'sql', 'sql-real', 'exercise','evidence','doc','er','triggers','procedures'].includes(r)) {
     writeNavCtx(null);
   }
   document.body.dataset.view = r;
@@ -2414,26 +2329,19 @@ async function route() {
         enteringHomeFromPicker = false;
         if (typeof mountHomeExperience === 'function') mountHomeExperience();
         break;
-      case 'method': main.innerHTML = methodPage(); break;
       case 'architecture': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.architecturePage(id) : H('Architecture', 'Unavailable'); break;
       case 'troubleshoot': main.innerHTML = window.EAMArchitecture ? window.EAMArchitecture.troubleshootPage(id) : H('Troubleshooting', 'Unavailable'); break;
-      case 'simulator':
-        if (id.startsWith('guide-') && showGuidedCase(id.slice(6), main)) break;
-        main.innerHTML = window.EAMSimulator ? window.EAMSimulator.simulatorPage(id) : H('Simulator', 'Unavailable'); window.EAMSimulator?.wireSimulator(id);
-        main.insertAdjacentHTML('beforeend','<h2>Guided practice</h2><div class="row">'+guidedLinks()+'</div>');
-        break;
-      case 'workshops': case 'workshop': main.innerHTML = workshopPage(id); break;
+      case 'evidence': if (!showGuidedCase(id, main)) location.replace('#learn'); break;
       case 'pump': main.innerHTML = pumpPage(); break;
       case 'practice': case 'exercise': await showPractice(r, id, current); break;
       case 'sql-tutorial': main.innerHTML = sqlTutorialPage(id); wireSqlTutorial(id, current); break;
-      case 'sql-course': main.innerHTML = sqlCourse(); break;
       case 'coverage':
         main.innerHTML = coveragePage(id);
         $('coverageModule').onchange = e => { location.hash = 'coverage/' + U(e.target.value); };
         break;
       case 'learn':
         main.innerHTML = H('Curriculum', 'Tutorials', `${lessons.length} written lessons across ${Object.keys(groups).length} modules.`)
-          + '<div class="row footer-links">' + A('lesson/INTRO01', 'Start here · What is EAM?', 'button primary') + A('paths', 'Learning paths', 'button') + A('assess', 'Assessments (' + quizzes.length + ')', 'button') + A('coverage', 'Lesson coverage', 'button') + aboutMethodLink() + '</div>'
+          + '<div class="row footer-links">' + A('lesson/INTRO01', 'Start here · What is EAM?', 'button primary') + A('assess', 'Assessments (' + quizzes.length + ')', 'button') + A('coverage', 'Lesson coverage', 'button') + '</div>'
           + '<div class="grid">' + Object.entries(groups).map(([m, ls]) => {
             const comp = ls.filter(l => done.includes(l.id)).length;
             const modQ = quizzes.filter(q => q.module === m).length;
@@ -2442,8 +2350,6 @@ async function route() {
         break;
       case 'module': main.innerHTML = modulePage(id); break;
       case 'lesson': main.innerHTML = lessonPage(id); attachLessonContents(); break;
-      case 'paths': main.innerHTML = paths(); break;
-      case 'path': main.innerHTML = path(id); break;
       case 'flows': main.innerHTML = flowsPage(); break;
       case 'reference': main.innerHTML = reference(); break;
       case 'search': {
@@ -2495,7 +2401,7 @@ async function route() {
           + `<h2 class="mt-lg">U5 Custom Tables, UDFs &amp; Non-R5 Families (Verified against 116_van.bak)</h2>`
           + `<p class="muted">Infor/HxGN EAM sites create custom <code>U5*</code> tables via User Defined Screens; the vanilla <code>116_van.bak</code> backup contains <strong>0 <code>U5*</code> tables</strong> and stores UDF/extensibility metadata in the <code>udf</code>, <code>r5</code>, <code>datalake</code>, and <code>other</code> families below.</p>`
           + table(['Table / Prefix', 'Family &amp; Backup Count', 'Role &amp; Join Path'], u5AndFamilyCrosswalk)
-          + `<div class="row mt-md">${A('sql', 'Open Synthetic SQL Lab', 'button')}${A('sql-real', 'Open Real-Data SQL Lab (1,713 tables)', 'button primary')}${A('er/R5USERDEFINEDFIELDSETUP', 'Explore UDF ER Diagram', 'button')}</div>`;
+          + `<div class="row mt-md">${A('sql-real', 'SQL Workspace', 'button primary')}${A('er/R5USERDEFINEDFIELDSETUP', 'Explore UDF ER Diagram', 'button')}</div>`;
         break;
       case 'technical': main.innerHTML = technical(); break;
       case 'triggers':
@@ -2912,11 +2818,10 @@ async function route() {
         };
         break;
       default:
-        main.innerHTML = H('Page unavailable', 'Find your next step') + A('search/' + U(id || r), 'Search this topic', 'button primary') + ' ' + A('home', 'Home', 'button') + ' ' + A(/sim|flex/i.test(r) ? 'simulator' : 'learn', /sim|flex/i.test(r) ? 'Open simulator' : 'Browse curriculum', 'button');
+        main.innerHTML = H('Page unavailable', 'Find your next step') + A('search/' + U(id || r), 'Search this topic', 'button primary') + ' ' + A('home', 'Home', 'button') + ' ' + A('learn', 'Browse curriculum', 'button');
     }
     if (current === generation) {
-      if (r === 'module' && workshops.some(w => w.module === id)) main.insertAdjacentHTML('afterbegin', '<p class="workshop-link">' + A('workshop/' + U(id), 'Open the module workshop') + '</p>');
-      if (navCtx && !navCtx.restorePending && ['table', 'code', 'sql', 'sql-real', 'exercise','simulator','doc','er','triggers','procedures'].includes(r)) {
+      if (navCtx && !navCtx.restorePending && ['table', 'code', 'sql', 'sql-real', 'exercise','evidence','doc','er','triggers','procedures'].includes(r)) {
         main.insertAdjacentHTML('afterbegin', `<div class="note continuity-bar" role="region" aria-label="Return to origin"><button type="button" id="returnToOrigin" class="button">← Return to ${E(navCtx.originLabel)}</button></div>`);
         const retBtn = $('returnToOrigin');
         if (retBtn) retBtn.onclick = () => {
@@ -2935,8 +2840,8 @@ async function route() {
           path:new URL(link.href).pathname, origin:location.href, profile:EAMProfiles.getActiveProfileId(), title:main.querySelector('h1')?.textContent
         }));
         if (!standalone && !main.contains(link)) return;
-        if (!standalone && !['lesson','workshop','workshops','pump','architecture','troubleshoot','flows','tables','search','codes'].includes(r)) return;
-        if (!standalone && !/^#(table|code|sql|sql-real|exercise|simulator|doc|er|triggers|procedures)(\/|$)/.test(href)) return;
+        if (!standalone && !['lesson','pump','architecture','troubleshoot','flows','tables','search','codes'].includes(r)) return;
+        if (!standalone && !/^#(table|code|sql|sql-real|exercise|evidence|doc|er|triggers|procedures)(\/|$)/.test(href)) return;
         const controls = [...main.querySelectorAll('input[type=search][id],select[id]')];
         writeNavCtx({originRoute:currentHashRoute, originLabel:main.querySelector('h1')?.textContent,
           scrollY:window.scrollY, href, anchorIndex:[...main.querySelectorAll('a')].filter(a=>a.getAttribute('href')===href).indexOf(link),
@@ -3017,8 +2922,6 @@ $('main').addEventListener('click', e => {
     if (move.disabled) guide.querySelector('[data-group-move]:not(:disabled)').focus();
     return;
   }
-  const pathStart = e.target.closest('[data-start-path]');
-  if (pathStart) write('activePath', pathStart.dataset.startPath);
   const b = e.target.closest('button[data-mark],button[data-done]');
   if (b) {
     const k = b.dataset.mark ? 'marks' : 'done', id = b.dataset.mark || b.dataset.done;

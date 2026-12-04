@@ -153,7 +153,7 @@ def html_shell(title, description, canonical_path, og_image, body_html,
     </a>
     <nav id="topnav" aria-label="Primary">
       <a href="/eam-academy/#learn"{"aria-current='page'" if nav_active=='learn' else ''}>Learn</a>
-      <a href="/eam-academy/#sql-course">SQL</a>
+      <a href="/eam-academy/#sql-real">SQL</a>
       <a href="/eam-academy/#technical">Library</a>
       <a href="/eam-academy/sql-formatter/">Format SQL</a>
     </nav>
@@ -192,12 +192,6 @@ def html_shell(title, description, canonical_path, og_image, body_html,
       }}
     }})();
   </script>
-  <script src="/eam-academy/query-client.js" defer></script>
-  <script src="/eam-academy/challenges.js" defer></script>
-  <script src="/eam-academy/library.js" defer></script>
-  <script src="/eam-academy/workshops.js" defer></script>
-  <script src="/eam-academy/field-guide.js" defer></script>
-  <script src="/eam-academy/app.js" defer></script>
 </body>
 </html>'''
 
@@ -224,10 +218,9 @@ def build_home(lessons, groups):
         <p>Explore the work behind an asset, trace the records it creates, and use SQL to explain what happened.</p>
         <div class="row footer-links">
           <a class="button primary" href="/eam-academy/#lesson/INTRO01">Start here · What is EAM?</a>
-          <a class="button" href="/eam-academy/#sql">Try the SQL Lab</a>
+          <a class="button" href="/eam-academy/#sql-real">SQL Workspace</a>
           <a class="button" href="/eam-academy/#practice/Hard~Joins">Hard join exercises</a>
           <a class="button" href="/eam-academy/data/database-reference.html">Database Reference</a>
-          <a href="/eam-academy/#method" class="about-method-link" data-about-method>About this method</a>
         </div>
       </div>
     </div>
@@ -240,7 +233,7 @@ def build_home(lessons, groups):
         <li><strong>SQL Lab</strong> — write and run read-only SQLite queries against a 28-table training database, plus the 1,713-table Restored 11.6 SQL Lab</li>
         <li><strong>110 SQL exercises</strong> — graded against two independent datasets at four difficulty levels</li>
         <li><strong>Technical Library</strong> — 1,713 R5 table definitions, triggers, stored procedures and an interactive ER diagram</li>
-        <li><strong>194 Quizzes &amp; 12 Workshops</strong> — scenario-based active recall covering all {n_lessons} lessons plus interactive decision workshops</li>
+        <li><strong>194 Quizzes</strong> — scenario-based active recall covering all {n_lessons} lessons</li>
       </ul>
     </section>
 
@@ -254,10 +247,6 @@ def build_home(lessons, groups):
         <a class="tile entry-tile" href="/eam-academy/#practice">
           <h3>SQL Exercises</h3>
           <p>Write and check your own queries across four difficulty levels, from SELECT to historical reporting.</p>
-        </a>
-        <a class="tile entry-tile" href="/eam-academy/#paths">
-          <h3>Role-based paths</h3>
-          <p>Follow a curriculum organized around your job responsibilities.</p>
         </a>
         <a class="tile entry-tile" href="/eam-academy/#reference">
           <h3>Reference library</h3>
@@ -352,7 +341,6 @@ def render_lesson_body(l, enrichment, groups):
           </div>
         </div>'''
 
-    # Claude Method Socratic Checkpoint
     socratic_html = ''
     if soc := fp.get('socratic'):
         socratic_html = f'''<section class="socratic-box">
@@ -501,7 +489,6 @@ def render_lesson_body(l, enrichment, groups):
         <div class="row lesson-meta">
           <span class="pill">{e("Academy introduction" if ltype == "intro" else "HxGN primary")}</span>
           {'<span class="pill">Infor supporting</span>' if source.get('infor') else ''}
-          <a href="/eam-academy/#method" class="about-method-link" data-about-method>About this method</a>
         </div>
         <div class="row lesson-actions">
           <button data-mark="{e(lesson_id)}" aria-label="Bookmark lesson">Bookmark</button>
@@ -630,7 +617,6 @@ def build_sitemap(lessons):
         f'<url><loc>{SITE_URL}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>',
         f'<url><loc>{SITE_URL}/architecture/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
         f'<url><loc>{SITE_URL}/troubleshoot/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
-        f'<url><loc>{SITE_URL}/simulator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
     ]
     for l in lessons:
         slug = l['id'].lower()
@@ -698,9 +684,7 @@ def copy_assets():
         'learning-tools.js',
         'certificates.js',
         'architecture-academy.js',
-        'simulator.js',
         'challenges.js',
-        'workshops.js',
         'library.js',
         'query-client.js',
         'training-worker.js',
@@ -761,7 +745,6 @@ def main():
     for slug, title, desc in [
         ('architecture', 'Technical Architecture Tracer – EAM Academy', 'Trace EAM operations from UI through validation, configuration, and R5 database records.'),
         ('troubleshoot', 'Troubleshooting Academy – EAM Academy', 'Investigate real EAM failures by symptom with diagnostic SQL and root-cause steps.'),
-        ('simulator', 'Interactive EAM Simulator – EAM Academy', 'Practice work orders, stock issues, PO receipts, and Flex SQL rules on synthetic records.'),
     ]:
         shell = (ROOT / 'index.html').read_text(encoding='utf-8')
         shell = shell.replace('<head>', '<head>\n  <base href="../">', 1)

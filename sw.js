@@ -13,7 +13,6 @@ const files = [
   "lesson-visuals.js",
   "certificates.js",
   "architecture-academy.js",
-  "simulator.js",
   "pump-scene.js",
   "lesson-notes.json",
   "lesson-records.json",
@@ -78,11 +77,10 @@ const files = [
   "sql-asm.js",
   "style.css",
   "atlas.css",
-  "training-worker.js",
-  "workshops.js"
+  "training-worker.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '19';
+const version = prefix + '20';
 const cacheName = version + ':learner-workspace-v1';
 const referencePack = files.filter(path=>/^data\/(code|docs|tables)-\d+\.json$/.test(path));
 const figures = ['lesson-diagrams.json','lesson-notes.json','lesson-records.json'];

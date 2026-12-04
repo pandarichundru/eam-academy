@@ -147,7 +147,6 @@
       resolution: 'Complete missing closing codes, close child orders, or verify user group status authorization for -> Closed.',
       prevention: 'Use a pre-closeout checklist in Work Management and train supervisors on closeout prerequisites.',
       lessons: ['L077', 'L153'],
-      workshop: 'Work management'
     },
     {
       id: 'screen-access',
@@ -159,7 +158,6 @@
       resolution: 'Grant the exact organization, screen permission, or From->To status transition in training and retest.',
       prevention: 'Run negative and positive role tests during UAT before go-live.',
       lessons: ['L117', 'L118', 'L119'],
-      workshop: 'Administration'
     },
     {
       id: 'stock-mismatch',
@@ -171,7 +169,6 @@
       resolution: 'Reconcile store-level reservations and issue/transfer stock from the store holding unreserved balance.',
       prevention: 'Always group reservations by Part + Store before joining to R5STOCK.',
       lessons: ['L037', 'L041', 'L046'],
-      workshop: 'Materials and inventory'
     },
     {
       id: 'pm-missing',
@@ -183,7 +180,6 @@
       resolution: 'Close or complete the blocking open order, or fix the equipment association due date before rerunning.',
       prevention: 'Review open PM backlog weekly instead of blindly rerunning batch generation.',
       lessons: ['L082', 'L084', 'L085'],
-      workshop: 'Preventive maintenance'
     },
     {
       id: 'dup-report',
@@ -195,7 +191,6 @@
       resolution: 'Pre-aggregate each child stream independently at parent key grain before joining.',
       prevention: 'Verify row counts against a single-table control query before publishing any report.',
       lessons: ['L129', 'L130', 'L133'],
-      workshop: 'Database and SQL'
     },
     {
       id: 'dataspy-empty',
@@ -207,7 +202,6 @@
       resolution: 'Clear saved filter criteria one condition at a time and confirm organization scope.',
       prevention: 'Verify record ID + organization before escalating missing-record tickets.',
       lessons: ['L002', 'L008'],
-      workshop: 'Fundamentals'
     }
   ];
 
@@ -242,7 +236,7 @@
       + `<div class="note ok mt-sm"><div><strong>Confirmed root cause:</strong> ${E(item.rootCause)}</div></div>`
       + `<p class="mt-sm"><strong>Resolution:</strong> ${E(item.resolution)}</p>`
       + `<p><strong>Prevention:</strong> ${E(item.prevention)}</p>`
-      + `<div class="row mt-md">${item.lessons.map(lid => A('lesson/' + lid, 'Lesson ' + lid, 'button')).join('')}${item.workshop ? A('workshop/' + U(item.workshop), item.workshop + ' Workshop', 'button primary') : ''}</div></section>`;
+      + `<div class="row mt-md">${item.lessons.map(lid => A('lesson/' + lid, 'Lesson ' + lid, 'button')).join('')}</div></section>`;
   }
 
   global.EAMArchitecture = {

@@ -1,7 +1,5 @@
 /**
  * sql-tutorial.js — Comprehensive A-to-Z SQL Tutorial for EAM Academy
- * Structured around First Principles (table grain, relational invariants, execution order)
- * and the Claude Method (Socratic pause-before-query prompts + EAM 11.6 R5* edge-case traps).
  */
 window.SQL_TUTORIAL = {
   pedagogy: {
@@ -9,7 +7,7 @@ window.SQL_TUTORIAL = {
     loop: ['1. Predict expected row count & grain', '2. Inspect PK/FK keys on sample rows', '3. Run query against live EAM R5* schema', '4. Verify totals against independent buckets']
   },
   sections: [
-    { id: 'foundations', title: '1. SQL Foundations', desc: 'First principles: set grain, logical execution order, NULL 3-valued logic & deterministic sorting' },
+    { id: 'foundations', title: '1. SQL Foundations', desc: 'set grain, logical execution order, NULL 3-valued logic & deterministic sorting' },
     { id: 'aggregation', title: '2. Aggregation & Grouping', desc: 'Grain collapse with GROUP BY, pre/post filtering (WHERE vs HAVING) & conditional KPIs' },
     { id: 'joins', title: '3. Joins & Relationships', desc: 'Relational preservation, composite keys (Part+Store, WO+Act), anti-joins & fan-out prevention' },
     { id: 'subqueries', title: '4. Subqueries, Set Ops & CTEs', desc: 'Decomposing multi-grain questions with CTEs, EXISTS vs IN & recursive R5STRUCTURES trees' },

@@ -19,7 +19,7 @@ function practiceIndex(level, bank) {
   const next = subset.find(x => x.id === read('lastExercise',0)) || subset.find(x => !solved.includes(x.id)) || subset[0];
   if (!next) return A('practice','Browse the SQL practice course');
   return H('SQL practice',bank.exercises.length + ' SQL exercises','Write each query from a business question. Run it on the practice data, then check your answer on two datasets. Your drafts and completed exercises are saved in this browser.')
-    + '<div class="row practice-tools">' + A('exercise/' + next.id,'Continue practice','button primary') + '<button id="mixedPractice">Random challenge</button>' + A('sql-course','Guided SQL lessons') + '</div>'
+    + '<div class="row practice-tools">' + A('exercise/' + next.id,'Continue practice','button primary') + '<button id="mixedPractice">Random challenge</button>' + '</div>'
     + '<details class="challenge-aid"><summary>How to approach an unfamiliar SQL question</summary><ol><li>Write down what one output row represents and the columns it needs.</li><li>Inspect the tables. Identify the key on each side of every join.</li><li>Start with a few source rows. Add one filter, join or calculation at a time.</li><li>Check what happens with a missing match, a tie and two detail rows for the same parent.</li><li>Compare your result on both datasets. Revisit a solved question later without opening the solution.</li></ol></details>'
     + '<div class="practice-levels">' + Object.entries(practiceLevels).map(([name,desc]) => {
       const total = bank.exercises.filter(x => x.level === name).length;
