@@ -2388,6 +2388,107 @@ const tutorialGuides = [
     sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status,priority FROM job ORDER BY id"}
   },
   {
+    id: 'transaction-atomicity', level: 'Intermediate', module: 'Transactions and concurrency', minutes: 12,
+    title: 'Keep a parts transfer atomic', outcome: 'Commit both sides of a transfer together or roll them both back.',
+    context: 'SQLite disposable sandbox. ACID: atomicity makes a unit all-or-nothing; consistency preserves rules; isolation controls concurrent visibility; durability preserves committed results. SQLite output demonstrates only this SQLite run.',
+    inputs: [['Starting balances', ['part','qty'], [['SEAL',8],['BEARING',2]]]],
+    prediction: 'After moving three seals, what should the two balances be?',
+    sql: "BEGIN; UPDATE stock SET qty=qty-3 WHERE part='SEAL'; UPDATE stock SET qty=qty+3 WHERE part='BEARING'; COMMIT;",
+    lines: ['BEGIN starts the unit of work. Both changes belong to it. COMMIT makes the transfer a committed result.'],
+    expected: [['part','qty'], [['BEARING',5],['SEAL',5]]],
+    mistake: 'Independent updates can leave only one side applied if the second operation fails.',
+    practice: 'Move two seals from SEAL to BEARING in one transaction and commit both changes.', hint: 'Wrap both filtered updates in BEGIN and COMMIT.',
+    solution: "BEGIN; UPDATE stock SET qty=qty-2 WHERE part='SEAL'; UPDATE stock SET qty=qty+2 WHERE part='BEARING'; COMMIT;",
+    answer: [['part','qty'], [['BEARING',4],['SEAL',6]]],
+    question: 'Which ACID property describes all-or-nothing changes?', choices: ['Atomicity','Durability'], correct: 0,
+    sandbox: {setup: "CREATE TABLE stock(part TEXT PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty>=0)); INSERT INTO stock VALUES ('SEAL',8),('BEARING',2);", inspect: 'SELECT part,qty FROM stock ORDER BY part', requiredSequence: ['\\bBEGIN\\b', '\\bCOMMIT\\b'], requirementMessage: 'Use one BEGIN … COMMIT transaction for both sides of the transfer.', assertions: [
+      {sql: "SELECT name, type FROM sqlite_master WHERE name='stock' ORDER BY type", rows: [['stock','table']], message: 'Keep stock as a table.'},
+      {sql: "SELECT sql FROM sqlite_master WHERE name='stock'", rows: [["CREATE TABLE stock(part TEXT PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty>=0))"]], message: 'Preserve the primary key, NOT NULL, and nonnegative CHECK constraint.'}
+    ]}
+  },
+  {
+    id: 'transaction-rollback', level: 'Intermediate', module: 'Transactions and concurrency', minutes: 10,
+    title: 'Undo an incomplete transfer', outcome: 'Roll back a transaction when its second operation cannot complete.',
+    context: 'SQLite sandbox. A transaction protects a multi-step operation: if a later step fails, ROLLBACK restores the starting state. Validate affected-row counts; SQL Server error and rollback rules require engine-specific testing.',
+    inputs: [['Starting balances', ['part','qty'], [['SEAL',5],['BEARING',0]]]],
+    prediction: 'What remains after detecting an incomplete second step and rolling back?',
+    sql: "BEGIN; UPDATE stock SET qty=qty-2 WHERE part='SEAL'; UPDATE stock SET qty=qty-1 WHERE part='MISSING'; ROLLBACK;",
+    lines: ['The first update subtracts two. The second affects no row. Detect the incomplete transfer and roll back.'],
+    expected: [['part','qty'], [['BEARING',0],['SEAL',5]]],
+    mistake: 'A transaction does not automatically detect a missing target row. Validate that required updates affect exactly one row.',
+    practice: 'Subtract one from SEAL, then roll back the incomplete operation. Preserve original balances.', hint: 'Begin, update, then roll back.',
+    solution: "BEGIN; UPDATE stock SET qty=qty-1 WHERE part='SEAL'; ROLLBACK;",
+    answer: [['part','qty'], [['BEARING',0],['SEAL',5]]],
+    question: 'Which command abandons uncommitted changes?', choices: ['COMMIT','ROLLBACK'], correct: 1,
+    sandbox: {setup: "CREATE TABLE stock(part TEXT PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty>=0)); INSERT INTO stock VALUES ('SEAL',5),('BEARING',0);", inspect: 'SELECT part,qty FROM stock ORDER BY part', requiredSequence: ['\\bBEGIN\\b', '\\bROLLBACK\\b'], requirementMessage: 'Begin the unit of work and roll it back when the transfer is incomplete.', assertions: [
+      {sql: "SELECT name,type FROM sqlite_master WHERE name='stock'", rows: [['stock','table']]}
+    ]}
+  },
+  {
+    id: 'transaction-savepoint', level: 'Intermediate', module: 'Transactions and concurrency', minutes: 10,
+    title: 'Keep the good work with a savepoint', outcome: 'Undo one optional step while committing the required change.',
+    context: 'SQLite sandbox. SAVEPOINT marks a point inside an open transaction. ROLLBACK TO undoes later work and leaves the transaction open; RELEASE removes the marker. It is not an independently committed nested transaction.',
+    inputs: [['Starting balances', ['part','qty'], [['SEAL',8],['BEARING',2]]]],
+    prediction: 'After rolling back to the savepoint, which adjustments remain?',
+    sql: "BEGIN; UPDATE stock SET qty=qty-1 WHERE part='SEAL'; SAVEPOINT optional_adjustment; UPDATE stock SET qty=qty+4 WHERE part='BEARING'; ROLLBACK TO optional_adjustment; RELEASE optional_adjustment; COMMIT;",
+    lines: ['Apply required work. Mark a savepoint. Undo the optional adjustment only, release it, and commit.'],
+    expected: [['part','qty'], [['BEARING',2],['SEAL',7]]],
+    mistake: 'Rolling back the whole transaction also loses the required seal adjustment.',
+    practice: 'Subtract two from SEAL. Add five to BEARING after a savepoint, undo that addition, release the savepoint, and commit.', hint: 'Put SAVEPOINT between the required and optional updates.',
+    solution: "BEGIN; UPDATE stock SET qty=qty-2 WHERE part='SEAL'; SAVEPOINT optional_adjustment; UPDATE stock SET qty=qty+5 WHERE part='BEARING'; ROLLBACK TO optional_adjustment; RELEASE optional_adjustment; COMMIT;",
+    answer: [['part','qty'], [['BEARING',2],['SEAL',6]]],
+    question: 'Does ROLLBACK TO finish the surrounding transaction?', choices: ['Yes, it commits it','No, the transaction remains open'], correct: 1,
+    sandbox: {setup: "CREATE TABLE stock(part TEXT PRIMARY KEY, qty INTEGER NOT NULL CHECK(qty>=0)); INSERT INTO stock VALUES ('SEAL',8),('BEARING',2);", requiredSequence: ['\\bBEGIN\\b', '\\bSAVEPOINT\\b', '\\bROLLBACK\\s+TO\\b', '\\bRELEASE\\b', '\\bCOMMIT\\b'], requirementMessage: 'Use SAVEPOINT, ROLLBACK TO, RELEASE, and COMMIT in order to preserve required work.', inspect: 'SELECT part,qty FROM stock ORDER BY part', assertions: [
+      {sql: "SELECT name,type FROM sqlite_master WHERE name='stock'", rows: [['stock','table']]}
+    ]}
+  },
+  {
+    id: 'transaction-isolation', level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
+    title: 'Read a stable snapshot', outcome: 'Explain isolation with a labeled two-session walkthrough and compare engine behavior carefully.',
+    context: 'Two-session walkthrough (conceptual; not executed). Session A reads quantity 8. Session B changes it to 6 and commits. A reads again. Depending on engine, isolation level, and snapshot rules, A may see a stable prior version, a newer commit, or a wait. SQLite output cannot establish SQL Server behavior. SQL Server READ_COMMITTED_SNAPSHOT and SNAPSHOT have distinct scope and conflict rules.',
+    inputs: [['Session A — conceptual', ['Step','Action'], [['1','BEGIN; SELECT qty FROM stock WHERE part=\'SEAL\'; → 8'],['3','SELECT again; depends on configured isolation'],['4','COMMIT;']]]],
+    prediction: 'Can single-connection SQLite output prove which value Session A sees on SQL Server?',
+    sql: "-- Conceptual two-session walkthrough only.\n-- A: BEGIN; SELECT qty FROM stock WHERE part='SEAL';\n-- B: UPDATE stock SET qty=qty-2 WHERE part='SEAL'; COMMIT;\n-- A: SELECT qty FROM stock WHERE part='SEAL'; COMMIT;",
+    lines: ['Isolation defines which concurrent changes a transaction can observe.', 'Read committed commonly prevents dirty reads but can allow later statements to see newer commits.', 'Snapshot modes can provide a transaction-consistent versioned view.', 'Check target-engine documentation and configuration; do not infer behavior from SQLite.'],
+    expected: [['Claim','Supported here?'], [['Describe a two-session schedule','Yes, conceptually'],['Prove SQL Server row-versioning output','No']]],
+    mistake: 'Sequential statements in one fresh SQLite connection do not create overlapping sessions.',
+    practice: 'Write a two-session schedule in comments, label A and B, mark commits, and qualify visibility by isolation.', hint: 'This is conceptual; keep vendor-specific outcomes qualified.',
+    solution: "-- A: BEGIN; SELECT qty FROM stock WHERE part='SEAL';\n-- B: UPDATE stock SET qty=qty-2 WHERE part='SEAL'; COMMIT;\n-- A: SELECT qty FROM stock WHERE part='SEAL'; COMMIT;",
+    answer: [['Claim','Evidence'], [['Two labeled sessions','Schedule names A and B'],['Engine-specific visibility','Qualified, not inferred from SQLite']]],
+    question: 'What can this sandbox prove about SQL Server isolation?', choices: ['Nothing by itself','The exact SQL Server result'], correct: 0
+  },
+  {
+    id: 'transaction-locking', level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
+    title: 'Reason about locks, waits, and deadlocks', outcome: 'Identify a blocking wait, a deadlock cycle, and a safe retry boundary.',
+    context: 'Two-session walkthrough (conceptual; not executed). Blocking occurs when a session waits for a resource held incompatibly by another. A deadlock is a cycle of waits; an engine selects a victim. SQLite has different database-file locking behavior. SQL Server lock modes, resources, escalation, and deadlock detection depend on workload and configuration. SQLite output is not evidence of SQL Server locking.',
+    inputs: [['Two-session schedule', ['Session','Action'], [['A','BEGIN; update row 1; hold transaction'],['B','BEGIN; update row 1; waits (blocking)'],['A','COMMIT; B can continue'],['A then B','Opposite resource order can form a deadlock cycle']]]],
+    prediction: 'Does a single-session SQLite run demonstrate SQL Server row-lock blocking?',
+    sql: '-- Conceptual schedule: A locks row 1 then requests row 2.\n-- B locks row 2 then requests row 1.\n-- A and B now form a wait cycle; an engine may choose a victim.',
+    lines: ['Blocking is a wait caused by incompatible resource ownership.', 'A deadlock requires a cycle; duration alone is not a deadlock.', 'Keep transactions short and access shared resources in a consistent order.', 'After a deadlock victim error, retry the whole safe unit with bounded backoff when appropriate.'],
+    expected: [['Term','Meaning'], [['Blocking','A session waits for a resource'],['Deadlock','A cycle of waits is broken by a victim choice'],['Retry','Repeat the complete safe unit after cleanup']]],
+    mistake: 'Retrying only the last statement can violate invariants; retry the whole unit after cleanup.',
+    practice: 'Annotate the schedule to mark the wait, cycle, and retry boundary.', hint: 'Retry the transaction boundary, not an isolated statement.',
+    solution: '-- A: BEGIN; UPDATE item SET value=value+1 WHERE id=1;\n-- B: BEGIN; UPDATE item SET value=value+1 WHERE id=2;\n-- A requests id=2 (waits on B); B requests id=1 (cycle).\n-- Engine aborts a victim; clean up, then retry the complete safe unit with bounded backoff.',
+    answer: [['Checkpoint','Required evidence'], [['Wait','One session waits on another resource'],['Cycle','A waits for B and B waits for A'],['Retry','Whole transaction after cleanup']]],
+    question: 'A deadlock victim should generally retry what?', choices: ['The whole safe transaction','Only the final SQL statement'], correct: 0
+  },
+  {
+    id: 'transaction-retry', level: 'Advanced', module: 'Transactions and concurrency', minutes: 12,
+    title: 'Retry a complete idempotent unit', outcome: 'Make a retried inventory snapshot safe and distinguish snapshots from additive movements.',
+    context: 'Runnable SQLite example in a fresh disposable database. Transient failures may be retryable in their engines. SQLite output proves only that this upsert can be repeated safely for a snapshot. For additive movements, use a unique movement/event key and an atomic insert-once policy; do not confuse a snapshot with a delta.',
+    inputs: [['Current stock snapshot', ['part','qty'], [['SEAL',2]]]],
+    prediction: 'If the same snapshot is applied twice, should final SEAL quantity be 4 or 6?',
+    sql: "INSERT INTO stock VALUES ('SEAL',4),('BEARING',1) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty; INSERT INTO stock VALUES ('SEAL',4),('BEARING',1) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty;",
+    lines: ['Apply a replacement snapshot. Repeat it as if the caller retried. Values remain the same because assignment is idempotent.'],
+    expected: [['part','qty'], [['BEARING',1],['SEAL',4]]],
+    mistake: 'Adding excluded.qty on conflict counts the same retried snapshot twice.',
+    practice: 'Apply the SEAL 3 and BEARING 2 snapshot twice. Preserve those final quantities.', hint: 'Upsert the incoming values and repeat the same statement.',
+    solution: "INSERT INTO stock VALUES ('SEAL',3),('BEARING',2) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty; INSERT INTO stock VALUES ('SEAL',3),('BEARING',2) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty;",
+    answer: [['part','qty'], [['BEARING',2],['SEAL',3]]],
+    question: 'Why is this snapshot retry safe?', choices: ['It replaces each keyed value with the same incoming value','It adds the incoming value on every attempt'], correct: 0,
+    sandbox: {setup: "CREATE TABLE stock(part TEXT PRIMARY KEY NOT NULL, qty INTEGER NOT NULL CHECK(qty>=0)); INSERT INTO stock VALUES ('SEAL',2);", inspect: 'SELECT part,qty FROM stock ORDER BY part'}
+  },
+  {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
     title: 'Why did joining work orders, activities and labor double my total?',
     outcome: 'Identify the multiplying join and reconcile booked hours to their source.',

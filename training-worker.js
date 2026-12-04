@@ -118,7 +118,28 @@ onmessage = async ({ data }) => {
       const engine = await initSqlJs();
       db = new engine.Database();
       db.run(data.tables.setup);
+      if (data.tables.requiredSequence) {
+        const submitted = stripCommentsAndStrings(sql).replace(/"(?:""|[^"])*"/g, ' ').toUpperCase();
+        let cursor = 0;
+        for (const token of data.tables.requiredSequence) {
+          const match = new RegExp(token, 'i').exec(submitted.slice(cursor));
+          if (!match) throw Error(data.tables.requirementMessage || 'The SQL does not demonstrate the required transaction behavior.');
+          cursor += match.index + match[0].length;
+        }
+      }
       db.run(sql);
+      if (data.tables.assertions) {
+        for (const assertion of data.tables.assertions) {
+          const stmt = db.prepare(assertion.sql);
+          try {
+            const rows = [];
+            while (stmt.step()) rows.push(stmt.get());
+            if (JSON.stringify(rows) !== JSON.stringify(assertion.rows)) {
+              throw Error(assertion.message || 'The resulting schema or behavior does not meet the exercise requirement.');
+            }
+          } finally { stmt.free(); }
+        }
+      }
       const check = db.prepare(data.tables.inspect);
       const columns = check.getColumnNames();
       const rows = [];
