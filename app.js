@@ -2211,7 +2211,7 @@ function progressPage() {
   const realSolved = read('realSolved', []);
   const drafts = read('practiceDrafts', {});
   const draftIds = Object.keys(drafts).filter(id => drafts[id]?.trim() && !solved.includes(Number(id)));
-  let dbKeys = []; try { dbKeys = JSON.parse(localStorage.getItem('eam3:dbBookmarks') || '[]'); } catch { }
+  const dbKeys = read('dbBookmarks', []);
   const recentIds = read('recentLessons', []);
   const recentItems = (Array.isArray(recentIds) ? recentIds : []).map(id => lessons.find(l => l.id === id)).filter(Boolean).slice(0, 5);
   const task = nextLearningTask();
@@ -2773,7 +2773,10 @@ async function route() {
         main.innerHTML = progressPage();
         $('exportProgress').onclick = () => {
           const certs = window.EAMCertificates ? window.EAMCertificates.readCertificates() : read('certificates', []);
-          const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ noteSections:read('noteSections',{}), resumeTask: read('resumeTask', null), workspaceDrafts: read('workspaceDrafts', {}), readingPositions: read('readingPositions', {}), activity: read('activity', []), lastLesson: read('lastLesson', ''), activePath: read('activePath', ''), learnerFullName: read('learnerFullName', ''), sqlHist, done, marks, notes, quiz: quizState, socraticDone, feynmanDrafts, certificates: certs, practiceSolved: read('practiceSolved', []), realSolved: read('realSolved', []), practiceDrafts: read('practiceDrafts', {}) }, null, 2)], { type: 'application/json' }));
+          const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({
+            tutorialGuides:read('tutorialGuides',{}), sqlTutorialDone:read('sqlTutorialDone',[]),
+            sqlTutorialResume:read('sqlTutorialResume',''), dbBookmarks:read('dbBookmarks',[]),
+            noteSections:read('noteSections',{}), resumeTask: read('resumeTask', null), workspaceDrafts: read('workspaceDrafts', {}), readingPositions: read('readingPositions', {}), activity: read('activity', []), lastLesson: read('lastLesson', ''), activePath: read('activePath', ''), learnerFullName: read('learnerFullName', ''), sqlHist, done, marks, notes, quiz: quizState, socraticDone, feynmanDrafts, certificates: certs, practiceSolved: read('practiceSolved', []), realSolved: read('realSolved', []), practiceDrafts: read('practiceDrafts', {}) }, null, 2)], { type: 'application/json' }));
           a.href = url; a.download = 'eam-learning-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
         $('importFile').onchange = async e => {
@@ -2784,14 +2787,22 @@ async function route() {
             const d = JSON.parse(await f.text());
             if (current !== generation) return;
             if (!d || typeof d !== 'object' || Array.isArray(d)) throw Error('Expected a profile backup object');
-            for (const key of ['done', 'marks', 'socraticDone']) {
-              if (d[key] && (!Array.isArray(d[key]) || !d[key].every(id => typeof id === 'string'))) throw Error('Invalid ' + key + ' list');
+            for (const key of ['done', 'marks', 'socraticDone','sqlTutorialDone','dbBookmarks']) {
+              if (key in d && (!Array.isArray(d[key]) || !d[key].every(id => typeof id === 'string'))) throw Error('Invalid ' + key + ' list');
             }
             for (const [key, type] of [['notes', 'string'], ['feynmanDrafts', 'string'], ['quiz', 'boolean']]) {
               if (d[key] && (typeof d[key] !== 'object' || Array.isArray(d[key]) || !Object.values(d[key]).every(value => typeof value === type))) throw Error('Invalid ' + key + ' entries');
             }
+            const record = value => value && typeof value === 'object' && !Array.isArray(value);
+            if ('sqlTutorialResume' in d && typeof d.sqlTutorialResume !== 'string') throw Error('Invalid tutorial location');
+            if ('tutorialGuides' in d && (!record(d.tutorialGuides) || !Object.values(d.tutorialGuides).every(entry =>
+              record(entry) && ['draft','prediction'].every(k=>!(k in entry) || typeof entry[k]==='string') &&
+              (!('passed' in entry) || typeof entry.passed==='boolean')))) throw Error('Invalid tutorial progress');
             if (!confirm('Import these progress fields for the current profile? '+Object.keys(d).join(', '))) return;
             saveRecovery();
+            for (const key of ['tutorialGuides','sqlTutorialDone','sqlTutorialResume','dbBookmarks']) {
+              if (key in d) write(key,d[key]);
+            }
             if(d.noteSections && typeof d.noteSections==='object') write('noteSections',d.noteSections);
             if (d.resumeTask && ['sql', 'sql-real', 'exercise', 'lesson'].includes(d.resumeTask.route) &&
               typeof d.resumeTask.id === 'string' && typeof d.resumeTask.label === 'string') write('resumeTask', d.resumeTask);
@@ -2803,7 +2814,9 @@ async function route() {
             for (const key of ['lastLesson', 'activePath', 'learnerFullName']) if (typeof d[key] === 'string') write(key, d[key]);
             if (Array.isArray(d.certificates)) {
               const validCerts = d.certificates.filter(c => c && typeof c === 'object' && typeof c.id === 'string' && typeof c.courseKey === 'string' && typeof c.recipientName === 'string');
-              write('certificates', validCerts);
+              const earned = window.EAMCertificates.readCertificates();
+              const keys = new Set(earned.map(c=>c.courseKey));
+              write('certificates', earned.concat(validCerts.filter(c=>!keys.has(c.courseKey))));
             }
             if (Array.isArray(d.sqlHist)) { sqlHist = d.sqlHist.filter(v => typeof v === 'string').slice(0, 10); write('sqlhist', sqlHist); }
             if (Array.isArray(d.practiceSolved)) write('practiceSolved', [...new Set(d.practiceSolved.filter(id => Number.isInteger(id) && id >= 1))]);
@@ -2824,6 +2837,7 @@ async function route() {
           write('noteSections',{});
           done = []; marks = []; notes = {}; quizState = {}; sqlHist = []; socraticDone = []; feynmanDrafts = {};
           write('sqlhist', []); write('activity', []);
+          write('tutorialGuides',{}); write('sqlTutorialDone',[]); write('sqlTutorialResume','');
           write('practiceSolved', []); write('realSolved', []); write('practiceDrafts', {}); write('lastExercise', 0); write('resumeTask', null); write('workspaceDrafts', {}); write('readingPositions', {}); write('dbBookmarks', []); write('dbLast', null); write('activePath', ''); write('lastLesson', ''); write('learnerFullName', ''); write('certificates', []);
           write('done', done); write('marks', marks); write('notes', notes); write('quiz', quizState); write('socraticDone', socraticDone); write('feynmanDrafts', feynmanDrafts);
           route();
@@ -3207,7 +3221,8 @@ async function finishFigure(id, current) {
       retry.type = 'button';
       retry.textContent = 'Retry ' + label;
       retry.onclick = () => { message.remove(); load(path, field, label); };
-      message.replaceChildren(retry);
+      message.textContent = "";
+      message.append(retry);
       return;
     }
     if (current !== generation) return;
@@ -3356,6 +3371,23 @@ function saveRecovery() {
 }
 function progressRecovery(main) {
   const profile=EAMProfiles.getActiveProfileId();
+  const legacy = {};
+  for (const key of EAMProfiles.PROFILE_KEYS) {
+    const raw = localStorage.getItem('eam3:'+key);
+    if (raw === null) continue;
+    try { legacy[key] = JSON.parse(raw); } catch {}
+  }
+  if (Object.keys(legacy).length) {
+    const migrate = document.createElement('button');
+    migrate.textContent = 'Import older device progress';
+    migrate.onclick = () => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([JSON.stringify(legacy)], 'older-progress.json'));
+      $('importFile').files = transfer.files;
+      $('importFile').dispatchEvent(new Event('change'));
+    };
+    main.append(migrate);
+  }
   const backup=localStorage.getItem('eam3:recovery:'+profile);
   if (backup) {
     const restore=document.createElement('button');
@@ -3379,7 +3411,7 @@ function progressRecovery(main) {
     panel.innerHTML='<h2>Resolve edits · '+E(conflict.key)+' / '+E(conflict.id)+'</h2>';
     for(const [label,value] of [['Current',read(conflict.key,{})[conflict.id]],['Device copy',conflict.local],['Remote copy',conflict.remote]]) {
       const text=document.createElement('pre'), choose=document.createElement('button');
-      text.textContent=value??'(deleted)';
+      text.textContent=value && typeof value==='object' ? JSON.stringify(value,null,2) : value??'(deleted)';
       choose.textContent='Keep '+label.toLowerCase();
       choose.onclick=()=>{
         const items={...read(conflict.key,{}),[conflict.id]:value};

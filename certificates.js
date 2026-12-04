@@ -80,6 +80,18 @@
 
     const tut = global.SQL_TUTORIAL;
     if (tut?.chapters?.length) {
+      for (const [key,title,items,criteriaText] of [
+        ['sql-guided','SQL Guided Skills',tutorialGuides.filter(g=>!g.reference),'Pass every assessed lesson. Specialist references are optional.'],
+        ['sql-projects','EAM SQL Projects',tutorialProjects,'Earn 3/3 on every project, including the changed dataset.']
+      ]) {
+        tracks.push({key,title,category:'SQL Mastery Track',href:'sql-tutorial',evaluate() {
+          const total = items.length;
+          const completed = items.filter(g=>guideState(g.id).passed===true).length;
+          return {eligible:total>0 && completed===total, pct:Math.floor(100*completed/Math.max(total,1)),
+            lessonsDone:completed, lessonsTotal:total, quizzesPassed:completed, quizzesTotal:total,
+            criteriaText, remaining:(total-completed)+' checks left',statusText:completed+'/'+total+' checks passed'};
+        }});
+      }
       tracks.push({
         key: 'sql-tutorial',
         title: 'SQL Tutorial',

@@ -112,8 +112,8 @@ function results(){
  document.getElementById('rows').innerHTML=para(list.length+' matching entries')+list.slice(start,start+40).map(o=>'<div class="dbrow">'+link(o.key,o.name+(o.type==='Index'?' · '+o.parent.name:''))+'<small>'+esc(o.type)+'</small></div>').join('')+'<p><button id="prev" '+(page?'':'disabled')+'>Previous</button> <button id="next" '+(start+40<list.length?'':'disabled')+'>Next</button></p>';
  document.getElementById('prev').onclick=()=>{page--;results();};document.getElementById('next').onclick=()=>{page++;results();};
 }
-function saved(key,fallback){try{return JSON.parse(localStorage.getItem('eam3:'+key))??fallback;}catch{return fallback;}}
-function save(key,value){try{localStorage.setItem('eam3:'+key,JSON.stringify(value));}catch{}}
+function saved(key,fallback){const id=EAMProfiles.getActiveProfileId(); if(id)return EAMProfiles.readFor(id,key,fallback); try{return JSON.parse(localStorage.getItem('eam3:'+key))??fallback;}catch{return fallback;}}
+function save(key,value){const id=EAMProfiles.getActiveProfileId(); if(id)return EAMProfiles.writeFor(id,key,value); try{localStorage.setItem('eam3:'+key,JSON.stringify(value));}catch{}}
 function objectMap(o){
  const d=o.data;
  let question,steps;
