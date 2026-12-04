@@ -1,0 +1,16 @@
+name: Screen reader review
+on: push
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y orca openbox xdotool speech-dispatcher-espeak-ng
+          pip install playwright
+          python -m http.server 8000 >/tmp/server.log 2>&1 &
+          xvfb-run -a dbus-run-session -- bash speech.sh
