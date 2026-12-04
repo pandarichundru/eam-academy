@@ -923,7 +923,7 @@ function sqlTutorialPage(id) {
       + `</div>`;
   }
 
-  const guided = tutorialGuides.find(g => g.id === id);
+  const guided = [...tutorialGuides, ...tutorialProjects].find(g => guideRoute(g.id) === id);
   if (guided) return guidePage(guided);
   const idx = tut.chapters.findIndex(c => c.id === id);
   const chap = tut.chapters[idx >= 0 ? idx : 0];
@@ -938,6 +938,8 @@ function sqlTutorialPage(id) {
     + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
     + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
     + `<section class="panel mb-md"><h2>Try It Yourself · ${E(chap.exampleTitle)}</h2><details class="mb-sm"><summary>Pause &amp; Predict · Output grain check before running SQL</summary><p><strong>Target grain &amp; rule:</strong> ${E(chap.keyTakeaway)}</p></details><div class="editor-shell"><div class="editor-head"><span>SQLite · Read-only · Training DB (29 EAM tables)</span><span class="editor-hint"><kbd>⌘↵</kbd> Run</span></div><textarea id="tutSqlText" aria-label="Editable chapter SQL" spellcheck="false" rows="6">${E(chap.sql)}</textarea></div><div class="row mt-sm"><button type="button" id="tutRunSql" class="primary">${ICON_PLAY}<span>Run Example</span></button><button type="button" id="tutResetSql">Reset SQL</button><button type="button" id="tutOpenLab">Open in Full SQL Lab</button></div><div id="tutSqlResult" class="mt-md" aria-live="polite"></div></section>`
+    + '<p>'+A('sql-tutorial/'+guideRoute(legacyReading[chap.id]),'Related guided lesson')+'</p>'
+    + practiceEditor({id:'legacy-practice-'+chap.id},true)
     + `<section class="panel mb-md"><h2>Edge Cases &amp; Common Pitfalls</h2>${chap.pitfalls.map(pf => `<div class="note warn mb-sm"><div><strong>${E(pf.title)}:</strong> ${E(pf.detail)}</div></div>`).join('')}<div class="note ok"><div><strong>Key Takeaway:</strong> ${E(chap.keyTakeaway)}</div></div></section>`
     + (chap.quiz ? `<section class="panel mb-md" id="tutQuizBox"><h2>Quick Knowledge Check</h2><p class="mb-sm"><strong>${E(chap.quiz.q)}</strong></p><div class="tut-quiz-opts">${chap.quiz.options.map((opt, oi) => `<button type="button" class="tut-quiz-opt" data-opt="${oi}">${E(opt)}</button>`).join('')}</div><div id="tutQuizFeedback" class="mt-sm" aria-live="polite"></div></section>` : '')
     + `<div class="row between mt-md mb-md">${prev ? A('sql-tutorial/' + prev.id, '← ' + prev.title, 'button') : '<span></span>'}${next ? A('sql-tutorial/' + next.id, next.title + ' →', 'button primary') : A('practice', 'Practice 110 SQL Exercises →', 'button primary')}</div>`;
@@ -964,9 +966,10 @@ function wireSqlTutorial(id, curGen) {
     return;
   }
 
-  const guided = tutorialGuides.find(g => g.id === id);
+  const guided = [...tutorialGuides, ...tutorialProjects].find(g => guideRoute(g.id) === id);
   if (guided) { wireGuide(guided, curGen); return; }
   const chap = tut.chapters.find(c => c.id === id) || tut.chapters[0];
+  wirePractice({id:'legacy-practice-'+chap.id},curGen);
   const markBtn = $('tutMarkDone');
   const markDone = (doneState) => {
     const list = new Set(read('sqlTutorialDone', []));
@@ -2528,7 +2531,7 @@ async function route() {
         const guide = window.SQL_TUTORIAL && tutorialGuides.find(g => id === 'tutorial-' + g.id);
         if (guide) {
           $('sqlText').value = guide.sql;
-          main.insertAdjacentHTML('afterbegin', A('sql-tutorial/' + guide.id, 'Return to lesson', 'button'));
+          main.insertAdjacentHTML('afterbegin', A('sql-tutorial/' + guideRoute(guide.id), 'Return to lesson', 'button'));
         } else if (exercise) {
           const q = pumpQueries[Number(exercise[1])];
           $('sqlText').value = q.sql;

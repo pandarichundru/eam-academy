@@ -613,3 +613,9 @@ body[data-view="doc"] .source-text {white-space:pre-wrap}
     animation: none;
   }
 }
+
+.lesson-practice { border-inline-start: 4px solid #137468; }
+.lesson-practice .editor-head { background: #e4f4ef; color: #164f48; flex-wrap: wrap; gap: .5rem; }
+.lesson-practice textarea { width: 100%; min-height: 9rem; font-family: ui-monospace, monospace; }
+.lesson-practice button { margin-block: .75rem; }
+.lesson-practice :focus-visible { outline: 3px solid #1863a2; outline-offset: 2px; }

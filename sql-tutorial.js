@@ -3644,28 +3644,439 @@ const tutorialGuides = [
   }
 ];
 
+// Inspect the declared schema and exercise it after capturing the learner's rows.
+const schemaProbes = {
+  'define-table': {
+    mutate: "INSERT INTO balance(part,qty,price) VALUES ('PROBE',3,7); UPDATE balance SET qty=4 WHERE part='PROBE';",
+    query: `SELECT value FROM balance WHERE part='PROBE' AND EXISTS
+      (SELECT 1 FROM pragma_table_xinfo('balance') WHERE name='value' AND hidden=3)
+      AND (SELECT count(*) FROM pragma_table_xinfo('balance') WHERE name IN ('part','qty','price') AND "notnull"=1)=3
+      AND EXISTS (SELECT 1 FROM pragma_table_info('balance') WHERE name='part' AND pk=1)`,
+    rows: [[28]], message:'Define the required key, required inputs and stored generated value. Changing qty must recalculate value.'
+  },
+  'live-view': {
+    mutate: "UPDATE job SET status='Closed'; INSERT INTO job VALUES(199,'Open');",
+    query: "SELECT id FROM open_jobs WHERE EXISTS (SELECT 1 FROM sqlite_schema WHERE name='open_jobs' AND type='view') ORDER BY id",
+    rows: [[199]], message:'Create a view that follows later changes to job status.'
+  },
+  'temporary-review': {
+    query: "SELECT type FROM sqlite_temp_schema WHERE name='review' AND (SELECT status FROM job WHERE id=102)='Open' AND (SELECT status FROM job WHERE id=101)='Open'",
+    rows: [['table']], message:'Create a temporary table for the original closed jobs and reopen job 102.'
+  },
+  'add-column': {
+    mutate: "INSERT INTO job(id) VALUES(199);",
+    query: `SELECT priority FROM job WHERE id=199 AND EXISTS (SELECT 1 FROM pragma_table_info('job') WHERE name='priority' AND "notnull"=1 AND dflt_value IS NOT NULL)`,
+    rows: [['Normal']], message:'The new required column must supply Normal when a later insert omits it.'
+  }
+};
 function guideState(id) {
   return read('tutorialGuides', {})[id] || {};
 }
 function saveGuide(id, changes) {
   write('tutorialGuides', {...read('tutorialGuides', {}), [id]: {...guideState(id), ...changes}});
 }
+const tutorialProjects = [
+  {
+    "id": "project-asset-family",
+    "title": "Find the pump and its asset family",
+    "module": "EAM project practice",
+    "level": "Project",
+    "minutes": 25,
+    "outcome": "Report distinct PLANT A assets reachable from P, including P itself. Return one code per asset, sorted by code. Repeated paths and cycles must terminate.",
+    "context": "Use the disposable fixture to build and reconcile your report. Monetary amounts are in cents.",
+    "inputs": [],
+    "prediction": "Before running the control query, predict its output from the fixture.",
+    "sql": "SELECT parent,child FROM edge WHERE org='A' ORDER BY parent,child",
+    "expected": [
+      [
+        "parent",
+        "child"
+      ],
+      [
+        [
+          "M",
+          "S"
+        ],
+        [
+          "P",
+          "M"
+        ],
+        [
+          "P",
+          "S"
+        ],
+        [
+          "S",
+          "P"
+        ]
+      ]
+    ],
+    "lines": [
+      "Use this result as an independent control for the final report."
+    ],
+    "mistake": "Every asset has exactly one parent.",
+    "practice": "Report distinct PLANT A assets reachable from P, including P itself. Return one code per asset, sorted by code. Repeated paths and cycles must terminate.",
+    "hint": "A repeated node has already contributed its reachable children.",
+    "solution": "WITH RECURSIVE family(code) AS (VALUES('P') UNION SELECT e.child FROM edge e JOIN family f ON e.parent=f.code WHERE e.org='A') SELECT code FROM family ORDER BY code",
+    "answer": [
+      [
+        "code"
+      ],
+      [
+        [
+          "M"
+        ],
+        [
+          "P"
+        ],
+        [
+          "S"
+        ]
+      ]
+    ],
+    "question": "Why deduplicate node identities during recursion?",
+    "choices": [
+      "A repeated node has already contributed its reachable children.",
+      "Every asset has exactly one parent."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE edge(org,parent,child); INSERT INTO edge VALUES ('A','P','M'),('A','P','S'),('A','M','S'),('A','S','P'),('B','P','X');",
+      "readResult": true
+    }
+  },
+  {
+    "id": "project-backlog",
+    "title": "Explain the maintenance backlog",
+    "module": "EAM project practice",
+    "level": "Project",
+    "minutes": 25,
+    "outcome": "At the start of 2026-05-10 UTC, report one row per work type with open_count, overdue and undated. Only Open and Held are active. A due date before the reporting date is overdue. Count an undated job in the backlog. Sort by kind.",
+    "context": "Use the disposable fixture to build and reconcile your report. Monetary amounts are in cents.",
+    "inputs": [],
+    "prediction": "Before running the control query, predict its output from the fixture.",
+    "sql": "SELECT status,COUNT(*) AS jobs FROM job GROUP BY status ORDER BY status",
+    "expected": [
+      [
+        "status",
+        "jobs"
+      ],
+      [
+        [
+          "Canceled",
+          1
+        ],
+        [
+          "Closed",
+          1
+        ],
+        [
+          "Held",
+          1
+        ],
+        [
+          "Open",
+          2
+        ]
+      ]
+    ],
+    "lines": [
+      "Use this result as an independent control for the final report."
+    ],
+    "mistake": "It is automatically overdue.",
+    "practice": "At the start of 2026-05-10 UTC, report one row per work type with open_count, overdue and undated. Only Open and Held are active. A due date before the reporting date is overdue. Count an undated job in the backlog. Sort by kind.",
+    "hint": "It counts as active and undated.",
+    "solution": "SELECT kind,COUNT(*) AS open_count,SUM(CASE WHEN due<'2026-05-10' THEN 1 ELSE 0 END) AS overdue,SUM(due IS NULL) AS undated FROM job WHERE status IN ('Open','Held') GROUP BY kind ORDER BY kind",
+    "answer": [
+      [
+        "kind",
+        "open_count",
+        "overdue",
+        "undated"
+      ],
+      [
+        [
+          "PM",
+          2,
+          1,
+          1
+        ],
+        [
+          "Repair",
+          1,
+          0,
+          0
+        ]
+      ]
+    ],
+    "question": "What happens to a held job without a due date?",
+    "choices": [
+      "It is automatically overdue.",
+      "It counts as active and undated."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE job(id,kind,status,due); INSERT INTO job VALUES(1,'PM','Open','2026-05-09'),(2,'PM','Held',NULL),(3,'Repair','Open','2026-05-10'),(4,'Repair','Canceled','2026-05-01'),(5,'PM','Closed','2026-05-03');",
+      "readResult": true
+    }
+  },
+  {
+    "id": "project-repair-cost",
+    "title": "Reconcile the cost of one repair",
+    "module": "EAM project practice",
+    "level": "Project",
+    "minutes": 25,
+    "outcome": "Return one row per activity for job 101 with activity, hours, labor_cents, material_cents and total_cents. Include both equal bookings. Negative issue quantities are returns. Sort by activity.",
+    "context": "Use the disposable fixture to build and reconcile your report. Monetary amounts are in cents.",
+    "inputs": [],
+    "prediction": "Before running the control query, predict its output from the fixture.",
+    "sql": "SELECT SUM(hours) AS booked_hours FROM booking WHERE job=101",
+    "expected": [
+      [
+        "booked_hours"
+      ],
+      [
+        [
+          5
+        ]
+      ]
+    ],
+    "lines": [
+      "Use this result as an independent control for the final report."
+    ],
+    "mistake": "Three distinct hour values and gross material issues.",
+    "practice": "Return one row per activity for job 101 with activity, hours, labor_cents, material_cents and total_cents. Include both equal bookings. Negative issue quantities are returns. Sort by activity.",
+    "hint": "Five booked hours and 17000 cents of net cost.",
+    "solution": "WITH l AS (SELECT activity,SUM(hours) hours,SUM(hours*rate) labor_cents FROM booking WHERE job=101 GROUP BY activity), m AS (SELECT activity,SUM(qty*price) material_cents FROM issue WHERE job=101 GROUP BY activity) SELECT t.activity,coalesce(hours,0) hours,coalesce(labor_cents,0) labor_cents,coalesce(material_cents,0) material_cents,coalesce(labor_cents,0)+coalesce(material_cents,0) total_cents FROM task t LEFT JOIN l USING(activity) LEFT JOIN m USING(activity) WHERE t.job=101 ORDER BY t.activity",
+    "answer": [
+      [
+        "activity",
+        "hours",
+        "labor_cents",
+        "material_cents",
+        "total_cents"
+      ],
+      [
+        [
+          1,
+          4,
+          12000,
+          1000,
+          13000
+        ],
+        [
+          2,
+          1,
+          4000,
+          0,
+          4000
+        ]
+      ]
+    ],
+    "question": "Which independent controls should agree with the report?",
+    "choices": [
+      "Five booked hours and 17000 cents of net cost.",
+      "Three distinct hour values and gross material issues."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE task(job,activity); INSERT INTO task VALUES(101,1),(101,2); CREATE TABLE booking(job,activity,hours,rate); INSERT INTO booking VALUES(101,1,2,3000),(101,1,2,3000),(101,2,1,4000),(102,1,6,1500); CREATE TABLE issue(job,activity,qty,price); INSERT INTO issue VALUES(101,1,3,500),(101,1,-1,500);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "project-availability",
+    "title": "Measure reliability over one shift",
+    "module": "EAM project practice",
+    "level": "Project",
+    "minutes": 25,
+    "outcome": "For pump P over [0,12) hours, report down_hours, mtbf_hours and mttr_hours. Count unavailable hour slots once. Divide operating exposure by qualifying failures and completed repair duration by completed repairs.",
+    "context": "Use the disposable fixture to build and reconcile your report. Monetary amounts are in cents.",
+    "inputs": [],
+    "prediction": "Before running the control query, predict its output from the fixture.",
+    "sql": "SELECT COUNT(*) AS failures FROM failure WHERE qualifies=1",
+    "expected": [
+      [
+        "failures"
+      ],
+      [
+        [
+          3
+        ]
+      ]
+    ],
+    "lines": [
+      "Use this result as an independent control for the final report."
+    ],
+    "mistake": "Every incident overlapping the window.",
+    "practice": "For pump P over [0,12) hours, report down_hours, mtbf_hours and mttr_hours. Count unavailable hour slots once. Divide operating exposure by qualifying failures and completed repair duration by completed repairs.",
+    "hint": "Completed qualifying repairs.",
+    "solution": "WITH RECURSIVE slots(h) AS (VALUES(0) UNION ALL SELECT h+1 FROM slots WHERE h<11), d AS (SELECT count(*) n FROM slots WHERE EXISTS(SELECT 1 FROM outage WHERE h>=start_h AND h<end_h)) SELECT n AS down_hours,(12-n)*1.0/NULLIF(count(*),0) AS mtbf_hours,avg(repair_h) AS mttr_hours FROM d CROSS JOIN failure WHERE qualifies=1",
+    "answer": [
+      [
+        "down_hours",
+        "mtbf_hours",
+        "mttr_hours"
+      ],
+      [
+        [
+          5,
+          2.3333333333333335,
+          1.5
+        ]
+      ]
+    ],
+    "question": "Which repairs belong in the MTTR denominator?",
+    "choices": [
+      "Every incident overlapping the window.",
+      "Completed qualifying repairs."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE outage(start_h,end_h); INSERT INTO outage VALUES(-1,2),(1,3),(9,11); CREATE TABLE failure(id,qualifies,repair_h); INSERT INTO failure VALUES(1,1,2),(2,1,1),(3,1,NULL),(4,0,3);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "project-purchase-receipts",
+    "title": "Trace a spare from purchase to receipt",
+    "module": "EAM project practice",
+    "level": "Project",
+    "minutes": 25,
+    "outcome": "Report line, ordered_each, received_each and outstanding_each, sorted by line. A box contains four pieces. Count a repeated receipt key once. Reversals have negative quantities. Include lines without receipts.",
+    "context": "Use the disposable fixture to build and reconcile your report. Monetary amounts are in cents.",
+    "inputs": [],
+    "prediction": "Before running the control query, predict its output from the fixture.",
+    "sql": "SELECT SUM(ordered_each) AS ordered_each FROM po",
+    "expected": [
+      [
+        "ordered_each"
+      ],
+      [
+        [
+          25
+        ]
+      ]
+    ],
+    "lines": [
+      "Use this result as an independent control for the final report."
+    ],
+    "mistake": "Its quantity, even across different receipts.",
+    "practice": "Report line, ordered_each, received_each and outstanding_each, sorted by line. A box contains four pieces. Count a repeated receipt key once. Reversals have negative quantities. Include lines without receipts.",
+    "hint": "Its stable event key, including a separate key for a reversal.",
+    "solution": "WITH events AS (SELECT DISTINCT event,line,boxes FROM receipt), net AS (SELECT line,SUM(boxes*4) AS qty FROM events GROUP BY line) SELECT po.line,ordered_each,coalesce(qty,0) received_each,ordered_each-coalesce(qty,0) outstanding_each FROM po LEFT JOIN net USING(line) ORDER BY po.line",
+    "answer": [
+      [
+        "line",
+        "ordered_each",
+        "received_each",
+        "outstanding_each"
+      ],
+      [
+        [
+          1,
+          20,
+          12,
+          8
+        ],
+        [
+          2,
+          5,
+          0,
+          5
+        ]
+      ]
+    ],
+    "question": "After a restart, what identifies the same receipt movement?",
+    "choices": [
+      "Its stable event key, including a separate key for a reversal.",
+      "Its quantity, even across different receipts."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE po(line,ordered_each); INSERT INTO po VALUES(1,20),(2,5); CREATE TABLE receipt(event,line,boxes); INSERT INTO receipt VALUES('R1',1,3),('R1',1,3),('R2',1,-1),('R3',1,1);",
+      "readResult": true
+    }
+  }
+];
+
+// Historical chapter completion provides reading evidence only.
+const legacyReading = {
+  intro:'maintenance-log','execution-order':'logical-query-order','select-distinct':'result-headings',
+  'where-operators':'filter-range','logical-in-between':'boolean-groups','like-patterns':'like-patterns',
+  'null-handling':'null-filters','order-limit':'result-pages',aggregates:'group-threshold',
+  'group-by':'group-threshold',having:'group-threshold','conditional-agg':'status-share',
+  'inner-join':'matched-tasks','left-join':'outer-predicate','self-join':'self-join-peers',
+  'composite-joins':'reconcile-labor','anti-joins':'anti-null','cross-join':'cross-roster',
+  subqueries:'scalar-baseline','set-ops':'set-lists',cte:'named-subtotals','recursive-cte':'recursive-equipment',
+  'case-when':'case-bands','string-funcs':'tag-text','math-cast':'convert-values','date-time':'calendar-month',
+  'window-basics':'window-share','window-ranking':'rank-jobs','window-offset':'meter-periods',
+  'ddl-constraints':'constraint-checks','views-indexes':'live-view',performance:'plan-rows'
+};
+function readingHistory() {
+  return new Set(read('sqlTutorialDone',[]).map(id=>legacyReading[id]).filter(Boolean));
+}
+function moduleProgress() {
+  const modules = new Map();
+  for (const g of tutorialGuides.filter(g=>!g.reference)) {
+    const name = g.module || g.level;
+    if (!modules.has(name)) modules.set(name,[]);
+    modules.get(name).push(g);
+  }
+  return '<details><summary>Progress by module</summary>'+Array.from(modules,([name,group])=>
+    '<p>'+E(name)+' · '+group.filter(g=>guideState(g.id).passed).length+' / '+group.length+' skill checks</p>').join('')+'</details>';
+}
+function guideRoute(id) { return id === 'like-patterns' ? 'guided-like-patterns' : id; }
 function guideIndex() {
+  const historical = readingHistory();
   const completed = tutorialGuides.filter(g => guideState(g.id).passed).length;
-  return '<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.filter(g=>!g.reference).length + ' skill checks passed</p><div class="grid">' +
-    tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level+' '+(g.module || '')).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><small>'+(g.module || g.level)+' · '+g.minutes+' min</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
+  const resume = [...tutorialGuides,...tutorialProjects].find(g=>g.id===read('sqlTutorialResume',''));
+  const projects = '<section class="section tut-section"><h2>EAM project practice</h2><div class="grid">'+
+    tutorialProjects.map(g=>'<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.practice).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p><small>'+(guideState(g.id).passed?'Skill check passed':'Open project')+'</small></a>').join('')+'</div></section>';
+  return moduleProgress()+(resume ? '<p>'+A('sql-tutorial/'+guideRoute(resume.id),'Resume · '+resume.title,'button')+'</p>' : '')+projects+'<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.filter(g=>!g.reference).length + ' skill checks passed</p><div class="grid">' +
+    tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level+' '+(g.module || '')).toLowerCase())+'" href="#sql-tutorial/'+guideRoute(g.id)+'"><small>'+(g.module || g.level)+' · '+g.minutes+' min'+(guideState(g.id).passed?' · Skill check passed':historical.has(g.id)?' · Related chapter completed':guideState(g.id).opened?' · Opened':'')+'</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
+}
+function practiceEditor(g, extra = false) {
+  const state = guideState(g.id);
+  const fixture = g.sandbox;
+  const starter = extra ? "SELECT EVT_CODE, EVT_STATUS FROM R5EVENTS ORDER BY EVT_CODE LIMIT 5" : "";
+  const draft = state.draft ?? starter;
+  return '<section class="panel lesson-practice"><h2>Try it independently</h2><p>'+
+    E(extra ? 'Explore work-order rows in the SQLite practice dataset.' : g.practice)+'</p>'+
+    '<div class="editor-shell"><div class="editor-head"><label for="guideAnswer">Your SQL</label><span>'+
+    (fixture ? 'SQLite · disposable lesson fixture' : 'SQLite · Synthetic Workspace')+'</span></div>'+
+    '<textarea rows="6" id="guideAnswer" spellcheck="false">'+E(draft)+'</textarea></div>'+
+    '<button type="button" class="primary" id="practiceRun">Run your SQL</button>'+
+    '<div id="practiceResult" role="status" aria-live="polite"></div></section>';
+}
+function wirePractice(g, current) {
+  const editor = $('guideAnswer'), button = $('practiceRun'), output = $('practiceResult');
+  editor.oninput = () => saveGuide(g.id,{draft:editor.value});
+  button.onclick = async () => {
+    if (!editor.value.trim()) { output.textContent='Enter a query first.'; editor.focus(); return; }
+    button.disabled=true;
+    output.textContent='Running…';
+    try {
+      const fixture = g.sandbox;
+      const result = await runTrainingQuery(editor.value, fixture ? 'tutorial-sandbox' : 'training', fixture);
+      if (current !== generation) return;
+      output.innerHTML='<p>'+result.rows.length+' row'+(result.rows.length===1?'':'s')+
+        (result.truncated?' shown · result truncated':' returned')+'</p>'+table(result.columns,result.rows);
+    } catch(error) { output.textContent=error.message; }
+    finally { button.disabled=false; }
+  };
 }
 function guidePage(g) {
   const s = guideState(g.id);
-  const path = tutorialGuides.filter(lesson => lesson.level === g.level);
+  const path = g.level === 'Project' ? tutorialProjects : tutorialGuides.filter(lesson => g.reference ? lesson.reference : !lesson.reference);
   const position = path.indexOf(g);
   const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
     .filter(([lesson]) => lesson)
-    .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
+    .map(([lesson, label]) => A('sql-tutorial/' + guideRoute(lesson.id), label + ' · ' + lesson.title));
   if (g.reference) {
     return H('SQL Tutorial · Optional specialist reference', g.title, g.outcome) +
       '<p>SQL Server · illustrative maintenance scenario</p><p>'+E(g.explanation)+'</p><p>'+A('sql-tutorial','All lessons')+'</p>' +
-      '<nav aria-label="Specialist references">'+links.join(' · ')+'</nav>';
+      practiceEditor(g,true)+'<nav aria-label="Specialist references">'+links.join(' · ')+'</nav>';
   }
   if (g.walkthrough) {
     return H('SQL Tutorial · '+g.module, g.title, g.outcome) +
@@ -3673,16 +4084,19 @@ function guidePage(g) {
       g.inputs.map(([title,columns,rows])=>'<h2>'+E(title)+'</h2>'+table(columns,rows)).join('') +
       '<pre>'+E(g.sql)+'</pre><ul>'+g.lines.map(line=>'<li>'+E(line)+'</li>').join('')+'</ul>' +
       '<fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset>' +
-      '<button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p><nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>';
+      '<button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p>'+practiceEditor(g,true)+'<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>';
   }
   return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
     (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect || 'Read the submitted query result.')+'</pre></details>' : '') +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
     '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
-    (g.sandbox ? '<p><button id="runSandboxExample">Run example in disposable sandbox</button></p><div id="sandboxResult" role="status"></div>' : '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p>')+'<section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
+    (g.sandbox ? '<p><button id="runSandboxExample">Run example in disposable sandbox</button></p><div id="sandboxResult" role="status"></div>' : '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p>')+practiceEditor(g)+'<section class="panel"><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
 }
 function wireGuide(g, current) {
+  saveGuide(g.id,{opened:true});
+  write('sqlTutorialResume',g.id);
+  wirePractice(g,current);
   if (g.reference) return;
   const launch = document.querySelector('a[href="#sql/tutorial-' + g.id + '"]');
   const prior = guideState(g.id).returnY;
@@ -3709,13 +4123,12 @@ function wireGuide(g, current) {
   }
   if (launch) launch.onclick = () => saveGuide(g.id,{returnY:window.scrollY});
   $('guidePredict').oninput = e => saveGuide(g.id,{prediction:e.target.value});
-  $('guideAnswer').oninput = e => saveGuide(g.id,{draft:e.target.value});
   document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
   $('gradeGuide').onclick = async () => {
     const feedback = $('guideFeedback'), button = $('gradeGuide');
     button.disabled = true;
     try {
-      const result = await runTrainingQuery($('guideAnswer').value, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox);
+      const result = await runTrainingQuery($('guideAnswer').value, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox && {...g.sandbox,probe:schemaProbes[g.id]});
       if (current !== generation) return;
       const matches = !result.truncated && JSON.stringify(result.columns.map(c=>c.toLowerCase()))===JSON.stringify(g.answer[0].map(c=>c.toLowerCase())) && JSON.stringify(result.rows)===JSON.stringify(g.answer[1]);
       if (!matches) feedback.textContent='Compare the column headings, values, row count and order with the requested output.';
