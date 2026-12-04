@@ -33,6 +33,6 @@ jobs:
           node-version: '20'
       - name: Check JS syntax
         run: |
-          for file in app.js field-guide.js challenges.js training-worker.js sw.js workshops.js library.js query-client.js; do
+          for file in app.js field-guide.js challenges.js training-worker.js sw.js learning-tools.js library.js query-client.js; do
             node --check "$file"
           done

@@ -118,11 +118,7 @@ async function searchIndex() {
       for (const op of window.EAMArchitecture.ARCH_OPERATIONS) add('Architecture', op.title, 'architecture/' + U(op.id), op.layerSummary + ' ' + op.tables.join(' '));
       for (const tc of window.EAMArchitecture.TROUBLESHOOT_CASES) add('Troubleshoot', tc.symptom, 'troubleshoot/' + U(tc.id), tc.rootCause + ' ' + tc.causes.join(' '));
     }
-    for (const [key,c] of Object.entries(guidedCases)) add('Guided practice',c.title,'simulator/guide-'+key,c.table+' '+(c.row.order_id?'work order':''));
-    add('Simulator', 'Work Orders Simulator (R5EVENTS)', 'simulator/wo', 'create close work order status');
-    add('Simulator', 'Stores & Stock Issues Simulator (R5STOCK)', 'simulator/stock', 'issue part reservation available on hand');
-    add('Simulator', 'PO Receipts Simulator (R5RECEIPTS)', 'simulator/po', 'partial receipt purchase order');
-    add('Simulator', 'Flex SQL Validation Sandbox', 'simulator/flex', 'flex sql trigger validation');
+    for (const [key,c] of Object.entries(guidedCases)) add('Guided practice',c.title,'evidence/'+key,c.table+' '+(c.row.order_id?'work order':''));
     for (const x of practice.exercises) add('Exercise', x.title, 'exercise/' + x.id, [x.prompt, x.reason, x.sql, /\bJOIN\b/i.test(x.sql) ? 'joins' : '', ...x.tables].filter(Boolean).join(' '));
     add('SQL example','Work orders without activities','sql/trace-left','missing activities unmatched left join');
     return entries;
@@ -242,43 +238,3 @@ function wireTrace(id) {
     });
   }).catch(error => { out.append(document.createTextNode(error.message)); });
 }
-
-const METHOD_STAGES = [
-  ['Bedrock & Model', 'Understand the fundamentals and build a mental model.'],
-  ['Pause & Predict', 'Stop and predict what will happen before revealing the next step.'],
-  ['Execute Walkthrough', 'Practise the concept through a step-by-step practical walkthrough.'],
-  ['Check Failure Mode', 'Understand possible errors, failure scenarios, and troubleshooting approaches.'],
-  ['Feynman & Quiz', 'Explain the concept in your own words and test your understanding through a quiz.']
-];
-
-function aboutMethodLink(className = '') {
-  return '<a href="#method" class="about-method-link' + (className ? ' ' + className : '') + '" data-about-method>About this method</a>';
-}
-
-function methodStagesHtml() {
-  return '<p class="muted">Every lesson follows a five-stage First Principles and Claude Method learning loop:</p>'
-    + '<ol class="method-modal-list">'
-    + METHOD_STAGES.map(([name, desc]) => '<li><strong>' + E(name) + ':</strong> ' + E(desc) + '</li>').join('')
-    + '</ol>';
-}
-
-function openMethodModal(origin) {
-  if (document.querySelector('dialog[open]')) document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  const dialog = learningDialog(
-    'About this method',
-    methodStagesHtml() + '<div class="row between mt-md"><a href="#method" data-full-method>Open study prompts &amp; examples</a><button type="button" class="primary" data-close-method>Got it</button></div>',
-    origin || document.activeElement,
-    'method-dialog'
-  );
-  dialog.querySelector('[data-close-method]').onclick = () => dialog.close();
-  dialog.querySelector('[data-full-method]').onclick = () => dialog.close();
-  return dialog;
-}
-
-document.addEventListener('click', e => {
-  const trigger = e.target.closest('[data-about-method]');
-  if (!trigger) return;
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-  e.preventDefault();
-  openMethodModal(trigger);
-});

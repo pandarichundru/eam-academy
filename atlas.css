@@ -1951,3 +1951,38 @@ main a.tile:hover h3,main a.related-card:hover strong {color:var(--brand)}
   #topnav:has([data-nav-group="sql"].is-active) #navIndicator {transform:translateX(100%)!important}
   #topnav:has([data-nav-group="library"].is-active) #navIndicator {transform:translateX(200%)!important}
 }
+
+.database-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 28rem);
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 1rem;
+  border-radius: 16px;
+  background: #eaf0fc;
+}
+.database-switch a {
+  display: grid;
+  align-content: center;
+  min-height: 54px;
+  padding: .35rem;
+  border-radius: 12px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  color: #203d75;
+  transition: background-color 140ms ease;
+}
+.database-switch small { font-weight: 400; }
+.database-switch a:hover { background: #d7e3fb; }
+.database-switch a[aria-current] {
+  color: white;
+  background: #2456d6;
+  animation: database-select 180ms ease-out;
+}
+.database-switch a:focus-visible { outline: 3px solid #132e69; outline-offset: 2px; }
+@keyframes database-select { from { transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .database-switch a, .database-switch a[aria-current] { animation: none; transition: none; }
+}

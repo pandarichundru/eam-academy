@@ -70,7 +70,7 @@ async function check() {
       await capture(name,selector);
     }
     await page.locator('[data-diagram-node="3"]').press('Enter');
-    await page.locator('a[href="#simulator/guide-seal"]').press('Enter');
+    await page.locator('a[href="#evidence/seal"]').press('Enter');
     await page.locator('#prediction button').press('Enter');
     await page.locator('#verifyGuide').press('Enter');
     await capture('evidence','#guideResult table');

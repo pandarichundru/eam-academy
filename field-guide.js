@@ -1,21 +1,3 @@
-function workshopCards(items) {
-  return '<div class="case-grid">' + items.map(w => '<a class="case-card" href="#workshop/' + U(w.module) + '"><small>' + E(w.role) + '</small><h3>' + E(w.title) + '</h3><p>' + E(w.module) + '</p></a>').join('') + '</div>';
-}
-function workshopPage(moduleName) {
-  const w = workshops.find(x => x.module === moduleName);
-  if (!w) return H('Guided practice','Functional workshops','Choose a business question. Strip away assumptions with the First-Principles axiom, pause on the Socratic hint, then verify the source records.') + '<p class="method-link-row">' + aboutMethodLink() + '</p>' + workshopCards(workshops);
-  const fpCard = w.axiom
-    ? `<section class="fp-card" aria-label="First principles framing"><h3>First-Principles framing</h3><p class="fp-bedrock">${E(w.axiom)}</p>${w.assumptionTrap ? `<div class="fp-autopsy-col"><span class="fp-tag myth">Common assumption trap</span><p>${E(w.assumptionTrap)}</p></div>` : ''}</section>`
-    : '';
-  const hintBox = w.socraticHint
-    ? `<details class="mb-sm"><summary>Claude Method · Pause &amp; Predict hint</summary><p>${E(w.socraticHint)}</p></details>`
-    : '';
-  return H(w.role,w.title,w.situation) + '<p class="method-link-row">' + aboutMethodLink() + '</p>' + fpCard + (w.module==='Work management'?laborLifecycle():'') + '<div class="reader">' + w.choices.map(([id,title,body],i) => {
-    const l = lessons.find(x => x.id === id);
-    return '<section class="decision"><small>Decision ' + (i+1) + '</small><h2>' + E(title) + '</h2><p>' + E(body) + '</p><div class="row">' + lessonLink(l) + sourceLink(l.source.hex.id,'HxGN · p. ' + l.source.hex.page) + '</div></section>';
-  }).join('') + '<section class="section"><h2>Test your reasoning</h2><p>' + E(w.check) + '</p>' + hintBox + '<details><summary>Compare your answer</summary><p>' + E(w.answer) + '</p></details></section>'
-    + '<div class="row">' + (w.sql ? A('lesson/' + w.sql,'Study the related SQL lesson','button primary') : '') + A('workshops','Browse workshops','button') + A('practice','SQL Practice · 110','button')+'<a class="button" href="data/database-reference.html">Database Reference</a>'+ A('practice/Hard~Joins','Hard join exercises')+'</div></div>';
-}
 function activityDay(date = new Date()) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 }
@@ -141,7 +123,7 @@ function fieldHome(fromPicker) {
           <p style="margin-top:12px"><a class="link" href="#${E(resumeLink(resume))}">Open ${lesson ? 'lesson' : 'workspace'} →</a></p>
         </div>
         <div class="quick">
-          <a href="#sql-real">Restored 11.6 SQL Lab <span>1,713 tables</span></a>
+          <a href="#sql-real">SQL Workspace <span>2 databases</span></a>
           <a href="#er/R5EVENTS">Visual ER Explorer <span>R5EVENTS</span></a>
           <a href="#technical">Triggers &amp; procedures <span>${totalObjCount.toLocaleString('en-US')} objects</span></a>
         </div>
@@ -170,9 +152,9 @@ function fieldHome(fromPicker) {
         <p>Practice environments built around real schema keys and field workflows.</p>
       </div>
       <div class="grid">
-        <a class="card reveal" href="#sql-real"><span class="eyebrow">1,713 tables</span><h3>SQL Lab</h3><p>Query restored R5 tables and test your joins against real schema keys.</p><pre class="demo" id="homeSqlDemo" aria-label="Sample SQL query"></pre></a>
+        <a class="card reveal" href="#sql-real"><span class="eyebrow">2 databases</span><h3>SQL Workspace</h3><p>Query restored R5 tables and test your joins against real schema keys.</p><pre class="demo" id="homeSqlDemo" aria-label="Sample SQL query"></pre></a>
         <a class="card reveal" href="#learn"><span class="eyebrow">${lessons.length} lessons</span><h3>Curriculum</h3><p>Follow the work from an application screen to the record it changes.</p><div class="demo" style="white-space:normal"><div class="flow">WSJOBS<span class="wire"></span>R5EVENTS</div><div class="flow">OSOBJA<span class="wire"></span>R5OBJECTS</div>Fundamentals · Work · Preventive · SQL</div></a>
-        <a class="card reveal" href="#practice"><span class="eyebrow">110 challenges</span><h3>Synthetic SQL Lab</h3><p>Practice joins and reports on training data with instant grading.</p><div class="demo"><span class="live"></span>Instant query grading · JOIN R5ACTIVITIES</div></a>
+        <a class="card reveal" href="#practice"><span class="eyebrow">110 challenges</span><h3>SQL challenges</h3><p>Practice joins and reports on training data with instant grading.</p><div class="demo"><span class="live"></span>Instant query grading · JOIN R5ACTIVITIES</div></a>
       </div>
     </section>
 
@@ -201,7 +183,7 @@ function fieldHome(fromPicker) {
       <p>Pick up where you left off, or query 1,713 tables directly in your browser.</p>
       <div class="actions">
         <a class="btn primary" href="#${E(resumeLink(resume))}">${E(action)}</a>
-        <a class="btn" href="#sql-real">Open SQL Lab</a>
+        <a class="btn" href="#sql-real">SQL Workspace</a>
       </div>
     </section>
   </div>`;
@@ -468,3 +450,84 @@ function laborLifecycle() {
   ];
   return '<section class="journey"><h2>Follow one maintenance job</h2><p>Select a stage to trace the record and the identifier it carries forward.</p><div class="journey-stages">'+stages.map(([name,t,key,body,l],i)=>'<details name="labor-stage"'+(i===0?' open':'')+'><summary>'+E(name)+'</summary><div><code>'+E(key)+'</code><p>'+E(body)+'</p><a href="data/database-reference.html#Table:'+t+'">'+t+'</a> · '+A('lesson/'+l,'Read lesson')+'</div></details>').join('')+'</div><div class="row">'+A('exercise/53','Practice the activity join','button primary')+'<a href="data/database-reference.html#Study:Work-order%20labor">Trace the matching bookings</a></div></section>';
 }
+
+const guidedCases = {
+  seal: {title:'Issue one seal', lessons:['INTRO01','INTRO05','L155'], table:'R5TRANSLINES',
+    row:{asset:'P-101A',order_id:101,part:'SEAL-25',store:'MAIN',on_hand:3,reserved:1,available:2,issued:0},
+    apply:r=>({...r,on_hand:r.on_hand-1,available:r.available-1,issued:r.issued+1}),
+    check:'Does the issue prove installation?', answer:'The issue proves withdrawal from MAIN for WO 101. Check the technician’s repair record for installation.'},
+  close: {title:'Close WO 101',lessons:['L153','L144'],table:'R5EVENTS',
+    row:{asset:'P-101A',order_id:101,status:'Open',closing_code:null},
+    apply:r=>({...r,status:'Closed',closing_code:'MECH-SEAL'}),
+    check:'What explains this closure?',answer:'Read the closing code alongside the status. Verify the repair in the activity record.'},
+  labor:{title:'Book 1.5 hours',lessons:['L152','L068'],table:'R5BOOKEDHOURS',
+    row:{order_id:101,activity:10,estimated_hours:2,booked_hours:0},
+    apply:r=>({...r,booked_hours:r.booked_hours+1.5}),
+    check:'Which value measures actual labor?',answer:'Booked hours record actual time for activity 10. Estimated hours remain the planning baseline.'},
+  pm:{title:'Generate a PM work order',lessons:['L085','L083'],table:'R5EVENTS',
+    row:{asset:'P-101A',schedule:'PM-14D',order_id:null,status:'Due'},
+    apply:r=>({...r,order_id:102,status:'Open'}),
+    check:'Does generation prove the inspection happened?',answer:'Order 102 identifies planned work. Completion requires evidence of the inspection.'},
+  receipt:{title:'Receive one seal',lessons:['L154','L133'],table:'R5RECEIPTS',
+    row:{po:301,line:1,part:'SEAL-25',ordered:5,received:3,outstanding:2},
+    apply:r=>({...r,received:r.received+1,outstanding:r.outstanding-1}),
+    check:'Is this order line complete?',answer:'Four of five seals have been received. One remains outstanding.'},
+  swap:{title:'Swap the duty pump',lessons:['INTRO03','L012'],table:'R5OBJECTS',
+    row:{position:'CW-DUTY',installed:'P-101A',repair_history_owner:'P-101A'},
+    apply:r=>({...r,installed:'P-101B'}),
+    check:'Where should you look for the earlier seal repair?',answer:'The history follows physical pump P-101A. CW-DUTY now holds P-101B.'}
+};
+
+function guidedLinks(lessonId) {
+  return Object.entries(guidedCases).filter(([,c])=>!lessonId || c.lessons.includes(lessonId))
+    .map(([key,c])=>A('evidence/'+key, 'Practice · '+c.title,'taglink')).join(' ');
+}
+
+function showGuidedCase(key, main) {
+  const c = guidedCases[key];
+  if (!Object.hasOwn(guidedCases,key)) return false;
+  const before = c.row;
+  const fields = Object.keys(before);
+  const title = field => field.replaceAll('_',' ');
+  const display = value => value === null ? 'NULL' : String(value);
+  const storageKey = 'guide:'+key;
+  const saved = read(storageKey, null);
+  main.innerHTML = H('Guided simulation',c.title,'Independent fictional example. Each SQL row is a snapshot of this exercise, using simplified field names.')
+    + '<form class="panel" id="prediction"><fieldset><legend>Which fields will change? Select your prediction.</legend>'
+    + fields.map(f=>'<label class="guide-choice"><input type="checkbox" value="'+f+'"> '+title(f)+' · '+display(before[f])+'</label>').join('')
+    + '</fieldset><button class="primary">'+c.title+'</button></form><section id="guideOutput" aria-live="polite"></section>';
+  const form = $('prediction'), output = $('guideOutput');
+  function inspect(prediction) {
+    const after = c.apply(before);
+    const changed = fields.filter(f=>before[f]!==after[f]);
+    const correct = fields.every(f=>prediction.includes(f)===changed.includes(f));
+    const literal = v=>typeof v==='string' ? "'"+v.replaceAll("'","''")+"'" : display(v);
+    const tuple = (phase,row)=>'('+[phase,...fields.map(f=>row[f])].map(literal).join(', ')+')';
+    const sql = 'WITH evidence(phase, '+fields.join(', ')+') AS (VALUES\n  '+tuple('before',before)+',\n  '+tuple('after',after)+"\n)\nSELECT * FROM evidence WHERE phase = 'after';";
+    form.hidden = true;
+    output.innerHTML = '<h2 tabindex="-1">Inspect the change</h2><p>'+(correct?'Your prediction matched.':'Compare your prediction with the changed fields.')+'</p>'
+      + table(['Field','Predicted change','Before','After','Outcome'],fields.map(f=>[title(f),prediction.includes(f)?'Yes':'No',display(before[f]),display(after[f]),changed.includes(f)?'Changed':'Same']))
+      + '<h3>Verify your transaction</h3><pre>'+E(sql)+'</pre><button class="primary" id="verifyGuide">Run read-only query</button><div id="guideResult"></div>'
+      + '<p>'+A('table/'+c.table,'Inspect related schema · '+c.table)+' · '+A('lesson/'+c.lessons[0],'Open related lesson')+'</p><button id="repeatGuide">Start over</button>';
+    output.querySelectorAll('tbody tr').forEach((tr,i)=>tr.classList.toggle('changed-row',changed.includes(fields[i])));
+    $('repeatGuide').onclick=()=>{write(storageKey,null);form.reset();form.hidden=false;output.replaceChildren();form.querySelector('input').focus();};
+    $('verifyGuide').onclick=async event=>{
+      const button=event.currentTarget, result=$('guideResult');
+      button.disabled=true; result.textContent='Checking the snapshot…';
+      try {
+        const data=await runTrainingQuery(sql);
+        result.innerHTML=table(data.columns,data.rows)+'<p>One row matched because the filter selects the snapshot after your action.</p><details><summary>Check yourself · '+c.check+'</summary><p>'+c.answer+'</p></details>';
+      } catch(error) {result.textContent=error.message;}
+      finally {button.disabled=false;}
+    };
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const prediction=[...form.querySelectorAll(':checked')].map(input=>input.value);
+    write(storageKey,prediction);inspect(prediction);output.querySelector('h2').focus();
+  };
+  if(Array.isArray(saved)) inspect(saved);
+  return true;
+}
+
+const sqlResults = {"L127": {"columns": ["EVT_CODE", "EVT_OBJECT", "EVT_STATUS"], "rows": [[101, "PUMP-001", "Open"], [103, "COMP-001", "Open"]]}, "L128": {"columns": ["EVT_CODE", "OBJ_DESC", "EVT_STATUS"], "rows": [[101, "Cooling water pump", "Open"], [102, "Drive motor", "Closed"], [103, "Air compressor", "Open"], [104, "Cooling water pump", "Closed"], [105, "Control valve", "Closed"]]}, "L129": {"columns": ["EVT_OBJECT", "work_count", "total"], "rows": [["COMP-001", 1, 300.0], ["MOTOR-001", 1, 750.0], ["PUMP-001", 2, 1050.0], ["VALVE-001", 1, 100.0]]}, "L130": {"columns": ["ACT_EVENT", "ACT_ACT", "ACT_EST", "actual"], "rows": [[101, 10, 2.0, 2.0], [101, 20, 1.0, 1.0], [102, 10, 4.0, 5.0], [104, 10, 3.0, 4.0]]}, "L131": {"columns": ["STO_PART", "STO_STORE", "STO_QTY", "STO_ORDLEV", "gap"], "rows": [["FILTER", "MAIN", 2, 6, 4], ["SEAL", "MAIN", 3, 5, 2]]}, "L132": {"columns": ["STO_PART", "STO_STORE", "STO_QTY", "reserved", "available"], "rows": [["BEARING", "MAIN", 12, 0, 12], ["FILTER", "MAIN", 2, 1, 1], ["SEAL", "MAIN", 3, 1, 2], ["SEAL", "REMOTE", 8, 0, 8]]}, "L133": {"columns": ["ORL_ORDER", "ORL_ORDLINE", "ORL_ORDQTY", "received", "outstanding"], "rows": [[301, 1, 5, 3, 2], [302, 1, 10, 10, 0]]}, "L134": {"columns": ["REA_METER", "REA_DATE", "REA_READING", "delta"], "rows": [["HOUR-C", "2026-01-01", 1000.0, null], ["HOUR-C", "2026-02-01", 1250.0, 250.0], ["HOUR-C", "2026-03-01", 1500.0, 250.0]]}, "L135": {"columns": ["REQ_CODE", "ORG_DESC", "REQ_STATUS"], "rows": [[201, "Manufacturing plant", "Approved"]]}, "L136": {"columns": ["name", "sql"], "rows": [["R5ACTIVITIES", "CREATE TABLE R5ACTIVITIES(ACT_EVENT INTEGER REFERENCES R5EVENTS(EVT_CODE), ACT_ACT INTEGER, ACT_TRADE TEXT REFERENCES R5TRADES(TRD_CODE), ACT_EST REAL, PRIMARY KEY(ACT_EVENT, ACT_ACT))"]]}};
