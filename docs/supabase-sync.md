@@ -35,9 +35,8 @@ In your GitHub repository → **Settings → Secrets and variables → Actions �
 
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) passes these to [`scripts/build.py`](../scripts/build.py), which stamps `<meta name="supabase-url">` and `<meta name="supabase-anon-key">` into `dist/` during deployment.
 
-### Option B: Direct `<meta>` Tags in `index.html` or Browser Setup
-- Set `<meta name="supabase-url" content="...">` and `<meta name="supabase-anon-key" content="...">` directly in [`index.html`](../index.html), rebuild (`python3 scripts/build.py`), and deploy; **or**
-- Open **Connect to sync** in the app and enter the Supabase Project URL and Publishable key locally (stored in `localStorage` for that browser).
+### Option B: Direct `<meta>` Tags in `index.html`
+- [`index.html`](../index.html) configures `<meta name="supabase-url">` and `<meta name="supabase-anon-key">` for the deployed EAM Academy Supabase project, which [`scripts/build.py`](../scripts/build.py) preserves in `dist/` unless overridden by Option A repository variables.
 
 ## 4. First-Connection Migration & Multi-Device Behavior
 

@@ -127,15 +127,9 @@
           + `</div>`;
       }
       if (!curCfg) {
-        return `<p class="muted">Cloud sync is not configured for this build yet. Enter your Supabase Project URL and Publishable key to enable authenticated multi-device sync, or follow <code>docs/supabase-sync.md</code> for deployment configuration.</p>`
-          + `<form id="supaCfgForm" class="modal-form" novalidate>`
-          + `<label for="supaUrlInput">Supabase URL</label><input id="supaUrlInput" type="url" required placeholder="https://your-project.supabase.co">`
-          + `<label for="supaKeyInput">Publishable / anon key</label><input id="supaKeyInput" type="text" required placeholder="sb_publishable_...">`
-          + `<p class="error" id="supaModalErr" role="alert"></p>`
-          + `<div class="modal-actions"><button type="submit" class="btn-primary">Save endpoint</button></div>`
-          + `</form>`;
+        return `<p class="muted">Cloud sync endpoint is not configured for this build.</p>`;
       }
-      return `<p class="muted">Sign in or create an account on <code>${escHtml(curCfg.url)}</code> to sync your profile list and learning progress across devices.</p>`
+      return `<p class="muted">Sign in or create an account to sync your profile list and learning progress across devices.</p>`
         + `<form id="supaAuthForm" class="modal-form" novalidate>`
         + `<label for="supaEmail">Email</label><input id="supaEmail" type="email" autocomplete="email" required placeholder="learner@example.com">`
         + `<label for="supaPass">Password</label><input id="supaPass" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters">`
@@ -163,21 +157,6 @@
         signOutBtn.onclick = async () => {
           await P.signOutSupabase();
           dlg.close();
-        };
-      }
-      const cfgForm = dlg.querySelector('#supaCfgForm');
-      if (cfgForm) {
-        cfgForm.onsubmit = e => {
-          e.preventDefault();
-          const url = dlg.querySelector('#supaUrlInput').value.trim();
-          const key = dlg.querySelector('#supaKeyInput').value.trim();
-          const err = dlg.querySelector('#supaModalErr');
-          if (!/^https?:\/\/.+/.test(url) || !key) {
-            err.textContent = 'Enter a valid Supabase URL and Publishable / anon key.';
-            return;
-          }
-          P.setCustomSupabaseConfig(url, key);
-          refreshBody();
         };
       }
       const authForm = dlg.querySelector('#supaAuthForm');

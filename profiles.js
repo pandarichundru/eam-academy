@@ -18,7 +18,6 @@
   const SYNC_QUEUE_KEY = 'eam3:syncQueue';
   const MIGRATED_OWNERS_KEY = 'eam3:migratedOwners';
   const LAST_SYNC_OWNER_KEY = 'eam3:lastSyncOwner';
-  const SUPABASE_CFG_KEY = 'eam3:supabaseConfig';
   const SUPABASE_AUTH_KEY = 'eam3:supabaseAuth';
   const BASELINE_TIME = '1970-01-01T00:00:00.000Z';
 
@@ -507,23 +506,7 @@
     const urlMeta = document.querySelector('meta[name="supabase-url"]')?.content?.trim();
     const keyMeta = document.querySelector('meta[name="supabase-anon-key"]')?.content?.trim();
     if (urlMeta && keyMeta) return { url: normalizeUrl(urlMeta), anonKey: keyMeta };
-    const saved = lsGet(SUPABASE_CFG_KEY, null);
-    if (saved?.url && saved?.anonKey) return { url: normalizeUrl(saved.url), anonKey: String(saved.anonKey).trim() };
     return null;
-  }
-
-  function setCustomSupabaseConfig(url, anonKey) {
-    const cleanUrl = normalizeUrl(url);
-    const cleanKey = String(anonKey ?? '').trim();
-    if (!cleanUrl || !cleanKey) {
-      try { localStorage.removeItem(SUPABASE_CFG_KEY); } catch {}
-      emitStatus();
-      return null;
-    }
-    const cfg = { url: cleanUrl, anonKey: cleanKey };
-    lsSet(SUPABASE_CFG_KEY, cfg);
-    emitStatus();
-    return cfg;
   }
 
   function getAuthSession() {
@@ -1244,7 +1227,6 @@
     exportProfileSnapshot,
     importProfileSnapshot,
     getSupabaseConfig,
-    setCustomSupabaseConfig,
     getAuthSession,
     getAuthUser: () => getAuthSession()?.user || null,
     isSignedIn: () => Boolean(getSupabaseConfig() && getAuthSession()),

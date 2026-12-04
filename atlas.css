@@ -400,6 +400,14 @@ header.site-header .me .avatar,
   background: var(--soft);
   color: var(--brand);
 }
+#profileDropdown button.profile-drop-item.is-danger { color: #b93646; }
+#profileDropdown button.profile-drop-item.is-danger:hover,
+#profileDropdown button.profile-drop-item.is-danger:focus-visible {
+  background: #fdebec;
+  color: #991b1b;
+}
+.button.is-danger { color: #b93646; border-color: #f3c6cb; }
+.button.is-danger:hover, .button.is-danger:focus-visible { background: #fdebec; border-color: #e4a3aa; }
 #profileDropdown button.close-profile {
   color: #b93646;
   border-top: 1px solid var(--line);
