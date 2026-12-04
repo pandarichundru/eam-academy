@@ -1,5 +1,6 @@
 // Run with Playwright installed and dist served locally. Pass the URL and
 // an output directory, and optionally an approved baseline directory for pixel comparison.
+const unlockProfile = require('../tests/unlock-profile.cjs');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -61,6 +62,7 @@ async function check() {
     await capture('profiles','[data-select-profile]');
     assert.equal(await page.locator('[data-select-profile]:focus').count(),0);
     await page.keyboard.press('1');
+    await unlockProfile(page, 'sainath');
     await capture('home','.atlas-hero');
     for(const [name, hash, selector] of [
       ['dictionary','tables','#tableFilter'],['sql','sql','#sqlText'],
@@ -83,6 +85,7 @@ async function check() {
     await page.waitForFunction(()=>document.body.dataset.view==='profiles' && !document.body.classList.contains('transitioning'));
     assert.equal(await page.locator('[data-select-profile]:focus').count(),0);
     await page.keyboard.press('1');
+    await unlockProfile(page, 'sainath');
     await page.locator('.avatar-flight').waitFor();
     await page.waitForFunction(()=>document.body.dataset.view==='home' && !document.body.classList.contains('transitioning'));
     assert.equal(await page.locator('.avatar-flight,.transition-layer').count(),0);

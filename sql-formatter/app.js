@@ -187,7 +187,7 @@
 
 // Return to the lesson or workspace that opened the standalone formatter.
 try {
-  const profile = sessionStorage.getItem('eam3:activeProfile') || 'anon';
+  const profile = sessionStorage.getItem('eam3:unlockedProfile') || 'anon';
   const context = JSON.parse(sessionStorage.getItem('eam3:navContext:' + profile));
   if (context?.href === 'sql-formatter/' && context.originRoute) {
     document.getElementById('btnBack').href = '../#' + context.originRoute.replace(/^#/, '');

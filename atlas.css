@@ -2099,3 +2099,32 @@ main a.tile:hover h3,main a.related-card:hover strong {color:var(--brand)}
   @keyframes profile-contact-enter { from { opacity: 0; transform: translateY(6px); } }
   @keyframes profile-contact-exit { to { opacity: 0; transform: translateY(4px); } }
 }
+
+.profile-lock {
+  max-width: 24rem;
+  padding: clamp(22px, 5vw, 36px);
+  background: radial-gradient(ellipse at top, #edf3ff, white 72%);
+  font-family: inherit;
+  text-align: center;
+}
+.profile-lock h2 { margin: 12px 0 8px; font: inherit; font-size: 1.45rem; font-weight: 650; }
+.profile-lock label { display: block; color: #425579; }
+.profile-lock input {
+  box-sizing: border-box; display: block; width: 8rem; margin: 16px auto 0;
+  border: 1px solid #9fafd0; border-radius: 12px; padding: 10px 0 10px .32em;
+  font: inherit; font-size: 1.5rem; letter-spacing: .32em; text-align: center;
+}
+.profile-lock :focus-visible { outline: 3px solid #375fc8; outline-offset: 3px; }
+.profile-lock input[aria-invalid] { border-color: #a32d42; }
+.profile-lock [role=status] { min-height: 1.5em; margin: 10px 0; font-size: .9rem; }
+.profile-lock .modal-actions { justify-content: center; }
+.lock-art { width: 6rem; height: 6rem; }
+.lock-orbit { stroke: #b7caf8; stroke-width: 1.5; stroke-dasharray: 180 10 58 16; }
+.profile-lock.unlocked .lock-shackle { transform: translate(2px,-8px) rotate(8deg); transform-origin: 60px 42px; }
+@media (prefers-reduced-motion: no-preference) {
+  .profile-lock[open] { animation: profile-contact-enter 200ms ease-out both; }
+  .profile-lock[open] .lock-orbit { transform-origin: center; animation: lock-orbit-in 650ms ease-out both; }
+  .profile-lock.unlocked .lock-shackle { animation: lock-release 320ms cubic-bezier(.2,.8,.3,1) both; }
+  @keyframes lock-orbit-in { from { transform: rotate(-65deg); opacity: 0; } }
+  @keyframes lock-release { from { transform: none; } }
+}

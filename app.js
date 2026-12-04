@@ -75,6 +75,10 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
   if (profileTransitionBusy || !window.EAMProfiles) return;
   const calm = motionCalm();
   profileTransitionBusy = window.profileTransitionBusy = true;
+  if (!await window.requestProfilePin(pid, cardEl)) {
+    profileTransitionBusy = window.profileTransitionBusy = false;
+    return;
+  }
   const curLogin = document.getElementById('login');
   const sourceAvatar = cardEl?.querySelector('.avatar');
   const inputRect = $('who')?.getBoundingClientRect();

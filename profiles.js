@@ -12,7 +12,8 @@
     { id: 'bhargavi', name: 'Bhargavi', initials: 'BG', role: 'EAM Learner' },
   ];
 
-  const ACTIVE_KEY = 'eam3:activeProfile';
+  // Pre-lock sessions must pass the picker before opening a workspace.
+  const ACTIVE_KEY = 'eam3:unlockedProfile';
   const CUSTOM_PROFILES_KEY = 'eam3:customProfiles';
   const REGISTRY_KEY = 'eam3:profiles:v2';
   const SYNC_QUEUE_KEY = 'eam3:syncQueue';
@@ -240,7 +241,7 @@
 
   function getActiveProfileId() {
     try {
-      try { localStorage.removeItem(ACTIVE_KEY); } catch {}
+      try { localStorage.removeItem('eam3:activeProfile'); } catch {}
       return validProfileId(sessionStorage.getItem(ACTIVE_KEY) || '');
     } catch {
       return '';
@@ -249,7 +250,7 @@
 
   function setActiveProfileId(id) {
     try {
-      try { localStorage.removeItem(ACTIVE_KEY); } catch {}
+      try { localStorage.removeItem('eam3:activeProfile'); } catch {}
       if (validProfileId(id)) sessionStorage.setItem(ACTIVE_KEY, id);
       else sessionStorage.removeItem(ACTIVE_KEY);
     } catch {}
