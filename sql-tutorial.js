@@ -4094,9 +4094,9 @@ function guideIndex() {
   const historical = readingHistory();
   const completed = tutorialGuides.filter(g => !g.reference && guideState(g.id).passed === true).length;
   const resume = [...tutorialGuides,...tutorialProjects].find(g=>g.id===read('sqlTutorialResume',''));
-  const projects = '<section class="section tut-section"><h2>EAM project practice</h2><div class="grid">'+
+  const projects = '<section class="section tut-section" id="eam-project-practice"><h2>EAM project practice</h2><div class="grid">'+
     tutorialProjects.map(g=>'<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.practice).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p><small>'+(guideState(g.id).passed?'Skill check passed':'Open project')+'</small></a>').join('')+'</div></section>';
-  return moduleProgress()+(resume ? '<p>'+A('sql-tutorial/'+guideRoute(resume.id),'Resume · '+resume.title,'button')+'</p>' : '')+projects+'<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.filter(g=>!g.reference).length + ' skill checks passed</p><div class="grid">' +
+  return moduleProgress()+(resume ? '<p>'+A('sql-tutorial/'+guideRoute(resume.id),'Resume · '+resume.title,'button')+'</p>' : '')+projects+'<section class="section tut-section" id="guided-lessons"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.filter(g=>!g.reference).length + ' skill checks passed</p><div class="grid">' +
     tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level+' '+(g.module || '')).toLowerCase())+'" href="#sql-tutorial/'+guideRoute(g.id)+'"><small>'+(g.module || g.level)+' · '+g.minutes+' min'+(guideState(g.id).passed?' · Skill check passed':historical.has(g.id)?' · Related chapter completed':guideState(g.id).opened?' · Opened':'')+'</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
 }
 function practiceEditor(g, extra = false) {
