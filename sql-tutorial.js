@@ -970,6 +970,470 @@ const tutorialGuides = [
     question: 'What did the original result establish?', choices: ['No row met both conditions','Order 101 is missing'], correct: 0
   },
   {
+    "id": "primary-key",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "Which number identifies the job?",
+    "outcome": "Retrieve one work order using its declared primary key.",
+    "context": "Two visits to the same pump need separate job cards. A primary key identifies one record. In the synthetic database R5EVENTS declares EVT_CODE as its primary key.",
+    "inputs": [
+      [
+        "Pump job cards",
+        [
+          "EVT_CODE",
+          "EVT_OBJECT",
+          "EVT_STATUS"
+        ],
+        [
+          [
+            101,
+            "PUMP-001",
+            "Open"
+          ],
+          [
+            104,
+            "PUMP-001",
+            "Closed"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Would the pump code alone tell you which card is open?",
+    "sql": "SELECT EVT_CODE, EVT_STATUS\nFROM R5EVENTS\nWHERE EVT_CODE = 104",
+    "lines": [
+      "Request the job number and status.",
+      "Read work orders.",
+      "Keep the card numbered 104."
+    ],
+    "expected": [
+      [
+        "EVT_CODE",
+        "EVT_STATUS"
+      ],
+      [
+        [
+          104,
+          "Closed"
+        ]
+      ]
+    ],
+    "mistake": "Filtering by the pump code finds two jobs. Use the job number printed on the card.",
+    "practice": "Look up job 101. Return its number and asset code in that order.",
+    "hint": "Select EVT_CODE and EVT_OBJECT.",
+    "solution": "SELECT EVT_CODE, EVT_OBJECT FROM R5EVENTS WHERE EVT_CODE = 101",
+    "answer": [
+      [
+        "EVT_CODE",
+        "EVT_OBJECT"
+      ],
+      [
+        [
+          101,
+          "PUMP-001"
+        ]
+      ]
+    ],
+    "question": "Which value can recur across job cards?",
+    "choices": [
+      "The primary key",
+      "The asset code"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "composite-key",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "When one number identifies several tasks",
+    "outcome": "Retrieve a single activity using its two-part primary key.",
+    "context": "Two job cards can each have a task numbered 10. A composite key identifies one record by combining columns. R5ACTIVITIES declares the order number and activity number together as its primary key.",
+    "inputs": [
+      [
+        "Task cards",
+        [
+          "ACT_EVENT",
+          "ACT_ACT",
+          "ACT_TRADE"
+        ],
+        [
+          [
+            101,
+            10,
+            "MECHANICAL"
+          ],
+          [
+            102,
+            10,
+            "ELECTRICAL"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Which trade do you expect for task 10 on order 102?",
+    "sql": "SELECT ACT_TRADE\nFROM R5ACTIVITIES\nWHERE ACT_EVENT = 102 AND ACT_ACT = 10",
+    "lines": [
+      "Show the trade.",
+      "Read task cards.",
+      "Keep only the card matching both numbers."
+    ],
+    "expected": [
+      [
+        "ACT_TRADE"
+      ],
+      [
+        [
+          "ELECTRICAL"
+        ]
+      ]
+    ],
+    "mistake": "Testing only ACT_ACT = 10 also picks tasks from other jobs.",
+    "practice": "For task 10 on order 101 return its trade and estimated hours (ACT_EST).",
+    "hint": "Use both parts of the key in WHERE.",
+    "solution": "SELECT ACT_TRADE, ACT_EST FROM R5ACTIVITIES WHERE ACT_EVENT = 101 AND ACT_ACT = 10",
+    "answer": [
+      [
+        "ACT_TRADE",
+        "ACT_EST"
+      ],
+      [
+        [
+          "MECHANICAL",
+          2.0
+        ]
+      ]
+    ],
+    "question": "Which pair identifies a task?",
+    "choices": [
+      "Order and activity",
+      "Activity and trade"
+    ],
+    "correct": 0
+  },
+  {
+    "id": "foreign-key",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "Follow a declared relationship",
+    "outcome": "Follow an activity’s declared foreign key to its parent work order.",
+    "context": "A foreign key names a reference from one table to a key in another. The synthetic schema declares that ACT_EVENT refers to EVT_CODE. JOIN puts matching records side by side. ON states which values must match.",
+    "inputs": [
+      [
+        "Activity on the job card",
+        [
+          "ACT_EVENT",
+          "ACT_ACT"
+        ],
+        [
+          [
+            101,
+            20
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Which job number must supply the status for this activity?",
+    "sql": "SELECT ACT_ACT, EVT_STATUS\nFROM R5ACTIVITIES JOIN R5EVENTS ON ACT_EVENT = EVT_CODE\nWHERE ACT_EVENT = 101 AND ACT_ACT = 20",
+    "lines": [
+      "Show the task number and parent status.",
+      "Match each task to its job by the declared relationship.",
+      "Keep task 20 on order 101."
+    ],
+    "expected": [
+      [
+        "ACT_ACT",
+        "EVT_STATUS"
+      ],
+      [
+        [
+          20,
+          "Open"
+        ]
+      ]
+    ],
+    "mistake": "Matching ACT_ACT to EVT_CODE compares a task number with a job number. The example loses its row.",
+    "practice": "For activity 10 on order 102 return ACT_ACT and EVT_STATUS.",
+    "hint": "Change both filter values and keep the join.",
+    "solution": "SELECT ACT_ACT, EVT_STATUS FROM R5ACTIVITIES JOIN R5EVENTS ON ACT_EVENT = EVT_CODE WHERE ACT_EVENT = 102 AND ACT_ACT = 10",
+    "answer": [
+      [
+        "ACT_ACT",
+        "EVT_STATUS"
+      ],
+      [
+        [
+          10,
+          "Closed"
+        ]
+      ]
+    ],
+    "question": "What establishes that this relationship is declared?",
+    "choices": [
+      "One result matched",
+      "The schema defines the foreign key"
+    ],
+    "correct": 1
+  },
+  {
+    id: 'constraint-checks', module: 'Relational design', level: 'Beginner', minutes: 8,
+    title: 'Which rule would a duplicate job break?',
+    outcome: 'Check proposed job numbers against the existing primary key before an import.',
+    context: 'A constraint is a rule the database enforces. A second job with the same primary key would break the uniqueness rule. This read-only preview checks proposed job numbers against stored jobs. VALUES makes a small list for this query only.',
+    inputs: [['Proposed job numbers', ['code'], [[101],[106]]]],
+    prediction: 'The synthetic work log contains jobs 101 through 105. Which proposed number is already taken?',
+    sql: 'WITH proposed(code) AS (VALUES (101), (106))\nSELECT code FROM proposed\nJOIN R5EVENTS ON code = EVT_CODE\nORDER BY code',
+    lines: ['Name the proposed list and its single column.', 'Request each proposed number.', 'Keep the numbers already found in the job log.', 'Show collisions in numeric order.'],
+    expected: [['code'],[[101]]],
+    mistake: 'A number absent from the output passed only this collision check. A full import must also check for repeated numbers within the incoming batch.',
+    practice: 'Preview proposed numbers 102, 105 and 107. Return existing numbers as code in ascending order.',
+    hint: 'Replace the VALUES list. Keep the match against EVT_CODE.',
+    solution: 'WITH proposed(code) AS (VALUES (102), (105), (107)) SELECT code FROM proposed JOIN R5EVENTS ON code = EVT_CODE ORDER BY code',
+    answer: [['code'],[[102],[105]]],
+    question: 'Which constraint rules out a second stored job numbered 102?', choices: ['The primary key on EVT_CODE','A sort on EVT_CODE'], correct: 0
+  },
+  {
+    "id": "relationship-cardinality",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "Can a job have zero, one, or many tasks?",
+    "outcome": "Count tasks per work order while retaining orders with zero tasks.",
+    "context": "Cardinality describes how many records can be related. Picture a job card with a list of tasks underneath it. A left join keeps the job card even when that list is empty.",
+    "inputs": [
+      [
+        "Tasks for jobs 101 through 103",
+        [
+          "ACT_EVENT",
+          "ACT_ACT"
+        ],
+        [
+          [
+            101,
+            10
+          ],
+          [
+            101,
+            20
+          ],
+          [
+            102,
+            10
+          ]
+        ]
+      ]
+    ],
+    "prediction": "How many rows should a three-job summary contain? What count belongs beside 103?",
+    "sql": "SELECT EVT_CODE, COUNT(ACT_ACT) AS tasks\nFROM R5EVENTS LEFT JOIN R5ACTIVITIES ON EVT_CODE = ACT_EVENT\nWHERE EVT_CODE BETWEEN 101 AND 103\nGROUP BY EVT_CODE ORDER BY EVT_CODE",
+    "lines": [
+      "COUNT counts filled activity numbers.",
+      "Start at jobs and retain unmatched jobs.",
+      "Include the three job numbers.",
+      "Collapse each job to one count and sort by number."
+    ],
+    "expected": [
+      [
+        "EVT_CODE",
+        "tasks"
+      ],
+      [
+        [
+          101,
+          2
+        ],
+        [
+          102,
+          1
+        ],
+        [
+          103,
+          0
+        ]
+      ]
+    ],
+    "mistake": "COUNT(*) counts the retained job row for 103 and reports one. Count the matched activity number.",
+    "practice": "Summarize jobs 104 and 105. Return EVT_CODE and tasks, sorted by job number.",
+    "hint": "Change the inclusive range to 104 through 105.",
+    "solution": "SELECT EVT_CODE, COUNT(ACT_ACT) AS tasks FROM R5EVENTS LEFT JOIN R5ACTIVITIES ON EVT_CODE = ACT_EVENT WHERE EVT_CODE BETWEEN 104 AND 105 GROUP BY EVT_CODE ORDER BY EVT_CODE",
+    "answer": [
+      [
+        "EVT_CODE",
+        "tasks"
+      ],
+      [
+        [
+          104,
+          1
+        ],
+        [
+          105,
+          0
+        ]
+      ]
+    ],
+    "question": "Why does job 103 appear?",
+    "choices": [
+      "The left join keeps the job",
+      "Every job has a task"
+    ],
+    "correct": 0
+  },
+  {
+    "id": "relationship-map",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "Read a relationship diagram against the schema",
+    "outcome": "Distinguish a declared link from an observed match when tracing a pump repair.",
+    "context": "Read a relationship diagram one link at a time. In the map below each line names the columns on both ends. The synthetic work-order schema stores an asset code and organization. Joining both to the equipment key is an inferred link. A matching record supplies evidence for that job.",
+    "inputs": [
+      [
+        "Relationship map (read left to right)",
+        [
+          "From",
+          "To",
+          "Evidence"
+        ],
+        [
+          [
+            "Activity.ACT_EVENT",
+            "Order.EVT_CODE",
+            "Declared foreign key"
+          ],
+          [
+            "Order.(EVT_OBJECT, EVT_OBJECT_ORG)",
+            "Asset.(OBJ_CODE, OBJ_ORG)",
+            "Inferred relationship"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "For job 101, which two asset fields must match before you can attach a description?",
+    "sql": "SELECT EVT_CODE, OBJ_DESC\nFROM R5EVENTS JOIN R5OBJECTS\n ON EVT_OBJECT = OBJ_CODE AND EVT_OBJECT_ORG = OBJ_ORG\nWHERE EVT_CODE = 101",
+    "lines": [
+      "Show the job and equipment description.",
+      "Bring orders alongside equipment.",
+      "Require both the asset code and its organization to match.",
+      "Trace job 101."
+    ],
+    "expected": [
+      [
+        "EVT_CODE",
+        "OBJ_DESC"
+      ],
+      [
+        [
+          101,
+          "Cooling water pump"
+        ]
+      ]
+    ],
+    "mistake": "Joining on the equipment code alone can match equipment in another organization when codes repeat.",
+    "practice": "Trace job 102 to its equipment. Return EVT_CODE and OBJ_DESC.",
+    "hint": "Keep both predicates on the relationship.",
+    "solution": "SELECT EVT_CODE, OBJ_DESC FROM R5EVENTS JOIN R5OBJECTS ON EVT_OBJECT = OBJ_CODE AND EVT_OBJECT_ORG = OBJ_ORG WHERE EVT_CODE = 102",
+    "answer": [
+      [
+        "EVT_CODE",
+        "OBJ_DESC"
+      ],
+      [
+        [
+          102,
+          "Drive motor"
+        ]
+      ]
+    ],
+    "question": "What does a successful match for job 102 establish?",
+    "choices": [
+      "A constraint enforces this link",
+      "These records match on both values"
+    ],
+    "correct": 1
+  },
+  {
+    "id": "normalized-records",
+    "level": "Beginner",
+    "module": "Relational design",
+    "minutes": 8,
+    "title": "Store the pump description once",
+    "outcome": "Reconstruct a readable job sheet from separately stored job and equipment facts.",
+    "context": "Normalization places a fact with the thing it describes. A pump has a description; a job has a status. A report can repeat the description for each job. Storing those repeated values in a reporting table is denormalization and calls for a refresh rule.",
+    "inputs": [
+      [
+        "Report excerpt",
+        [
+          "Job",
+          "Equipment description"
+        ],
+        [
+          [
+            101,
+            "Cooling water pump"
+          ],
+          [
+            104,
+            "Cooling water pump"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "If the pump description is corrected in the asset register, how many rows of this freshly run report will show the correction?",
+    "sql": "SELECT EVT_CODE, OBJ_DESC\nFROM R5EVENTS JOIN R5OBJECTS ON EVT_OBJECT = OBJ_CODE AND EVT_OBJECT_ORG = OBJ_ORG\nWHERE OBJ_CODE = 'PUMP-001' AND OBJ_ORG = 'PLANT01'\nORDER BY EVT_CODE",
+    "lines": [
+      "Ask for job numbers and the current description.",
+      "Read each description from the matching equipment record.",
+      "Keep the pump at PLANT01.",
+      "List its jobs in number order."
+    ],
+    "expected": [
+      [
+        "EVT_CODE",
+        "OBJ_DESC"
+      ],
+      [
+        [
+          101,
+          "Cooling water pump"
+        ],
+        [
+          104,
+          "Cooling water pump"
+        ]
+      ]
+    ],
+    "mistake": "Copying the current description onto every job requires multiple edits after a correction. For a current-state report, read it from equipment.",
+    "practice": "For the same pump, return the job number, job status, and current equipment description in job-number order.",
+    "hint": "Add EVT_STATUS between EVT_CODE and OBJ_DESC.",
+    "solution": "SELECT EVT_CODE, EVT_STATUS, OBJ_DESC FROM R5EVENTS JOIN R5OBJECTS ON EVT_OBJECT = OBJ_CODE AND EVT_OBJECT_ORG = OBJ_ORG WHERE OBJ_CODE = 'PUMP-001' AND OBJ_ORG = 'PLANT01' ORDER BY EVT_CODE",
+    "answer": [
+      [
+        "EVT_CODE",
+        "EVT_STATUS",
+        "OBJ_DESC"
+      ],
+      [
+        [
+          101,
+          "Open",
+          "Cooling water pump"
+        ],
+        [
+          104,
+          "Closed",
+          "Cooling water pump"
+        ]
+      ]
+    ],
+    "question": "Which requirement calls for a separate historical value?",
+    "choices": [
+      "Display the current equipment name",
+      "Display the name printed when a job closed"
+    ],
+    "correct": 1
+  },
+  {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
     title: 'Why did joining work orders, activities and labor double my total?',
     outcome: 'Identify the multiplying join and reconcile booked hours to their source.',
@@ -998,7 +1462,7 @@ function saveGuide(id, changes) {
 function guideIndex() {
   const completed = tutorialGuides.filter(g => guideState(g.id).passed).length;
   return '<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.length + ' skill checks passed</p><div class="grid">' +
-    tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><small>'+g.level+' · '+g.minutes+' min</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
+    tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level+' '+(g.module || '')).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><small>'+(g.module || g.level)+' · '+g.minutes+' min</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
 }
 function guidePage(g) {
   const s = guideState(g.id);
@@ -1007,7 +1471,7 @@ function guidePage(g) {
   const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
     .filter(([lesson]) => lesson)
     .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
-  return H('SQL Tutorial · '+g.level, g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · Synthetic Workspace · SQLite</p><p>'+E(g.context)+'</p>' +
+  return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · Synthetic Workspace · SQLite</p><p>'+E(g.context)+'</p>' +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
     '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
