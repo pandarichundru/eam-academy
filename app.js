@@ -33,7 +33,15 @@ reloadProfileState();
 const motionCalm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = () => window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+const nextFrame = () => new Promise(resolve => {
+  if (document.hidden || typeof requestAnimationFrame !== 'function') { setTimeout(resolve, 16); return; }
+  const t = setTimeout(resolve, 80);
+  requestAnimationFrame(() => { clearTimeout(t); resolve(); });
+});
+const waitSettled = (promises, maxMs = 900) => Promise.race([
+  Promise.allSettled(promises),
+  new Promise(resolve => setTimeout(resolve, maxMs))
+]);
 
 let profileTransitionBusy = false;
 window.profileTransitionBusy = false;
@@ -53,10 +61,12 @@ async function flyAvatar(fromRect, toTarget, text) {
   });
   document.body.append(el);
   try {
-    await el.animate([
-      { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
-      { transform: `translate3d(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px,0) scale(${toRect.width / fromRect.width})`, opacity: 1 }
-    ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished;
+    await waitSettled([
+      el.animate([
+        { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
+        { transform: `translate3d(${toRect.left - fromRect.left}px,${toRect.top - fromRect.top}px,0) scale(${toRect.width / fromRect.width})`, opacity: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished
+    ], 750);
   } catch {}
   el.remove();
 }
@@ -89,7 +99,7 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
     window.EAMProfiles.setActiveProfileId(pid);
     reloadProfileState();
     renderProfileMenu();
-    window.EAMProfiles.pullFromSupabase(pid, () => {
+    window.EAMProfiles.syncAll(() => {
       if (window.EAMProfiles.getActiveProfileId() !== pid) return;
       reloadProfileState();
       renderProfileMenu();
@@ -113,13 +123,13 @@ async function openProfileWithTransition(pid, cardEl, currentRoute) {
       document.querySelector('#profileMenu .label')?.animate([
         {opacity:0, transform:'translateX(6px)'}, {opacity:1, transform:'translateX(0)'}
       ], {duration:220,delay:320,fill:'backwards',easing:'ease-out'});
-      await Promise.allSettled([
+      await waitSettled([
         overlay.animate(
           [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-105%,0)' }],
           { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }
         ).finished,
         flyAvatar(sourceRect, targetAv, profile?.initials || '?')
-      ]);
+      ], 750);
       homeEl?.classList.remove('motion-paused');
     }
   } catch (err) {
@@ -164,13 +174,13 @@ async function closeProfileWithTransition({ focusNew = false } = {}) {
       document.getElementById('home')?.classList.add('motion-paused');
       await nextFrame();
       overlay.style.opacity = '1';
-      await Promise.allSettled([
+      await waitSettled([
         overlay.animate(
           [{ transform: 'translate3d(0,-105%,0)' }, { transform: 'translate3d(0,0,0)' }],
           { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }
         ).finished,
         flyAvatar(fromRect, targetRect, prevProfile?.initials || '')
-      ]);
+      ], 750);
     }
     window.EAMProfiles.setActiveProfileId('');
     reloadProfileState();
@@ -200,19 +210,21 @@ function renderProfileMenu() {
   if (!host || !window.EAMProfiles) return;
   const p = window.EAMProfiles.getActiveProfile();
   if (!p) { host.innerHTML = ''; return; }
-  const syncLabel = window.EAMProfiles.getSyncStatus();
+  const details = window.EAMProfiles.getSyncDetails ? window.EAMProfiles.getSyncDetails() : { label: 'Connect to sync', signedIn: false, email: '' };
+  const syncChip = window.EAMSyncUI ? window.EAMSyncUI.syncBannerMarkup() : E(details.label);
   const totalLessons = lessons.length || 187;
   const doneCnt = Array.isArray(done) ? lessons.filter(l => done.includes(l.id)).length : 0;
   const pct = totalLessons ? Math.round((doneCnt / totalLessons) * 100) : 0;
   host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="${E(p.name)} Learner profile ${E(p.initials)}" aria-expanded="false" aria-haspopup="menu">`
-    + `<span class="label"><span class="name">${E(p.name)}</span><small>Learner profile</small></span>`
+    + `<span class="label"><span class="name">${E(p.name)}</span><small data-sync-status>${E(details.label)}</small></span>`
     + `<span class="profile-avatar avatar" aria-hidden="true">${E(p.initials)}</span>`
     + `<svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`
     + `</button>`
     + `<div class="profile-dropdown" id="profileDropdown" role="menu" hidden>`
-    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><small>${E(syncLabel)}</small><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
+    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><div class="sync-drop-slot" data-sync-slot>${syncChip}</div><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20V14"/></svg><span>My progress</span></button>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSyncAccount"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.5-6.3M3 4v5h5M3 12a9 9 0 0 0 15.5 6.3M21 20v-5h-5"/></svg><span>${details.signedIn ? E('Sync account · ' + (details.email || 'Connected')) : 'Connect to sync'}</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg><span>Switch profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuCreateProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 12-5M19 10v8M15 14h8"/></svg><span>Create new profile</span></button>`
     + `<button type="button" class="profile-drop-item close-profile" role="menuitem" id="menuSignOut"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h12m-5-5 5 5-5 5"/></svg><span>Close profile</span></button>`
@@ -259,6 +271,10 @@ function renderProfileMenu() {
   $('menuMyProgress').onclick = () => {
     setDropOpen(false);
     location.hash = 'progress';
+  };
+  $('menuSyncAccount').onclick = () => {
+    setDropOpen(false);
+    window.EAMSyncUI?.openAccountDialog(btn);
   };
   $('menuSwitchProfile').onclick = () => {
     setDropOpen(false);
@@ -2231,7 +2247,8 @@ function progressPage() {
       + `</section>`
     : '';
 
-  return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', `${window.EAMProfiles ? window.EAMProfiles.getSyncStatus() : 'Local storage'} · Progress, certificates, bookmarks, notes, and saved SQL exercises.`)
+  return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', 'Progress, certificates, bookmarks, notes, and saved SQL exercises.')
+    + `<div class="progress-sync-bar" data-sync-slot>${window.EAMSyncUI ? window.EAMSyncUI.syncBannerMarkup() : (window.EAMProfiles ? E(window.EAMProfiles.getSyncStatus()) : 'Connect to sync')}</div>`
     + `<section class="panel mb-md"><div class="dashboard-head"><div><div class="eyebrow">Next step</div><h2>${E(nextTitle)}</h2><div class="row mt-sm">${A(nextHref, nextCta, 'button primary')}</div></div>${progressRing(valid.length, lessons.length)}</div></section>`
     + reviewQueueHtml
     + `<div class="grid mb-md">`
@@ -2773,9 +2790,11 @@ async function route() {
         main.innerHTML = progressPage();
         $('exportProgress').onclick = () => {
           const certs = window.EAMCertificates ? window.EAMCertificates.readCertificates() : read('certificates', []);
+          const guidesObj = Object.fromEntries(window.EAMProfiles.PROFILE_KEYS.filter(k => k.startsWith('guide:')).map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
           const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({
             tutorialGuides:read('tutorialGuides',{}), sqlTutorialDone:read('sqlTutorialDone',[]),
             sqlTutorialResume:read('sqlTutorialResume',''), dbBookmarks:read('dbBookmarks',[]),
+            visitedLessons:read('visitedLessons',[]), ...guidesObj,
             noteSections:read('noteSections',{}), resumeTask: read('resumeTask', null), workspaceDrafts: read('workspaceDrafts', {}), readingPositions: read('readingPositions', {}), activity: read('activity', []), lastLesson: read('lastLesson', ''), activePath: read('activePath', ''), learnerFullName: read('learnerFullName', ''), sqlHist, done, marks, notes, quiz: quizState, socraticDone, feynmanDrafts, certificates: certs, practiceSolved: read('practiceSolved', []), realSolved: read('realSolved', []), practiceDrafts: read('practiceDrafts', {}) }, null, 2)], { type: 'application/json' }));
           a.href = url; a.download = 'eam-learning-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
@@ -2787,7 +2806,7 @@ async function route() {
             const d = JSON.parse(await f.text());
             if (current !== generation) return;
             if (!d || typeof d !== 'object' || Array.isArray(d)) throw Error('Expected a profile backup object');
-            for (const key of ['done', 'marks', 'socraticDone','sqlTutorialDone','dbBookmarks']) {
+            for (const key of ['done', 'marks', 'socraticDone','sqlTutorialDone','dbBookmarks','visitedLessons']) {
               if (key in d && (!Array.isArray(d[key]) || !d[key].every(id => typeof id === 'string'))) throw Error('Invalid ' + key + ' list');
             }
             for (const [key, type] of [['notes', 'string'], ['feynmanDrafts', 'string'], ['quiz', 'boolean']]) {
@@ -2800,8 +2819,11 @@ async function route() {
               (!('passed' in entry) || typeof entry.passed==='boolean')))) throw Error('Invalid tutorial progress');
             if (!confirm('Import these progress fields for the current profile? '+Object.keys(d).join(', '))) return;
             saveRecovery();
-            for (const key of ['tutorialGuides','sqlTutorialDone','sqlTutorialResume','dbBookmarks']) {
+            for (const key of ['tutorialGuides','sqlTutorialDone','sqlTutorialResume','dbBookmarks','visitedLessons']) {
               if (key in d) write(key,d[key]);
+            }
+            for (const [k, v] of Object.entries(d)) {
+              if (k.startsWith('guide:') && (v === null || Array.isArray(v))) write(k, v);
             }
             if(d.noteSections && typeof d.noteSections==='object') write('noteSections',d.noteSections);
             if (d.resumeTask && ['sql', 'sql-real', 'exercise', 'lesson'].includes(d.resumeTask.route) &&
@@ -2838,6 +2860,8 @@ async function route() {
           done = []; marks = []; notes = {}; quizState = {}; sqlHist = []; socraticDone = []; feynmanDrafts = {};
           write('sqlhist', []); write('activity', []);
           write('tutorialGuides',{}); write('sqlTutorialDone',[]); write('sqlTutorialResume','');
+          write('visitedLessons', []);
+          for (const k of window.EAMProfiles.PROFILE_KEYS) if (k.startsWith('guide:')) write(k, null);
           write('practiceSolved', []); write('realSolved', []); write('practiceDrafts', {}); write('lastExercise', 0); write('resumeTask', null); write('workspaceDrafts', {}); write('readingPositions', {}); write('dbBookmarks', []); write('dbLast', null); write('activePath', ''); write('lastLesson', ''); write('learnerFullName', ''); write('certificates', []);
           write('done', done); write('marks', marks); write('notes', notes); write('quiz', quizState); write('socraticDone', socraticDone); write('feynmanDrafts', feynmanDrafts);
           route();
@@ -3028,28 +3052,36 @@ $('main').addEventListener('click', e => {
   }
 });
 
-$('main').addEventListener('change', e => {
-  if (e.target.dataset.note) {
-    notes = read('notes',{});
-    notes[e.target.dataset.note] = e.target.value;
+function saveInlineField(target) {
+  if (target.dataset.note) {
+    notes = read('notes', {});
+    notes[target.dataset.note] = target.value;
     write('notes', notes);
     const st = $('noteSaveState');
     if (st) {
       st.textContent = 'Saved';
       st.classList.add('is-saved');
-      setTimeout(() => { if (st.isConnected) { st.textContent = 'Saved in browser'; st.classList.remove('is-saved'); } }, 1400);
+      clearTimeout(st._t);
+      st._t = setTimeout(() => { if (st.isConnected) { st.textContent = 'Saved locally'; st.classList.remove('is-saved'); } }, 1400);
     }
   }
-  if (e.target.dataset.feynman) {
-    feynmanDrafts[e.target.dataset.feynman] = e.target.value;
+  if (target.dataset.feynman) {
+    feynmanDrafts[target.dataset.feynman] = target.value;
     write('feynmanDrafts', feynmanDrafts);
-    const st = $('feynSave_' + e.target.dataset.feynman);
+    const st = $('feynSave_' + target.dataset.feynman);
     if (st) {
       st.textContent = 'Saved';
       st.classList.add('is-saved');
-      setTimeout(() => { if (st.isConnected) { st.textContent = 'Saved in browser'; st.classList.remove('is-saved'); } }, 1400);
+      clearTimeout(st._t);
+      st._t = setTimeout(() => { if (st.isConnected) { st.textContent = 'Saved locally'; st.classList.remove('is-saved'); } }, 1400);
     }
   }
+}
+$('main').addEventListener('input', e => {
+  if (e.target.dataset.note || e.target.dataset.feynman) saveInlineField(e.target);
+});
+$('main').addEventListener('change', e => {
+  if (e.target.dataset.note || e.target.dataset.feynman) saveInlineField(e.target);
 });
 $('quick').onsubmit = e => {
   e.preventDefault();
@@ -3302,7 +3334,14 @@ function prepareOffline() {
   }).catch(() => { status.textContent = 'Offline preparation unavailable'; });
 }
 
-queueMicrotask(route);
+queueMicrotask(() => {
+  route();
+  window.EAMProfiles?.syncAll?.(() => {
+    reloadProfileState();
+    renderProfileMenu();
+    if (!['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName)) route();
+  });
+});
 
 function updateReadingProgress() {
   const bar = document.querySelector('.reader-progress'); if (!bar) return;
@@ -3428,14 +3467,28 @@ function progressRecovery(main) {
     }
     main.querySelector('h1').after(panel);
   }
-  if(EAMProfiles.getSyncStatus().includes('interrupted')) {
-    const retry=document.createElement('button');
-    retry.textContent='Retry sync';
-    retry.onclick=async()=>{await EAMProfiles.pullFromSupabase(profile);if(retry.isConnected)route();};
-    main.querySelector('h1').after(retry);
-  }
 }
-window.addEventListener('academyProfileUpdated',reloadProfileState);
+window.addEventListener('academyProfileUpdated', () => {
+  reloadProfileState();
+  renderProfileMenu();
+  if (document.body.dataset.view && document.body.dataset.view !== 'profiles' &&
+      !['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName)) {
+    route();
+  }
+});
+window.addEventListener('academyActiveProfileDeleted', () => {
+  reloadProfileState();
+  renderProfileMenu();
+  if (location.hash !== '#profiles') location.hash = 'profiles';
+  else if (document.body.dataset.view !== 'profiles') route();
+});
+window.addEventListener('academySyncStatus', () => {
+  window.EAMSyncUI?.refreshSyncStatusDom();
+});
+window.addEventListener('academyAuthChanged', () => {
+  renderProfileMenu();
+  window.EAMSyncUI?.refreshSyncStatusDom();
+});
 
 function noteSection(id,main) {
   const headings=[...main.querySelectorAll('h2[id]')].filter(h=>!h.closest('dialog'));
