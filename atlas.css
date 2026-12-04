@@ -898,60 +898,12 @@ body:is([data-view="home"], [data-view="profiles"]) main#main.view-enter { anima
 .login-surface .error:empty { display: none; }
 .login-surface .picker-status { grid-column: 1 / -1; font-size: 0.82rem; color: var(--brand); min-height: 1.2em; }
 .login-surface .picker-status:empty { display: none; }
-.login-surface .sync-bar,
-.sync-dialog-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin: 12px 8px 2px;
-  font-size: 0.82rem;
-  color: var(--slate);
-}
-.progress-sync-bar {
+.progress-profile-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
   margin: 4px 0 18px;
-}
-.sync-drop-slot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  margin: 4px 0 6px;
-}
-.sync-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  border: 1px solid #cbdaf7;
-  background: #f5f8ff;
-  color: var(--ink);
-}
-.sync-pill.is-disconnected { cursor: pointer; background: #edf3ff; border-color: #9cbbf5; color: var(--brand); }
-.sync-pill.is-disconnected:hover { background: #e1ebff; }
-.sync-pill.is-syncing { background: #edf3ff; border-color: #9cbbf5; color: var(--brand); }
-.sync-pill.is-synced { background: #eef9f2; border-color: #b7e4c7; color: #166534; }
-.sync-pill.is-offline { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
-.sync-pill.is-error { cursor: pointer; background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-.sync-pill.is-error:hover { background: #fee2e2; }
-.sync-link {
-  border: 0;
-  background: transparent;
-  padding: 4px 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--brand);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .profile-modal {
   width: min(460px, calc(100vw - 24px));
