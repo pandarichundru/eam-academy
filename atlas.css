@@ -2084,3 +2084,18 @@ main a.tile:hover h3,main a.related-card:hover strong {color:var(--brand)}
 @media (prefers-reduced-motion: reduce) {
   .database-switch a, .database-switch a[aria-current] { animation: none; transition: none; }
 }
+
+.profile-contact {
+  border-top: 4px solid #628bd3;
+  background: linear-gradient(145deg, #f3f7ff, #fff 64%);
+}
+.profile-contact h2 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+.profile-contact p { margin: 12px 0 20px; line-height: 1.55; }
+.profile-contact .modal-actions { align-items: center; justify-content: space-between; }
+.profile-contact a { text-decoration: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .profile-contact[open] { animation: profile-contact-enter 160ms ease-out both; }
+  .profile-contact[open].closing { animation: profile-contact-exit 120ms ease-in both; }
+  @keyframes profile-contact-enter { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes profile-contact-exit { to { opacity: 0; transform: translateY(4px); } }
+}

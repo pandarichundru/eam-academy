@@ -1,5 +1,5 @@
 /**
- * login.js — Profile picker (Create / Open / Edit name / Delete) and hero visuals.
+ * login.js — Profile picker and profile management notice and hero visuals.
  */
 'use strict';
 
@@ -55,28 +55,69 @@
     });
   }
 
-  function openModal(title, bodyHtml, origin, className = 'profile-modal') {
-    document.querySelectorAll('dialog.profile-modal').forEach(d => { try { d.close(); } catch {} d.remove(); });
+  function configuredContact() {
+    const value = document.querySelector('meta[name="academy-profile-contact"]')?.content.trim();
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      if (['https:', 'mailto:', 'tel:'].includes(url.protocol)) return url.href;
+    } catch {
+      // An incomplete configuration uses the name-only fallback.
+    }
+    return null;
+  }
+
+  function openProfileNotice(event) {
+    const origin = event.currentTarget;
+    if (document.querySelector('.profile-contact[open]')) return;
     const dialog = document.createElement('dialog');
-    dialog.className = 'learning-dialog ' + className;
-    dialog.setAttribute('aria-label', title);
-    dialog.innerHTML = `<div class="modal-head"><h2>${escHtml(title)}</h2><button type="button" class="modal-close" data-modal-close aria-label="Close dialog">Close</button></div>${bodyHtml}`;
-    document.body.append(dialog);
-    dialog.querySelectorAll('[data-modal-close]').forEach(btn => { btn.onclick = () => dialog.close(); });
-    const closeOnNav = () => dialog.close();
-    window.addEventListener('hashchange', closeOnNav);
+    dialog.className = 'profile-modal profile-contact';
+    dialog.setAttribute('aria-labelledby', 'profileContactHeading');
+    dialog.setAttribute('aria-describedby', 'profileContactMessage');
+    const contact = configuredContact();
+    dialog.innerHTML = `<h2 id="profileContactHeading">Profile changes are managed by Sainath.</h2>
+      <p id="profileContactMessage">To add, update, or delete a profile, please contact Sainath.</p>
+      <div class="modal-actions">
+        ${contact ? '<a class="btn-primary">Contact Sainath</a>' : '<strong>Sainath</strong>'}
+        <button type="button" class="btn-secondary">Close</button>
+      </div>`;
+    const link = dialog.querySelector('a');
+    if (link) link.href = contact;
+    const close = dialog.querySelector('button');
+    const closeDialog = () => {
+      if (!dialog.open || dialog.classList.contains('closing')) return;
+      dialog.classList.add('closing');
+      const animations = dialog.getAnimations();
+      if (animations.length) {
+        Promise.allSettled(animations.map(animation => animation.finished)).then(() => dialog.close());
+      } else dialog.close();
+    };
+    close.onclick = closeDialog;
+    dialog.oncancel = event => { event.preventDefault(); closeDialog(); };
+    dialog.onkeydown = event => {
+      event.stopPropagation();
+      if (event.key !== 'Tab') return;
+      const first = link || close;
+      const edge = event.shiftKey ? first : close;
+      if (document.activeElement === edge) {
+        event.preventDefault();
+        (event.shiftKey ? close : first).focus();
+      }
+    };
     dialog.addEventListener('close', () => {
-      window.removeEventListener('hashchange', closeOnNav);
+      window.removeEventListener('hashchange', closeDialog);
       dialog.remove();
-      if (origin?.isConnected) origin.focus({ preventScroll: true });
+      if (origin.isConnected) origin.focus({ preventScroll: true });
     }, { once: true });
+    window.addEventListener('hashchange', closeDialog);
+    document.body.append(dialog);
     dialog.showModal();
-    return dialog;
+    (link || close).focus();
   }
 
   function renderProfileCardsHtml(allProfiles) {
     if (!allProfiles.length) {
-      return '<p class="empty-profiles">No learner profiles yet. Create a profile below to get started.</p>';
+      return '<p class="empty-profiles">No learner profiles yet. Contact Sainath to get started.</p>';
     }
     return allProfiles.map((profile, idx) =>
       `<div class="person-card" data-profile-card="${escHtml(profile.id)}">
@@ -85,8 +126,8 @@
           <span class="row"><b>${escHtml(profile.name)}</b><span class="go" aria-hidden="true">›</span></span>
         </button>
         <div class="person-actions" role="group" aria-label="Manage ${escHtml(profile.name)}">
-          <button type="button" class="person-act" data-edit-profile="${escHtml(profile.id)}" aria-label="Edit name for ${escHtml(profile.name)}">Edit name</button>
-          <button type="button" class="person-act is-danger" data-delete-profile="${escHtml(profile.id)}" aria-label="Delete ${escHtml(profile.name)} profile">Delete</button>
+          <button type="button" class="person-act" data-edit-profile="${escHtml(profile.id)}" aria-label="Edit profile for ${escHtml(profile.name)}">Edit Profile</button>
+          <button type="button" class="person-act is-danger" data-delete-profile="${escHtml(profile.id)}" aria-label="Delete ${escHtml(profile.name)} profile">Delete Profile</button>
         </div>
       </div>`
     ).join('');
@@ -95,7 +136,7 @@
   function profileWelcomeScreen() {
     const allProfiles = global.EAMProfiles.getProfiles ? global.EAMProfiles.getProfiles() : global.EAMProfiles.LEARNERS;
     const hint = allProfiles.length === 0
-      ? 'Create a profile below'
+      ? 'Contact Sainath to get started'
       : (allProfiles.length <= 3 ? `Press ${allProfiles.map((_, i) => i + 1).join(', ')} to select` : `Press 1–${Math.min(allProfiles.length, 9)} to select`);
     return `<section id="login" class="sky login-surface" aria-labelledby="welcomeHeading">
     <div class="aurora a" aria-hidden="true"></div><div class="aurora b" aria-hidden="true"></div>
@@ -107,12 +148,7 @@
       <div class="picker in" style="--d:.65s">
         <header><span>Choose a learner profile</span><span id="shortcutHint">${escHtml(hint)}</span></header>
         <div class="people" aria-label="Saved learner profiles">${renderProfileCardsHtml(allProfiles)}</div>
-        <form id="form" novalidate>
-          <div class="create-field"><label for="who">Create a new profile</label><input id="who" name="who" autocomplete="off" maxlength="60" placeholder="Enter your name" aria-describedby="err"></div>
-          <button class="btn primary" type="submit">Create profile</button>
-          <div class="error" id="err" role="alert"></div>
-          <div class="picker-status" id="pickerStatus" role="status" aria-live="polite"></div>
-        </form>
+        <button type="button" class="btn primary" data-add-profile>Add Profile</button>
       </div>
     </div>
   </section>`;
@@ -120,82 +156,6 @@
 
   let activeCleanup = () => {};
   let pendingSelection = null;
-
-  function openRenameDialog(profileId, origin, onDone) {
-    const profile = global.EAMProfiles.getProfiles().find(p => p.id === profileId);
-    if (!profile) return;
-    const dlg = openModal(
-      `Edit name · ${profile.name}`,
-      `<p class="muted">Changing the display name keeps all saved lessons, SQL progress, notes, bookmarks, and certificates intact.</p>
-      <form id="renameForm" class="modal-form" novalidate>
-        <label for="renameInput">Profile name</label>
-        <input id="renameInput" type="text" maxlength="60" required value="${escHtml(profile.name)}">
-        <p class="error" id="renameErr" role="alert"></p>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
-          <button type="submit" class="btn-primary">Save name</button>
-        </div>
-      </form>`,
-      origin
-    );
-    const input = dlg.querySelector('#renameInput');
-    const err = dlg.querySelector('#renameErr');
-    input.focus();
-    input.select();
-    dlg.querySelector('[data-modal-close]:last-of-type').onclick = () => dlg.close();
-    dlg.querySelector('#renameForm').onsubmit = e => {
-      e.preventDefault();
-      const updated = global.EAMProfiles.renameProfile(profileId, input.value);
-      if (!updated) {
-        err.textContent = 'Enter a non-empty profile name.';
-        input.focus();
-        return;
-      }
-      dlg.close();
-      onDone?.(updated);
-    };
-  }
-
-  function openDeleteDialog(profileId, origin, onDone) {
-    const profile = global.EAMProfiles.getProfiles().find(p => p.id === profileId);
-    if (!profile) return;
-    const u = global.EAMProfiles.getProfileUsageSummary(profileId);
-    const items = [
-      u.lessonsDone ? `${u.lessonsDone} completed curriculum lesson${u.lessonsDone === 1 ? '' : 's'}` : '',
-      u.sqlChaptersDone ? `${u.sqlChaptersDone} SQL Tutorial chapter${u.sqlChaptersDone === 1 ? '' : 's'}` : '',
-      u.sqlGuidesAndProjectsPassed ? `${u.sqlGuidesAndProjectsPassed} guided SQL lesson or EAM project check${u.sqlGuidesAndProjectsPassed === 1 ? '' : 's'}` : '',
-      u.exercisesSolved ? `${u.exercisesSolved} solved SQL exercise${u.exercisesSolved === 1 ? '' : 's'}` : '',
-      u.quizzesAnswered ? `${u.quizzesAnswered} quiz answer${u.quizzesAnswered === 1 ? '' : 's'}` : '',
-      u.notesCount ? `${u.notesCount} revision note${u.notesCount === 1 ? '' : 's'}` : '',
-      u.bookmarksCount ? `${u.bookmarksCount} bookmark${u.bookmarksCount === 1 ? '' : 's'}` : '',
-      u.draftsCount ? `${u.draftsCount} saved draft${u.draftsCount === 1 ? '' : 's'}` : '',
-      u.readingPositionsCount ? `${u.readingPositionsCount} saved reading position${u.readingPositionsCount === 1 ? '' : 's'}` : '',
-      u.certificatesCount ? `${u.certificatesCount} earned certificate${u.certificatesCount === 1 ? '' : 's'}` : ''
-    ].filter(Boolean);
-
-    const progressExplain = items.length
-      ? `<p>The following saved progress for <strong>${escHtml(profile.name)}</strong> will be permanently removed:</p>
-         <ul class="delete-summary">${items.map(text => `<li>${escHtml(text)}</li>`).join('')}<li>Reading positions, resume state, and any synced cloud copy for ${escHtml(profile.name)}.</li></ul>`
-      : `<p>Deleting <strong>${escHtml(profile.name)}</strong> permanently removes this profile along with any curriculum completion, SQL tutorial/project progress, exercises, quizzes, notes, bookmarks, drafts, reading positions, resume state, certificates, and synced cloud data under it.</p>`;
-
-    const dlg = openModal(
-      `Delete ${profile.name}?`,
-      `<div class="danger-banner"><strong>${escHtml(profile.name)}</strong> (${escHtml(profile.initials)})</div>
-       ${progressExplain}
-       <div class="modal-actions">
-         <button type="button" class="btn-secondary" data-modal-cancel>Cancel</button>
-         <button type="button" class="btn-danger" id="confirmDeleteBtn">Delete ${escHtml(profile.name)}</button>
-       </div>`,
-      origin
-    );
-    dlg.querySelector('[data-modal-cancel]').onclick = () => dlg.close();
-    dlg.querySelector('#confirmDeleteBtn').onclick = () => {
-      dlg.close();
-      const deleted = global.EAMProfiles.deleteProfile(profileId);
-      if (deleted) onDone?.(profile);
-    };
-    dlg.querySelector('[data-modal-cancel]').focus();
-  }
 
   function wireLoginSurface(main, currentRoute, { settled = false, reuseExisting = false, onSelect = null } = {}) {
     activeCleanup();
@@ -224,20 +184,17 @@
       if (hintEl) hintEl.textContent = 'Opening workspace…';
     };
 
-    const refreshPickerCards = (focusTargetSelector = '') => {
+    const refreshPickerCards = () => {
       const peopleEl = loginHost.querySelector('.people');
       const hintEl = document.getElementById('shortcutHint');
       const allProfiles = global.EAMProfiles.getProfiles();
       if (hintEl) {
         hintEl.textContent = allProfiles.length === 0
-          ? 'Create a profile below'
+          ? 'Contact Sainath to get started'
           : (allProfiles.length <= 3 ? `Press ${allProfiles.map((_, i) => i + 1).join(', ')} to select` : `Press 1–${Math.min(allProfiles.length, 9)} to select`);
       }
       if (peopleEl) peopleEl.innerHTML = renderProfileCardsHtml(allProfiles);
       wireCards();
-      if (focusTargetSelector) {
-        loginHost.querySelector(focusTargetSelector)?.focus({ preventScroll: true });
-      }
     };
 
     function wireCards() {
@@ -258,33 +215,13 @@
           pickProfile(btn.dataset.selectProfile, btn);
         };
       });
-      loginHost.querySelectorAll('[data-edit-profile]').forEach(btn => {
-        btn.onclick = () => {
-          const pid = btn.dataset.editProfile;
-          openRenameDialog(pid, btn, updated => {
-            refreshPickerCards(`[data-edit-profile="${CSS.escape(updated.id)}"]`);
-            const st = document.getElementById('pickerStatus');
-            if (st) st.textContent = `Renamed profile to ${updated.name}.`;
-          });
-        };
-      });
-      loginHost.querySelectorAll('[data-delete-profile]').forEach(btn => {
-        btn.onclick = () => {
-          const pid = btn.dataset.deleteProfile;
-          openDeleteDialog(pid, btn, removed => {
-            refreshPickerCards('#who');
-            const st = document.getElementById('pickerStatus');
-            if (st) st.textContent = `Deleted ${removed.name}.`;
-          });
-        };
+      loginHost.querySelectorAll('[data-edit-profile], [data-delete-profile]').forEach(button => {
+        button.onclick = openProfileNotice;
       });
     }
 
     wireCards();
-
-    const whoInput = document.getElementById('who');
-    const errEl = document.getElementById('err');
-    const pickerStatus = document.getElementById('pickerStatus');
+    loginHost.querySelector('[data-add-profile]').onclick = openProfileNotice;
 
     const onKeyDown = e => {
       if (document.body.dataset.view !== 'profiles' || global.profileTransitionBusy || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -297,33 +234,6 @@
       }
     };
     document.addEventListener('keydown', onKeyDown);
-
-    if (whoInput) {
-      whoInput.oninput = () => {
-        if (errEl) errEl.textContent = '';
-        whoInput.removeAttribute('aria-invalid');
-      };
-    }
-
-    const form = document.getElementById('form');
-    if (form) {
-      form.onsubmit = e => {
-        e.preventDefault();
-        if (global.profileTransitionBusy) return;
-        const clean = String(whoInput?.value || '').trim().replace(/\s+/g, ' ');
-        if (!clean) {
-          if (errEl) errEl.textContent = 'Enter a profile name to create.';
-          whoInput?.setAttribute('aria-invalid', 'true');
-          whoInput?.focus();
-          return;
-        }
-        const profile = global.EAMProfiles.createProfile(clean);
-        if (!profile) return;
-        if (whoInput) whoInput.value = '';
-        if (pickerStatus) pickerStatus.textContent = `Created profile ${profile.name}.`;
-        refreshPickerCards(`[data-select-profile="${CSS.escape(profile.id)}"]`);
-      };
-    }
 
     const onProfilesChanged = () => {
       if (document.body.dataset.view === 'profiles' && document.getElementById('login')) {
@@ -355,8 +265,7 @@
   global.wireLoginSurface = wireLoginSurface;
   global.consumePendingLogin = consumePendingLogin;
   global.EAMSyncUI = {
-    openRenameDialog,
-    openDeleteDialog
+    openProfileNotice
   };
 
   // Render the login picker right away on initial load when no active profile exists.
