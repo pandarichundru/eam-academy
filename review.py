@@ -84,11 +84,10 @@ with sync_playwright() as w:
     assert p.evaluate("read('certificates',[]).length") == 3
     print('AUDIT Chrome migration and JSON roundtrip')
     ff=w.firefox.launch()
-    remote=[]
     def endpoint(route):
-        if route.request.method in ['POST','PATCH']:
-            remote[:]=[route.request.post_data_json]
-        route.fulfill(json=remote)
+        url='http://127.0.0.1:3000/'+route.request.url.split('/rest/v1/')[1]
+        headers={'Content-Type':'application/json','Prefer':'return=representation'}
+        route.fulfill(response=route.fetch(url=url,headers=headers))
     clients=[]
     for engine in [browser,ff]:
         client=engine.new_page(service_workers='block')
@@ -111,4 +110,9 @@ with sync_playwright() as w:
     sync(a)
     sync(b)
     assert b.evaluate("read('syncConflicts',[]).some(c=>c.remote.draft==='SELECT 11')")
-    print('AUDIT Chrome Firefox draft conflict retained')
+    print('AUDIT Chrome Firefox PostgREST draft conflict retained')
+    b.evaluate("saveGuide('row-grain',{draft:'SELECT 22'})")
+    sync(b)
+    sync(a)
+    assert a.evaluate("guideState('row-grain').draft")=='SELECT 22'
+    print('AUDIT PostgREST second device draft hydrated')

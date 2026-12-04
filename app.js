@@ -3377,6 +3377,10 @@ function progressRecovery(main) {
     if (raw === null) continue;
     try { legacy[key] = JSON.parse(raw); } catch {}
   }
+  if (legacy.sqlhist) {
+    legacy.sqlHist = legacy.sqlhist;
+    delete legacy.sqlhist;
+  }
   if (Object.keys(legacy).length) {
     const migrate = document.createElement('button');
     migrate.textContent = 'Import older device progress';
