@@ -2244,7 +2244,7 @@ const tutorialGuides = [
     hint: "Use two INSERT statements.",
     solution: "INSERT INTO job DEFAULT VALUES; INSERT INTO job(status) VALUES ('Held');",
     answer: [["id", "status"], [[101, "Open"], [102, "Closed"], [103, "Open"], [104, "Held"]]],
-    question: "Does this SQLite key promise the same numbering behavior as a vendor sequence?",
+    question: "SQL Server can allocate NEXT VALUE FOR from a sequence before an insert, and a rollback can leave a gap. Does this SQLite integer key promise the same allocation behavior?",
     choices: ["Yes", "No; sequence and identity rules depend on the engine"],
     correct: 1,
     sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status FROM job ORDER BY id"}
@@ -2563,6 +2563,1084 @@ const tutorialGuides = [
     solution: 'SELECT BOO_EVENT, BOO_ACT, SUM(BOO_HOURS) AS booked_hours FROM R5BOOKEDHOURS WHERE BOO_EVENT = 102 GROUP BY BOO_EVENT, BOO_ACT ORDER BY BOO_ACT',
     answer: [['BOO_EVENT','BOO_ACT','booked_hours'],[[102,10,5]]],
     question: 'How would you include planned activities with no booking?', choices: ['Start from activities and left join bookings on both key columns.', 'Count distinct hour values after an inner join.'], correct: 0
+  },
+  {
+    "id": "window-share",
+    "title": "Keep each booking beside its trade total",
+    "level": "Advanced",
+    "module": "Ordered analytics",
+    "minutes": 10,
+    "outcome": "Return each id and its trade’s booking count as bookings, ordered by id.",
+    "context": "Each booking keeps its id. The two M rows share the same five-hour total.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE booking(id,trade,hours); INSERT INTO booking VALUES (1,'M',2),(2,'M',3),(3,'E',4);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id,hours,SUM(hours) OVER(PARTITION BY trade) AS trade_hours FROM booking ORDER BY id",
+    "lines": [
+      "Each booking keeps its id. The two M rows share the same five-hour total."
+    ],
+    "expected": [
+      [
+        "id",
+        "hours",
+        "trade_hours"
+      ],
+      [
+        [
+          1,
+          2,
+          5
+        ],
+        [
+          2,
+          3,
+          5
+        ],
+        [
+          3,
+          4,
+          4
+        ]
+      ]
+    ],
+    "mistake": "Yes, every partition produces one row.",
+    "practice": "Return each id and its trade’s booking count as bookings, ordered by id.",
+    "hint": "Each booking keeps its id. The two M rows share the same five-hour total.",
+    "solution": "SELECT id,COUNT(*) OVER(PARTITION BY trade) AS bookings FROM booking ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "bookings"
+      ],
+      [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ]
+      ]
+    ],
+    "question": "Does PARTITION BY combine the two M rows into one?",
+    "choices": [
+      "No, the window preserves each input row.",
+      "Yes, every partition produces one row."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE booking(id,trade,hours); INSERT INTO booking VALUES (1,'M',2),(2,'M',3),(3,'E',4);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "calendar-frame",
+    "title": "Average readings over calendar days",
+    "level": "Advanced",
+    "module": "Ordered analytics",
+    "minutes": 10,
+    "outcome": "Return id and total7 over the current day and six preceding calendar days. Order by id.",
+    "context": "Day 1 is outside the frame for day 8. Day 8 is still in the frame for day 9.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE reading(id,day_no,value); INSERT INTO reading VALUES (1,1,10),(2,8,20),(3,9,40);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id,AVG(value) OVER(ORDER BY day_no RANGE BETWEEN 6 PRECEDING AND CURRENT ROW) AS mean7 FROM reading ORDER BY id",
+    "lines": [
+      "Day 1 is outside the frame for day 8. Day 8 is still in the frame for day 9."
+    ],
+    "expected": [
+      [
+        "id",
+        "mean7"
+      ],
+      [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          20
+        ],
+        [
+          3,
+          30
+        ]
+      ]
+    ],
+    "mistake": "Seven preceding records.",
+    "practice": "Return id and total7 over the current day and six preceding calendar days. Order by id.",
+    "hint": "Day 1 is outside the frame for day 8. Day 8 is still in the frame for day 9.",
+    "solution": "SELECT id,SUM(value) OVER(ORDER BY day_no RANGE BETWEEN 6 PRECEDING AND CURRENT ROW) AS total7 FROM reading ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "total7"
+      ],
+      [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          20
+        ],
+        [
+          3,
+          60
+        ]
+      ]
+    ],
+    "question": "What defines this frame?",
+    "choices": [
+      "Seven preceding records.",
+      "Distance between day numbers."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE reading(id,day_no,value); INSERT INTO reading VALUES (1,1,10),(2,8,20),(3,9,40);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "period-coverage",
+    "title": "Compare equivalent reporting windows",
+    "level": "Advanced",
+    "module": "Ordered analytics",
+    "minutes": 10,
+    "outcome": "Exclude partial periods before computing unit_change against the preceding complete period. Return id and unit_change.",
+    "context": "A complete comparison covers 30 days in this fixture. LAG has no prior value for the first qualifying period.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE period(id,days,units); INSERT INTO period VALUES (1,30,60),(2,30,90),(3,10,50);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id,units FROM period WHERE days=30 ORDER BY id",
+    "lines": [
+      "A complete comparison covers 30 days in this fixture. LAG has no prior value for the first qualifying period."
+    ],
+    "expected": [
+      [
+        "id",
+        "units"
+      ],
+      [
+        [
+          1,
+          60
+        ],
+        [
+          2,
+          90
+        ]
+      ]
+    ],
+    "mistake": "A zero increase.",
+    "practice": "Exclude partial periods before computing unit_change against the preceding complete period. Return id and unit_change.",
+    "hint": "A complete comparison covers 30 days in this fixture. LAG has no prior value for the first qualifying period.",
+    "solution": "SELECT id,units-LAG(units) OVER(ORDER BY id) AS unit_change FROM period WHERE days=30 ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "unit_change"
+      ],
+      [
+        [
+          1,
+          null
+        ],
+        [
+          2,
+          30
+        ]
+      ]
+    ],
+    "question": "What does the first change represent?",
+    "choices": [
+      "No prior complete period is available.",
+      "A zero increase."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE period(id,days,units); INSERT INTO period VALUES (1,30,60),(2,30,90),(3,10,50);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "merged-downtime",
+    "title": "Count overlapping outage minutes once",
+    "level": "Advanced",
+    "module": "Reliability",
+    "minutes": 10,
+    "outcome": "Within minute slots 0 through 9, count distinct unavailable minutes as down_minutes. Each outage includes its start and excludes its end.",
+    "context": "The first two incidents overlap for two minutes. A count of incidents cannot measure elapsed downtime.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE outage(id,start_min,end_min); INSERT INTO outage VALUES (1,0,4),(2,2,5),(3,8,10);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT COUNT(*) AS incidents FROM outage",
+    "lines": [
+      "The first two incidents overlap for two minutes. A count of incidents cannot measure elapsed downtime."
+    ],
+    "expected": [
+      [
+        "incidents"
+      ],
+      [
+        [
+          3
+        ]
+      ]
+    ],
+    "mistake": "Once per incident.",
+    "practice": "Within minute slots 0 through 9, count distinct unavailable minutes as down_minutes. Each outage includes its start and excludes its end.",
+    "hint": "The first two incidents overlap for two minutes. A count of incidents cannot measure elapsed downtime.",
+    "solution": "SELECT COUNT(DISTINCT t.n) AS down_minutes FROM (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t JOIN outage o ON t.n>=o.start_min AND t.n<o.end_min",
+    "answer": [
+      [
+        "down_minutes"
+      ],
+      [
+        [
+          7
+        ]
+      ]
+    ],
+    "question": "How often should minute 3 contribute?",
+    "choices": [
+      "Once per incident.",
+      "Once, even with two active incidents."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE outage(id,start_min,end_min); INSERT INTO outage VALUES (1,0,4),(2,2,5),(3,8,10);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "reliability-exposure",
+    "title": "Compute MTBF and MTTR",
+    "level": "Advanced",
+    "module": "Reliability",
+    "minutes": 10,
+    "outcome": "Return id and mean repair hours per completed repair as mttr_hours. A zero denominator gives NULL. Order by id.",
+    "context": "The operating exposure excludes downtime. Failed events and completed repairs have separate denominators.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE asset(id,operating_hours,failures,repair_hours,repairs); INSERT INTO asset VALUES (1,120,3,8,2),(2,60,0,0,0);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id,1.0*operating_hours/NULLIF(failures,0) AS mtbf_hours FROM asset ORDER BY id",
+    "lines": [
+      "The operating exposure excludes downtime. Failed events and completed repairs have separate denominators."
+    ],
+    "expected": [
+      [
+        "id",
+        "mtbf_hours"
+      ],
+      [
+        [
+          1,
+          40
+        ],
+        [
+          2,
+          null
+        ]
+      ]
+    ],
+    "mistake": "All assets in service.",
+    "practice": "Return id and mean repair hours per completed repair as mttr_hours. A zero denominator gives NULL. Order by id.",
+    "hint": "The operating exposure excludes downtime. Failed events and completed repairs have separate denominators.",
+    "solution": "SELECT id,1.0*repair_hours/NULLIF(repairs,0) AS mttr_hours FROM asset ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "mttr_hours"
+      ],
+      [
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          null
+        ]
+      ]
+    ],
+    "question": "Which population belongs under repair duration?",
+    "choices": [
+      "Completed repairs.",
+      "All assets in service."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE asset(id,operating_hours,failures,repair_hours,repairs); INSERT INTO asset VALUES (1,120,3,8,2),(2,60,0,0,0);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "stale-write",
+    "title": "Preserve a competing edit",
+    "level": "Advanced",
+    "module": "Transactions and concurrency",
+    "minutes": 10,
+    "outcome": "An editor loaded version 1 of both jobs. Identify the rows still eligible for an UPDATE guarded by that version. Return id, status and version in id order.",
+    "context": "The version increments on every accepted edit. In a real update, test id and expected version in the same UPDATE, increment version, and treat zero affected rows as a conflict.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE job(id,status,version); INSERT INTO job VALUES (1,'Held',2),(2,'Open',1);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id,status,version FROM job ORDER BY id",
+    "lines": [
+      "The version increments on every accepted edit. In a real update, test id and expected version in the same UPDATE, increment version, and treat zero affected rows as a conflict."
+    ],
+    "expected": [
+      [
+        "id",
+        "status",
+        "version"
+      ],
+      [
+        [
+          1,
+          "Held",
+          2
+        ],
+        [
+          2,
+          "Open",
+          1
+        ]
+      ]
+    ],
+    "mistake": "Overwrite with the older draft.",
+    "practice": "An editor loaded version 1 of both jobs. Identify the rows still eligible for an UPDATE guarded by that version. Return id, status and version in id order.",
+    "hint": "The version increments on every accepted edit. In a real update, test id and expected version in the same UPDATE, increment version, and treat zero affected rows as a conflict.",
+    "solution": "SELECT id,status,version FROM job WHERE version=1 ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "status",
+        "version"
+      ],
+      [
+        [
+          2,
+          "Open",
+          1
+        ]
+      ]
+    ],
+    "question": "How should the application handle an outdated version?",
+    "choices": [
+      "Overwrite with the older draft.",
+      "Reload and resolve the competing edits."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE job(id,status,version); INSERT INTO job VALUES (1,'Held',2),(2,'Open',1);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "scalar-baseline",
+    "title": "Compare bookings with a scalar baseline",
+    "level": "Advanced",
+    "module": "Subqueries",
+    "minutes": 10,
+    "outcome": "Return id and hours for bookings above the overall average, ordered by id.",
+    "context": "The aggregate produces one baseline from all three rows. Compare each booking against that one value.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE booking(id,hours); INSERT INTO booking VALUES (1,2),(2,4),(3,9);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT AVG(hours) AS mean_hours FROM booking",
+    "lines": [
+      "The aggregate produces one baseline from all three rows. Compare each booking against that one value."
+    ],
+    "expected": [
+      [
+        "mean_hours"
+      ],
+      [
+        [
+          5
+        ]
+      ]
+    ],
+    "mistake": "One mean per booking.",
+    "practice": "Return id and hours for bookings above the overall average, ordered by id.",
+    "hint": "The aggregate produces one baseline from all three rows. Compare each booking against that one value.",
+    "solution": "SELECT id,hours FROM booking WHERE hours>(SELECT AVG(hours) FROM booking) ORDER BY id",
+    "answer": [
+      [
+        "id",
+        "hours"
+      ],
+      [
+        [
+          3,
+          9
+        ]
+      ]
+    ],
+    "question": "How many values does this aggregate baseline return?",
+    "choices": [
+      "One overall mean.",
+      "One mean per booking."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE booking(id,hours); INSERT INTO booking VALUES (1,2),(2,4),(3,9);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "anti-null",
+    "title": "Find assets with no job",
+    "level": "Advanced",
+    "module": "Subqueries",
+    "minutes": 10,
+    "outcome": "Return each asset id without a matching job, ordered by id. An unassigned job has NULL asset_id.",
+    "context": "The unassigned job matches no asset. A correlated existence test considers only actual matches.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE asset(id); INSERT INTO asset VALUES (1),(2),(3); CREATE TABLE job(asset_id); INSERT INTO job VALUES(1),(NULL);"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT id FROM asset WHERE EXISTS (SELECT 1 FROM job WHERE job.asset_id=asset.id) ORDER BY id",
+    "lines": [
+      "The unassigned job matches no asset. A correlated existence test considers only actual matches."
+    ],
+    "expected": [
+      [
+        "id"
+      ],
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "mistake": "NULL matches every asset id.",
+    "practice": "Return each asset id without a matching job, ordered by id. An unassigned job has NULL asset_id.",
+    "hint": "The unassigned job matches no asset. A correlated existence test considers only actual matches.",
+    "solution": "SELECT id FROM asset WHERE NOT EXISTS (SELECT 1 FROM job WHERE job.asset_id=asset.id) ORDER BY id",
+    "answer": [
+      [
+        "id"
+      ],
+      [
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ]
+    ],
+    "question": "Why avoid NOT IN here?",
+    "choices": [
+      "NULL matches every asset id.",
+      "A NULL in the list can make the comparison unknown."
+    ],
+    "correct": 1,
+    "sandbox": {
+      "setup": "CREATE TABLE asset(id); INSERT INTO asset VALUES (1),(2),(3); CREATE TABLE job(asset_id); INSERT INTO job VALUES(1),(NULL);",
+      "readResult": true
+    }
+  },
+  {
+    "id": "hierarchy-paths",
+    "title": "Count shared descendants once",
+    "level": "Advanced",
+    "module": "Hierarchies",
+    "minutes": 10,
+    "outcome": "Return distinct descendants of A as node, in name order. Exclude the root even when a cycle leads back to it.",
+    "context": "The two routes to D reach one asset. Tracking only node identity with UNION also stops the return to A from starting another pass.",
+    "inputs": [
+      [
+        "Fixture",
+        [
+          "Definition and starting rows"
+        ],
+        [
+          [
+            "CREATE TABLE edge(parent,child); INSERT INTO edge VALUES ('A','B'),('A','C'),('B','D'),('C','D'),('D','A');"
+          ]
+        ]
+      ]
+    ],
+    "prediction": "Trace the example against the fixture. Which values will it return?",
+    "sql": "SELECT child FROM edge WHERE parent='A' ORDER BY child",
+    "lines": [
+      "The two routes to D reach one asset. Tracking only node identity with UNION also stops the return to A from starting another pass."
+    ],
+    "expected": [
+      [
+        "child"
+      ],
+      [
+        [
+          "B"
+        ],
+        [
+          "C"
+        ]
+      ]
+    ],
+    "mistake": "The entire route string.",
+    "practice": "Return distinct descendants of A as node, in name order. Exclude the root even when a cycle leads back to it.",
+    "hint": "The two routes to D reach one asset. Tracking only node identity with UNION also stops the return to A from starting another pass.",
+    "solution": "WITH RECURSIVE reachable(node) AS (VALUES('A') UNION SELECT e.child FROM edge e JOIN reachable r ON e.parent=r.node) SELECT node FROM reachable WHERE node<>'A' ORDER BY node",
+    "answer": [
+      [
+        "node"
+      ],
+      [
+        [
+          "B"
+        ],
+        [
+          "C"
+        ],
+        [
+          "D"
+        ]
+      ]
+    ],
+    "question": "What should be deduplicated for this question?",
+    "choices": [
+      "The reachable node identity.",
+      "The entire route string."
+    ],
+    "correct": 0,
+    "sandbox": {
+      "setup": "CREATE TABLE edge(parent,child); INSERT INTO edge VALUES ('A','B'),('A','C'),('B','D'),('C','D'),('D','A');",
+      "readResult": true
+    }
+  },
+  {
+    "id": "trigger-sets",
+    "title": "Summarize every inserted receipt",
+    "level": "Advanced",
+    "module": "SQL Server and T-SQL",
+    "minutes": 8,
+    "outcome": "Which source should feed the stock update?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "One INSERT adds (P1,2), (P1,3), (P2,4). The trigger must increase each part’s balance once.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which source should feed the stock update?",
+    "choices": [
+      "Read one part and quantity into scalar variables.",
+      "Group inserted by part and sum quantity before joining to stock.",
+      "Add the statement row count to every part."
+    ],
+    "correct": 1,
+    "retryHint": "The deltas are P1 +5 and P2 +4. One trigger invocation can contain all three rows.",
+    "explanation": "The deltas are P1 +5 and P2 +4. One trigger invocation can contain all three rows."
+  },
+  {
+    "id": "catch-state",
+    "title": "Recover from an uncommittable transaction",
+    "level": "Advanced",
+    "module": "SQL Server and T-SQL",
+    "minutes": 8,
+    "outcome": "How should this procedure, which owns the transaction, leave CATCH?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A receipt and its ledger entry form one transaction. Control reaches CATCH with XACT_STATE() = -1.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "How should this procedure, which owns the transaction, leave CATCH?",
+    "choices": [
+      "Commit the receipt and retry only the ledger insert.",
+      "Roll back to a savepoint and continue writing.",
+      "Roll back the whole transaction and THROW the error."
+    ],
+    "correct": 2,
+    "retryHint": "A state of -1 permits a full rollback. Once rolled back, the caller can decide whether the whole operation is retryable.",
+    "explanation": "A state of -1 permits a full rollback. Once rolled back, the caller can decide whether the whole operation is retryable."
+  },
+  {
+    "id": "dynamic-values",
+    "title": "Bind a value in dynamic SQL",
+    "level": "Advanced",
+    "module": "SQL Server and T-SQL",
+    "minutes": 8,
+    "outcome": "How should the report build its statement?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A report accepts an organization value and a sort column. The product permits only DueDate or JobId as the sort key.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "How should the report build its statement?",
+    "choices": [
+      "Map the sort choice to an approved column and bind the organization with sp_executesql.",
+      "Pass the column name as a value parameter in ORDER BY @column.",
+      "Concatenate both inputs after removing spaces."
+    ],
+    "correct": 0,
+    "retryHint": "Parameters carry data values. Map identifiers to known SQL fragments before inserting those fragments into statement text.",
+    "explanation": "Parameters carry data values. Map identifiers to known SQL fragments before inserting those fragments into statement text."
+  },
+  {
+    "id": "dependency-evidence",
+    "title": "Trace an object dependency",
+    "level": "Advanced",
+    "module": "SQL Server and T-SQL",
+    "minutes": 8,
+    "outcome": "Which inventory preserves the strength of each observation?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A catalog entry connects report_view to job. A captured query reads stock. A comment mentions old_stock.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which inventory preserves the strength of each observation?",
+    "choices": [
+      "Mark all three names as declared dependencies.",
+      "Record a declared dependency, an observed read, and an unverified mention respectively.",
+      "Treat the comment as proof that old_stock can be dropped."
+    ],
+    "correct": 1,
+    "retryHint": "Catalog metadata and an observed statement answer different questions. Neither establishes exhaustive use by every external client.",
+    "explanation": "Catalog metadata and an observed statement answer different questions. Neither establishes exhaustive use by every external client."
+  },
+  {
+    "id": "plan-rows",
+    "title": "Find the first unexpected row count",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "Which operation should you investigate first?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Illustrative actual plan: job filter emits 12 rows as expected. Joining activities emits 480 where the report expects 24. The final aggregate emits 12.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which operation should you investigate first?",
+    "choices": [
+      "Remove the final aggregate because it returns fewer rows.",
+      "Add an index to every column projected by SELECT.",
+      "Inspect the activity join keys and matching rows."
+    ],
+    "correct": 2,
+    "retryHint": "Aggregation hides the expanded intermediate rows. Check organization and activity grain at the first unexpected expansion.",
+    "explanation": "Aggregation hides the expanded intermediate rows. Check organization and activity grain at the first unexpected expansion."
+  },
+  {
+    "id": "index-order",
+    "title": "Choose an index for a time window",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "Which candidate deserves a measured trial?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A large work-order table is filtered by Org = @org and DueAt >= @start AND DueAt < @end. Each organization has a long history.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which candidate deserves a measured trial?",
+    "choices": [
+      "An index keyed by (Org, DueAt).",
+      "An index keyed only by the displayed description.",
+      "An index on the status text because it is short."
+    ],
+    "correct": 0,
+    "retryHint": "An equality prefix followed by the range key places the requested interval together. Verify the chosen access path and logical reads.",
+    "explanation": "An equality prefix followed by the range key places the requested interval together. Verify the chosen access path and logical reads."
+  },
+  {
+    "id": "statistics-estimates",
+    "title": "Locate an estimation error",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "Where should diagnosis start?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Illustrative actual plan, one execution per operator: site filter estimated 10 rows and returned 12000. The next join estimated 20 and returned 24000.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Where should diagnosis start?",
+    "choices": [
+      "Multiply the final report total by 1200.",
+      "Inspect statistics and value distribution at the site filter.",
+      "Conclude that the join algorithm is always unsuitable."
+    ],
+    "correct": 1,
+    "retryHint": "The 1200-fold error already exists at the filter. Inspect histogram coverage, freshness and correlations before changing a plan.",
+    "explanation": "The 1200-fold error already exists at the filter. Inspect histogram coverage, freshness and correlations before changing a plan."
+  },
+  {
+    "id": "join-strategies",
+    "title": "Explain a physical join choice",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "Which pair of strategies is plausible?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Eight selected jobs probe an indexed booking key. Another report matches two large, unsorted inputs on equality.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which pair of strategies is plausible?",
+    "choices": [
+      "A merge join always, even if sorting dominates the cost.",
+      "A hash join always because an index cannot support a join.",
+      "Indexed nested loops for the small outer input and a hash join for the large equality match."
+    ],
+    "correct": 2,
+    "retryHint": "Loops can make a few cheap probes. Hashing can process large unsorted inputs. Merge becomes attractive when both inputs already have compatible order.",
+    "explanation": "Loops can make a few cheap probes. Hashing can process large unsorted inputs. Merge becomes attractive when both inputs already have compatible order."
+  },
+  {
+    "id": "parameter-plans",
+    "title": "Separate conversions from parameter sensitivity",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "What should be investigated in each case?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Plan A converts an indexed text asset code to int during comparison. Plan B compares matching types but reads 2 rows for one site and 500000 for another.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "What should be investigated in each case?",
+    "choices": [
+      "Align parameter and column types in A, then compare plans and measurements across site sizes in B.",
+      "Update statistics alone to remove the conversion in A.",
+      "Force one seek plan for every site in B."
+    ],
+    "correct": 0,
+    "retryHint": "A column-side conversion may impair a seek. Skew makes the best access path depend on the value even after types match.",
+    "explanation": "A column-side conversion may impair a seek. Skew makes the best access path depend on the value even after types match."
+  },
+  {
+    "id": "measure-rewrite",
+    "title": "Measure a report rewrite",
+    "level": "Advanced",
+    "module": "Performance and debugging",
+    "minutes": 8,
+    "outcome": "Can the candidate replace the baseline?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "For identical parameters, baseline median reads are 9200 and candidate reads are 800. The candidate drops a second labor booking worth the same amount as the first.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Can the candidate replace the baseline?",
+    "choices": [
+      "Accept it because logical reads fell.",
+      "Repair duplicate handling, reconcile results, then repeat controlled measurements.",
+      "Compare elapsed times from two different date ranges."
+    ],
+    "correct": 1,
+    "retryHint": "Preserve row multiplicity and units first. Compare representative parameter sets, cache conditions, reads, CPU and elapsed time across repeated runs.",
+    "explanation": "Preserve row multiplicity and units first. Compare representative parameter sets, cache conditions, reads, CPU and elapsed time across repeated runs."
+  },
+  {
+    "id": "permission-audit",
+    "title": "Attribute an approved status change",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "Which design fits?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A planner needs one approved status transition. Auditors need to establish who changed which order, when, and from what prior value.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which design fits?",
+    "choices": [
+      "Grant database owner and retain only the latest status.",
+      "Share one login and log only the number of changes.",
+      "Grant execution on the controlled procedure and capture actor, order, time, old and new status in protected audit records."
+    ],
+    "correct": 2,
+    "retryHint": "Restrict the operation and retain evidence tied to the authenticated actor. Limit who can change the audit records.",
+    "explanation": "Restrict the operation and retain evidence tied to the authenticated actor. Limit who can change the audit records."
+  },
+  {
+    "id": "stage-import",
+    "title": "Reconcile an incoming receipt file",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "Which reconciliation is correct?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Three source lines arrive: R1 with 4 pieces, duplicate R1 with 4 pieces, and R2 with quantity abc. Each source line needs a disposition.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which reconciliation is correct?",
+    "choices": [
+      "One accepted, one duplicate, one rejected with the original input retained.",
+      "Two accepted and one missing.",
+      "Aggregate by receipt first and record only accepted quantities."
+    ],
+    "correct": 0,
+    "retryHint": "Preserve source line identity in staging. Validate type and business key before posting and account for every input line.",
+    "explanation": "Preserve source line identity in staging. Validate type and business key before posting and account for every input line."
+  },
+  {
+    "id": "incremental-load",
+    "title": "Recover a late receipt on replay",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "How can the pipeline handle both conditions?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A receipt effective Monday reaches the source on Thursday. Wednesday’s load already completed. Processing may restart after target commit.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "How can the pipeline handle both conditions?",
+    "choices": [
+      "Read only business dates later than Wednesday.",
+      "Read by a reliable change cursor and apply by stable receipt key before advancing the checkpoint.",
+      "Append every replay and deduplicate totals in reports."
+    ],
+    "correct": 1,
+    "retryHint": "A source change cursor can capture late business dates. An idempotent target write makes replay safe. ETL transforms before loading the target, while ELT transforms after landing the input.",
+    "explanation": "A source change cursor can capture late business dates. An idempotent target write makes replay safe. ETL transforms before loading the target, while ELT transforms after landing the input."
+  },
+  {
+    "id": "temporal-report",
+    "title": "Distinguish effective and recorded time",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "Which time filters matter?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "On April 8 a planner records a correction effective April 1. A report asks what staff knew on April 5 about the April 3 assignment.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which time filters matter?",
+    "choices": [
+      "Apply April 3 only to the latest row.",
+      "Use the April 8 entry because its effective date is earlier.",
+      "Use April 5 for recorded knowledge and April 3 for business effectiveness."
+    ],
+    "correct": 2,
+    "retryHint": "Effective time identifies when a fact applies. Recorded history identifies when the system knew it. Both dimensions are needed for this question.",
+    "explanation": "Effective time identifies when a fact applies. Recorded history identifies when the system knew it. Both dimensions are needed for this question."
+  },
+  {
+    "id": "schema-rollout",
+    "title": "Stage a required-field migration",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "Which rollout protects existing clients and records?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "Old clients omit the new priority field. Existing jobs have missing priorities and the application cannot stop during rollout.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which rollout protects existing clients and records?",
+    "choices": [
+      "Introduce a compatible field, backfill, validate, switch writers, then enforce the final rule.",
+      "Enforce NOT NULL immediately and backfill tomorrow.",
+      "Delete all jobs that old clients created."
+    ],
+    "correct": 0,
+    "retryHint": "Verify each transition against mixed client versions. Retire old behavior only after writers and existing rows satisfy the final contract.",
+    "explanation": "Verify each transition against mixed client versions. Retire old behavior only after writers and existing rows satisfy the final contract."
+  },
+  {
+    "id": "restore-control",
+    "title": "Prove a recovery point",
+    "level": "Advanced",
+    "module": "Production SQL",
+    "minutes": 8,
+    "outcome": "Which rehearsal demonstrates recovery?",
+    "walkthrough": true,
+    "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
+    "context": "A full backup at midnight and an intact log chain cover an accidental deletion at 14:03. The recovery target is immediately before deletion.",
+    "inputs": [],
+    "sql": "",
+    "lines": [],
+    "question": "Which rehearsal demonstrates recovery?",
+    "choices": [
+      "Report that backup files exist.",
+      "Restore to an isolated destination through the target time and reconcile job keys and ledger totals to controls.",
+      "Restore only midnight and assume all later activity is present."
+    ],
+    "correct": 1,
+    "retryHint": "Validate the log chain and supported recovery model, test consistency and application reads, and measure elapsed recovery time against the objective.",
+    "explanation": "Validate the log chain and supported recovery model, test consistency and application reads, and measure elapsed recovery time against the objective."
+  },
+  {
+    "id": "json-grain",
+    "title": "Expand a JSON parts array",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "One receipt contains two entries for the same part with quantities 2 and 3.",
+    "reference": true,
+    "sql": "",
+    "explanation": "Expanding the array produces two receipt-line rows. Preserve the receipt key and array index before totaling five pieces. SQL Server OPENJSON can expose each array element and its key."
+  },
+  {
+    "id": "xml-namespace",
+    "title": "Read a namespaced XML receipt",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "<Receipt xmlns=\"urn:eam\"><Qty>3</Qty></Receipt>",
+    "reference": true,
+    "sql": "",
+    "explanation": "Bind a query prefix to urn:eam and use that prefix on Receipt and Qty in the XML path. Matching local spelling alone misses elements in this namespace."
+  },
+  {
+    "id": "spatial-units",
+    "title": "Compare distances between assets",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "A crew wants assets within 500 metres. Coordinates are latitude and longitude.",
+    "reference": true,
+    "sql": "",
+    "explanation": "Use a suitable geographic reference system and verify the distance unit associated with its SRID. A planar distance between degree coordinates cannot be interpreted directly as metres."
+  },
+  {
+    "id": "fulltext-tokens",
+    "title": "Choose token or substring search",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "A technician searches descriptions for a word form. Another searches for the middle of a serial code.",
+    "reference": true,
+    "sql": "",
+    "explanation": "Use a configured full-text index and language rules for word or inflection searches. For a literal substring, choose a substring predicate and measure its access cost. Punctuation can split a serial code into tokens."
+  },
+  {
+    "id": "columnstore-partitions",
+    "title": "Separate partition pruning from columnstore",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "Five years of readings are partitioned by month. A report sums one measure over the last month.",
+    "reference": true,
+    "sql": "",
+    "explanation": "A compatible date predicate can eliminate partitions. Columnstore can reduce the columns read and compress analytical data. Inspect both effects separately in the plan."
+  },
+  {
+    "id": "warehouse-grain",
+    "title": "Design a maintenance fact table",
+    "level": "Specialist",
+    "module": "Optional specialist reference",
+    "minutes": 4,
+    "outcome": "Two labor bookings belong to one activity. Its asset changes department after the bookings.",
+    "reference": true,
+    "sql": "",
+    "explanation": "Store one fact per booking with hours and cost at that grain. Join to the dimension version effective at the booking time to preserve historical department attribution. Joining every historical version multiplies facts."
   }
 ];
 
@@ -2574,7 +3652,7 @@ function saveGuide(id, changes) {
 }
 function guideIndex() {
   const completed = tutorialGuides.filter(g => guideState(g.id).passed).length;
-  return '<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.length + ' skill checks passed</p><div class="grid">' +
+  return '<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.filter(g=>!g.reference).length + ' skill checks passed</p><div class="grid">' +
     tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level+' '+(g.module || '')).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><small>'+(g.module || g.level)+' · '+g.minutes+' min</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
 }
 function guidePage(g) {
@@ -2584,6 +3662,11 @@ function guidePage(g) {
   const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
     .filter(([lesson]) => lesson)
     .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
+  if (g.reference) {
+    return H('SQL Tutorial · Optional specialist reference', g.title, g.outcome) +
+      '<p>SQL Server · illustrative maintenance scenario</p><p>'+E(g.explanation)+'</p><p>'+A('sql-tutorial','All lessons')+'</p>' +
+      '<nav aria-label="Specialist references">'+links.join(' · ')+'</nav>';
+  }
   if (g.walkthrough) {
     return H('SQL Tutorial · '+g.module, g.title, g.outcome) +
       '<p>'+A('sql-tutorial','All lessons')+' · '+E(g.walkthroughLabel || 'SQL Server · illustrative inventory data · two-session walkthrough')+'</p><p>'+E(g.context)+'</p>' +
@@ -2593,13 +3676,14 @@ function guidePage(g) {
       '<button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p><nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>';
   }
   return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
-    (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect)+'</pre></details>' : '') +
+    (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect || 'Read the submitted query result.')+'</pre></details>' : '') +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
     '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
     (g.sandbox ? '<p><button id="runSandboxExample">Run example in disposable sandbox</button></p><div id="sandboxResult" role="status"></div>' : '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p>')+'<section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
 }
 function wireGuide(g, current) {
+  if (g.reference) return;
   const launch = document.querySelector('a[href="#sql/tutorial-' + g.id + '"]');
   const prior = guideState(g.id).returnY;
   if (typeof prior === 'number') requestAnimationFrame(() => {
@@ -2610,7 +3694,7 @@ function wireGuide(g, current) {
     $('gradeGuide').onclick = () => {
       const passed = guideState(g.id).choice === g.correct;
       if (passed) saveGuide(g.id,{passed:true});
-      $('guideFeedback').textContent = passed ? 'Skill check passed.' : (g.retryHint || 'Trace what each session holds or can see, then try again.');
+      $('guideFeedback').textContent = passed ? 'Skill check passed. '+(g.explanation || '') : (g.retryHint || 'Trace what each session holds or can see, then try again.');
     };
     return;
   }
