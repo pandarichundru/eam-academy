@@ -2504,6 +2504,49 @@ const tutorialGuides = [
     correct: 1, retryHint: 'Find the batch containing the declaration. Both reads need access to the calculated value.'
   },
   {
+    "id": "tsql-procedure-function",
+    "walkthrough": true,
+    "level": "Advanced",
+    "module": "SQL Server and T-SQL",
+    "minutes": 8,
+    "walkthroughLabel": "SQL Server 2022 · illustrative work-order fixture · walkthrough",
+    "title": "Choose a function or a stored procedure",
+    "outcome": "Choose a SQL interface for a reusable calculation and for a change to a work order.",
+    "context": "A repair report needs a cost in cents for each labor line. Separately, a planner needs to put one open work order on hold. Predict which task changes a stored row.",
+    "inputs": [
+      [
+        "Illustrative fixture",
+        [
+          "Source",
+          "Starting values"
+        ],
+        [
+          [
+            "Labor line",
+            "3 hours at 2500 cents per hour"
+          ],
+          [
+            "dbo.Job",
+            "id 101, status Open"
+          ]
+        ]
+      ]
+    ],
+    "sql": "CREATE FUNCTION dbo.LaborCents(@hours int, @rate int)\nRETURNS bigint\nAS\nBEGIN\n    RETURN CAST(@hours AS bigint) * @rate;\nEND;\nGO\nCREATE PROCEDURE dbo.HoldJob @id int\nAS\nBEGIN\n    UPDATE dbo.Job SET status = 'Held'\n    WHERE id = @id AND status = 'Open';\nEND;\nGO\nSELECT dbo.LaborCents(3, 2500) AS labor_cents;\nEXEC dbo.HoldJob @id = 101;\nSELECT status FROM dbo.Job WHERE id = 101;",
+    "lines": [
+      "The scalar function supplies one value to SELECT. The predicted labor_cents value is 7500. Calling it leaves the work order open.",
+      "EXEC invokes the procedure. Its UPDATE matches the open job, so the final SELECT returns Held. A second call matches zero open rows."
+    ],
+    "question": "A report must calculate reorder quantity for each part. A buyer then approves a purchase and records it. Which design fits both requirements?",
+    "choices": [
+      "Use a procedure inside each SELECT expression and a scalar function to insert the approval.",
+      "Use a scalar function in the report and call a procedure to record the approval.",
+      "Use a scalar function for both tasks and insert the approval inside its RETURN expression."
+    ],
+    "correct": 1,
+    "retryHint": "Trace which caller needs a value in SELECT and which caller needs to change stored data."
+  },
+  {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
     title: 'Why did joining work orders, activities and labor double my total?',
     outcome: 'Identify the multiplying join and reconcile booked hours to their source.',
