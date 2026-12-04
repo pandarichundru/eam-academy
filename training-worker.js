@@ -150,6 +150,12 @@ onmessage = async ({ data }) => {
       const rows = [];
       while (rows.length <= 200 && check.step()) rows.push(check.get());
       check.free();
+      const probe = data.tables.probe;
+      if (probe) {
+        if (probe.mutate) db.run(probe.mutate);
+        const observed = db.exec(probe.query)[0]?.values || [];
+        if (JSON.stringify(observed) !== JSON.stringify(probe.rows)) throw Error(probe.message);
+      }
       postMessage({ columns, rows: rows.slice(0, 200), truncated: rows.length > 200 });
       return;
     }

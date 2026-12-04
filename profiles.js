@@ -17,7 +17,7 @@
   const PROFILE_KEYS = [
     'noteSections', 'done', 'marks', 'notes', 'quiz', 'sqlhist', 'activity',
     'lastLesson', 'recentLessons', 'activePath', 'practiceSolved', 'realSolved',
-    'tutorialGuides', 'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
+    'tutorialGuides', 'sqlTutorialResume', 'sqlTutorialDone', 'practiceDrafts', 'lastExercise', 'dbBookmarks', 'dbLast', 'missedOnly',
     'resumeTask', 'workspaceDrafts', 'readingPositions',
     'socraticDone', 'feynmanDrafts', 'certificates', 'learnerFullName', 'lifecycleStage'
   ];
