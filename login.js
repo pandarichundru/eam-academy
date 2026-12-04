@@ -1,6 +1,5 @@
 /**
- * login.js — Profile picker (Create / Open / Edit name / Delete), hero visuals,
- * and shared Sync Account / Status UI helpers.
+ * login.js — Profile picker (Create / Open / Edit name / Delete) and hero visuals.
  */
 'use strict';
 
@@ -75,151 +74,6 @@
     return dialog;
   }
 
-  function syncBannerMarkup() {
-    const details = global.EAMProfiles?.getSyncDetails?.() || { state: 'disconnected', label: 'Connect to sync' };
-    const text = escHtml(details.label);
-    if (details.state === 'disconnected') {
-      return `<button type="button" class="sync-pill is-disconnected" data-sync-open data-sync-status>${text}</button>`;
-    }
-    if (details.state === 'error') {
-      return `<button type="button" class="sync-pill is-error" data-sync-retry data-sync-status>${text}</button>`
-        + `<button type="button" class="sync-link" data-sync-open>${details.email ? escHtml(details.email) : 'Account'}</button>`;
-    }
-    const cls = details.state === 'syncing' || details.state === 'pending'
-      ? 'is-syncing'
-      : (details.state === 'offline' || details.state === 'offline-pending' ? 'is-offline' : 'is-synced');
-    return `<span class="sync-pill ${cls}" data-sync-status>${text}</span>`
-      + `<button type="button" class="sync-link" data-sync-open>${details.email ? escHtml(details.email) : 'Account'}</button>`;
-  }
-
-  function refreshSyncStatusDom() {
-    if (!global.EAMProfiles?.getSyncDetails) return;
-    const details = global.EAMProfiles.getSyncDetails();
-    document.querySelectorAll('[data-sync-slot]').forEach(slot => {
-      slot.innerHTML = syncBannerMarkup();
-    });
-    document.querySelectorAll('[data-sync-status]:not([data-sync-slot] [data-sync-status])').forEach(el => {
-      el.textContent = details.label;
-      el.classList.toggle('is-error', details.state === 'error');
-      el.classList.toggle('is-offline', details.state === 'offline' || details.state === 'offline-pending');
-      el.classList.toggle('is-syncing', details.state === 'syncing' || details.state === 'pending');
-      el.classList.toggle('is-synced', details.state === 'synced');
-      el.classList.toggle('is-disconnected', details.state === 'disconnected');
-    });
-  }
-
-  function openAccountDialog(origin) {
-    const P = global.EAMProfiles;
-    if (!P) return;
-    const details = P.getSyncDetails();
-    const cfg = P.getSupabaseConfig();
-
-    const buildBody = () => {
-      const curDetails = P.getSyncDetails();
-      const curCfg = P.getSupabaseConfig();
-      if (curDetails.signedIn) {
-        return `<p class="muted">Signed in as <strong>${escHtml(curDetails.email || curDetails.userId)}</strong>. Only profiles and learning progress owned by this account can be read or written.</p>`
-          + `<div class="sync-dialog-status" data-sync-slot>${syncBannerMarkup()}</div>`
-          + (curDetails.lastError ? `<p class="error" role="alert">${escHtml(curDetails.lastError)}</p>` : '')
-          + `<div class="modal-actions">`
-          + `<button type="button" class="btn-secondary" id="syncNowBtn">${curDetails.canRetry ? 'Retry sync' : 'Sync now'}</button>`
-          + `<button type="button" class="btn-danger" id="syncSignOutBtn">Sign out</button>`
-          + `</div>`;
-      }
-      if (!curCfg) {
-        return `<p class="muted">Cloud sync is not configured for this build yet. Enter your Supabase Project URL and Publishable key to enable authenticated multi-device sync, or follow <code>docs/supabase-sync.md</code> for deployment configuration.</p>`
-          + `<form id="supaCfgForm" class="modal-form" novalidate>`
-          + `<label for="supaUrlInput">Supabase URL</label><input id="supaUrlInput" type="url" required placeholder="https://your-project.supabase.co">`
-          + `<label for="supaKeyInput">Publishable / anon key</label><input id="supaKeyInput" type="text" required placeholder="sb_publishable_...">`
-          + `<p class="error" id="supaModalErr" role="alert"></p>`
-          + `<div class="modal-actions"><button type="submit" class="btn-primary">Save endpoint</button></div>`
-          + `</form>`;
-      }
-      return `<p class="muted">Sign in or create an account on <code>${escHtml(curCfg.url)}</code> to sync your profile list and learning progress across devices.</p>`
-        + `<form id="supaAuthForm" class="modal-form" novalidate>`
-        + `<label for="supaEmail">Email</label><input id="supaEmail" type="email" autocomplete="email" required placeholder="learner@example.com">`
-        + `<label for="supaPass">Password</label><input id="supaPass" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters">`
-        + `<p class="error" id="supaModalErr" role="alert"></p>`
-        + `<div class="modal-actions">`
-        + `<button type="submit" class="btn-primary" data-auth-mode="signin">Sign in</button>`
-        + `<button type="button" class="btn-secondary" id="supaSignUpBtn">Create account</button>`
-        + `</div></form>`;
-    };
-
-    const dlg = openModal(details.signedIn ? 'Cloud sync account' : 'Connect to sync', buildBody(), origin);
-    const wire = () => {
-      const syncNowBtn = dlg.querySelector('#syncNowBtn');
-      if (syncNowBtn) {
-        syncNowBtn.onclick = async () => {
-          syncNowBtn.disabled = true;
-          await P.syncAll();
-          if (dlg.open) {
-            dlg.querySelector('.modal-head')?.nextElementSibling && refreshBody();
-          }
-        };
-      }
-      const signOutBtn = dlg.querySelector('#syncSignOutBtn');
-      if (signOutBtn) {
-        signOutBtn.onclick = async () => {
-          await P.signOutSupabase();
-          dlg.close();
-        };
-      }
-      const cfgForm = dlg.querySelector('#supaCfgForm');
-      if (cfgForm) {
-        cfgForm.onsubmit = e => {
-          e.preventDefault();
-          const url = dlg.querySelector('#supaUrlInput').value.trim();
-          const key = dlg.querySelector('#supaKeyInput').value.trim();
-          const err = dlg.querySelector('#supaModalErr');
-          if (!/^https?:\/\/.+/.test(url) || !key) {
-            err.textContent = 'Enter a valid Supabase URL and Publishable / anon key.';
-            return;
-          }
-          P.setCustomSupabaseConfig(url, key);
-          refreshBody();
-        };
-      }
-      const authForm = dlg.querySelector('#supaAuthForm');
-      if (authForm) {
-        const submitAuth = async isSignUp => {
-          const email = dlg.querySelector('#supaEmail').value.trim();
-          const pass = dlg.querySelector('#supaPass').value;
-          const err = dlg.querySelector('#supaModalErr');
-          err.textContent = '';
-          if (!email || pass.length < 6) {
-            err.textContent = 'Enter a valid email address and a password with at least 6 characters.';
-            return;
-          }
-          authForm.querySelectorAll('button').forEach(b => { b.disabled = true; });
-          try {
-            const res = isSignUp ? await P.signUpWithPassword(email, pass) : await P.signInWithPassword(email, pass);
-            if (res?.needsConfirmation) {
-              err.textContent = `Account created for ${res.email}. Confirm your email, then sign in.`;
-              authForm.querySelectorAll('button').forEach(b => { b.disabled = false; });
-              return;
-            }
-            dlg.close();
-          } catch (ex) {
-            err.textContent = ex?.message || 'Authentication failed';
-            authForm.querySelectorAll('button').forEach(b => { b.disabled = false; });
-          }
-        };
-        authForm.onsubmit = e => { e.preventDefault(); submitAuth(false); };
-        dlg.querySelector('#supaSignUpBtn').onclick = () => submitAuth(true);
-      }
-    };
-    const refreshBody = () => {
-      const head = dlg.querySelector('.modal-head');
-      while (head.nextSibling) head.nextSibling.remove();
-      head.insertAdjacentHTML('afterend', buildBody());
-      wire();
-    };
-    wire();
-    dlg.querySelector('input, button:not(.modal-close)')?.focus();
-    void cfg;
-  }
-
   function renderProfileCardsHtml(allProfiles) {
     if (!allProfiles.length) {
       return '<p class="empty-profiles">No learner profiles yet. Create a profile below to get started.</p>';
@@ -259,7 +113,6 @@
           <div class="error" id="err" role="alert"></div>
           <div class="picker-status" id="pickerStatus" role="status" aria-live="polite"></div>
         </form>
-        <div class="sync-bar" data-sync-slot>${syncBannerMarkup()}</div>
       </div>
     </div>
   </section>`;
@@ -382,13 +235,16 @@
       }
       if (peopleEl) peopleEl.innerHTML = renderProfileCardsHtml(allProfiles);
       wireCards();
-    refreshSyncStatusDom();
       if (focusTargetSelector) {
         loginHost.querySelector(focusTargetSelector)?.focus({ preventScroll: true });
       }
     };
 
     function wireCards() {
+      const peopleEl = loginHost.querySelector('.people');
+      if (peopleEl) {
+        peopleEl.dataset.sig = global.EAMProfiles.getProfiles().map(p => `${p.id}:${p.name}:${p.initials}`).join('|');
+      }
       const cards = [...loginHost.querySelectorAll('[data-select-profile]')];
       cards.forEach(btn => {
         btn.addEventListener('pointermove', e => {
@@ -425,7 +281,6 @@
     }
 
     wireCards();
-    refreshSyncStatusDom();
 
     const whoInput = document.getElementById('who');
     const errEl = document.getElementById('err');
@@ -472,6 +327,10 @@
 
     const onProfilesChanged = () => {
       if (document.body.dataset.view === 'profiles' && document.getElementById('login')) {
+        const peopleEl = loginHost.querySelector('.people');
+        const nextSig = global.EAMProfiles.getProfiles().map(p => `${p.id}:${p.name}:${p.initials}`).join('|');
+        if (peopleEl && peopleEl.dataset.sig === nextSig) return;
+        if (peopleEl) peopleEl.dataset.sig = nextSig;
         refreshPickerCards();
       }
     };
@@ -490,42 +349,14 @@
     return p;
   }
 
-  // Global sync status action handlers across picker, header dropdown, and #progress.
-  document.addEventListener('click', e => {
-    const openBtn = e.target.closest('[data-sync-open]');
-    if (openBtn) {
-      const drop = document.getElementById('profileDropdown');
-      if (drop && !drop.hasAttribute('hidden')) {
-        drop.setAttribute('hidden', '');
-        document.getElementById('profileMenuBtn')?.setAttribute('aria-expanded', 'false');
-      }
-      openAccountDialog(openBtn);
-      return;
-    }
-    const retryBtn = e.target.closest('[data-sync-retry]');
-    if (retryBtn) {
-      const drop = document.getElementById('profileDropdown');
-      if (drop && !drop.hasAttribute('hidden')) {
-        drop.setAttribute('hidden', '');
-        document.getElementById('profileMenuBtn')?.setAttribute('aria-expanded', 'false');
-      }
-      global.EAMProfiles?.syncAll();
-    }
-  });
-  window.addEventListener('academySyncStatus', refreshSyncStatusDom);
-  window.addEventListener('academyAuthChanged', refreshSyncStatusDom);
-
   global.mountOrbitsAndWaves = mountOrbitsAndWaves;
   global.riseWords = riseWords;
   global.profileWelcomeScreen = profileWelcomeScreen;
   global.wireLoginSurface = wireLoginSurface;
   global.consumePendingLogin = consumePendingLogin;
   global.EAMSyncUI = {
-    openAccountDialog,
     openRenameDialog,
-    openDeleteDialog,
-    syncBannerMarkup,
-    refreshSyncStatusDom
+    openDeleteDialog
   };
 
   // Render the login picker right away on initial load when no active profile exists.

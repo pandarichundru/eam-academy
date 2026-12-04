@@ -80,7 +80,7 @@ const files = [
   "training-worker.js"
 ];
 const prefix = 'eam-academy:' + self.registration.scope + ':';
-const version = prefix + '24';
+const version = prefix + '26';
 const cacheName = version + ':learner-workspace-v1';
 const referencePack = files.filter(path=>/^data\/(code|docs|tables)-\d+\.json$/.test(path));
 const figures = ['lesson-diagrams.json','lesson-notes.json','lesson-records.json'];

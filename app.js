@@ -210,21 +210,20 @@ function renderProfileMenu() {
   if (!host || !window.EAMProfiles) return;
   const p = window.EAMProfiles.getActiveProfile();
   if (!p) { host.innerHTML = ''; return; }
-  const details = window.EAMProfiles.getSyncDetails ? window.EAMProfiles.getSyncDetails() : { label: 'Connect to sync', signedIn: false, email: '' };
-  const syncChip = window.EAMSyncUI ? window.EAMSyncUI.syncBannerMarkup() : E(details.label);
   const totalLessons = lessons.length || 187;
   const doneCnt = Array.isArray(done) ? lessons.filter(l => done.includes(l.id)).length : 0;
   const pct = totalLessons ? Math.round((doneCnt / totalLessons) * 100) : 0;
   host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="${E(p.name)} Learner profile ${E(p.initials)}" aria-expanded="false" aria-haspopup="menu">`
-    + `<span class="label"><span class="name">${E(p.name)}</span><small data-sync-status>${E(details.label)}</small></span>`
+    + `<span class="label"><span class="name">${E(p.name)}</span><small>Learner profile</small></span>`
     + `<span class="profile-avatar avatar" aria-hidden="true">${E(p.initials)}</span>`
     + `<svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`
     + `</button>`
     + `<div class="profile-dropdown" id="profileDropdown" role="menu" hidden>`
-    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><div class="sync-drop-slot" data-sync-slot>${syncChip}</div><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
+    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20V14"/></svg><span>My progress</span></button>`
-    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSyncAccount"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.5-6.3M3 4v5h5M3 12a9 9 0 0 0 15.5 6.3M21 20v-5h-5"/></svg><span>${details.signedIn ? E('Sync account · ' + (details.email || 'Connected')) : 'Connect to sync'}</span></button>`
+    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuEditProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit profile name</span></button>`
+    + `<button type="button" class="profile-drop-item is-danger" role="menuitem" id="menuDeleteProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span>Delete profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg><span>Switch profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuCreateProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 12-5M19 10v8M15 14h8"/></svg><span>Create new profile</span></button>`
     + `<button type="button" class="profile-drop-item close-profile" role="menuitem" id="menuSignOut"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h12m-5-5 5 5-5 5"/></svg><span>Close profile</span></button>`
@@ -272,9 +271,13 @@ function renderProfileMenu() {
     setDropOpen(false);
     location.hash = 'progress';
   };
-  $('menuSyncAccount').onclick = () => {
+  $('menuEditProfile').onclick = () => {
     setDropOpen(false);
-    window.EAMSyncUI?.openAccountDialog(btn);
+    window.EAMSyncUI?.openRenameDialog(p.id, btn);
+  };
+  $('menuDeleteProfile').onclick = () => {
+    setDropOpen(false);
+    window.EAMSyncUI?.openDeleteDialog(p.id, btn);
   };
   $('menuSwitchProfile').onclick = () => {
     setDropOpen(false);
@@ -2261,7 +2264,7 @@ function progressPage() {
     : '';
 
   return H('Personal learning', profile ? `${profile.name}'s Learning` : 'Your learning progress', 'Progress, certificates, bookmarks, notes, and saved SQL exercises.')
-    + `<div class="progress-sync-bar" data-sync-slot>${window.EAMSyncUI ? window.EAMSyncUI.syncBannerMarkup() : (window.EAMProfiles ? E(window.EAMProfiles.getSyncStatus()) : 'Connect to sync')}</div>`
+    + (profile ? `<div class="progress-profile-actions"><button type="button" id="progressEditProfile" class="button">Edit profile name</button><button type="button" id="progressDeleteProfile" class="button is-danger">Delete profile</button></div>` : '')
     + `<section class="panel mb-md"><div class="dashboard-head"><div><div class="eyebrow">Next step</div><h2>${E(nextTitle)}</h2><div class="row mt-sm">${A(nextHref, nextCta, 'button primary')}</div></div>${progressRing(valid.length, lessons.length)}</div></section>`
     + reviewQueueHtml
     + `<div class="grid mb-md">`
@@ -2801,6 +2804,14 @@ async function route() {
         break;
       case 'progress':
         main.innerHTML = progressPage();
+        if ($('progressEditProfile')) $('progressEditProfile').onclick = () => {
+          const active = window.EAMProfiles?.getActiveProfile();
+          if (active) window.EAMSyncUI?.openRenameDialog(active.id, $('progressEditProfile'));
+        };
+        if ($('progressDeleteProfile')) $('progressDeleteProfile').onclick = () => {
+          const active = window.EAMProfiles?.getActiveProfile();
+          if (active) window.EAMSyncUI?.openDeleteDialog(active.id, $('progressDeleteProfile'));
+        };
         $('exportProgress').onclick = () => {
           const certs = window.EAMCertificates ? window.EAMCertificates.readCertificates() : read('certificates', []);
           const guidesObj = Object.fromEntries(window.EAMProfiles.PROFILE_KEYS.filter(k => k.startsWith('guide:')).map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
@@ -3503,12 +3514,8 @@ window.addEventListener('academyActiveProfileDeleted', () => {
   if (location.hash !== '#profiles') location.hash = 'profiles';
   else if (document.body.dataset.view !== 'profiles') route();
 });
-window.addEventListener('academySyncStatus', () => {
-  window.EAMSyncUI?.refreshSyncStatusDom();
-});
 window.addEventListener('academyAuthChanged', () => {
   renderProfileMenu();
-  window.EAMSyncUI?.refreshSyncStatusDom();
 });
 
 function noteSection(id,main) {
