@@ -8,9 +8,15 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f6510a0311a31a6db4a82a817179bf9b019b1dc1
+          path: prior
       - run: |
-          pip install playwright
+          pip install playwright pillow
           python -m http.server 8000 >/tmp/server.log 2>&1 &
+          node tests/sql-outcomes.cjs
+          node sync.cjs
           python review.py
       - uses: actions/upload-artifact@v4
         if: always()
