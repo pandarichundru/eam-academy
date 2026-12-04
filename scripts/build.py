@@ -49,6 +49,16 @@ def write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding='utf-8')
 
+def load_shell():
+    shell = (ROOT / 'index.html').read_text(encoding='utf-8')
+    supa_url = os.environ.get('SUPABASE_URL', '').strip()
+    supa_key = (os.environ.get('SUPABASE_ANON_KEY') or os.environ.get('SUPABASE_PUBLISHABLE_KEY') or '').strip()
+    if supa_url:
+        shell = re.sub(r'(<meta name="supabase-url"\s+content=")[^"]*', lambda m: m[1] + e(supa_url), shell, count=1)
+    if supa_key:
+        shell = re.sub(r'(<meta name="supabase-anon-key"\s+content=")[^"]*', lambda m: m[1] + e(supa_key), shell, count=1)
+    return shell
+
 def module_slug(module_name):
     return slugify(module_name)
 
@@ -272,7 +282,7 @@ def build_home(lessons, groups):
     '''
 
     # Keep the interactive shell and its event targets around the pre-rendered homepage.
-    shell = (ROOT / 'index.html').read_text(encoding='utf-8')
+    shell = load_shell()
     start = shell.index('>', shell.index('<main id="main"')) + 1
     end = shell.index('</main>', start)
     html = shell[:start] + body + shell[end:]
@@ -548,7 +558,7 @@ def build_lessons(lessons, groups, enrichment):
 
         # Use the same controls, routes and assets as the homepage while keeping
         # the complete pre-rendered lesson available to readers without JavaScript.
-        html = (ROOT / 'index.html').read_text(encoding='utf-8')
+        html = load_shell()
         html = html.replace('<head>', '<head>\n  <base href="../../">', 1)
         html = html.replace('<body>', f'<body data-initial-route="lesson/{e(lesson_id)}">', 1)
         html = re.sub(r'<title>.*?</title>', lambda _: f'<title>{e(title)}</title>', html, count=1)
@@ -746,7 +756,7 @@ def main():
         ('architecture', 'Technical Architecture Tracer – EAM Academy', 'Trace EAM operations from UI through validation, configuration, and R5 database records.'),
         ('troubleshoot', 'Troubleshooting Academy – EAM Academy', 'Investigate real EAM failures by symptom with diagnostic SQL and root-cause steps.'),
     ]:
-        shell = (ROOT / 'index.html').read_text(encoding='utf-8')
+        shell = load_shell()
         shell = shell.replace('<head>', '<head>\n  <base href="../">', 1)
         shell = shell.replace('<body>', f'<body data-initial-route="{slug}">', 1)
         shell = re.sub(r'<title>.*?</title>', lambda _: f'<title>{e(title)}</title>', shell, count=1)

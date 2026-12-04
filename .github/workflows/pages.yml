@@ -24,6 +24,9 @@ jobs:
 
       # Static build: generates /dist with pre-rendered HTML per lesson
       - name: Build static site
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: python3 scripts/build.py
 
       # Inject build hash into service worker + style link

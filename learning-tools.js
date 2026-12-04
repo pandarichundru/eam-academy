@@ -44,8 +44,14 @@ function trackTask(route, id) {
   }
   const saveDraft = () => save('workspaceDrafts', editor.value);
   let position = offset;
-  const rememberPosition = () => { position = window.scrollY; };
+  let scrollSaveTimer = 0;
+  const rememberPosition = () => {
+    position = window.scrollY;
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => { save('readingPositions', position); }, 800);
+  };
   const flush = () => {
+    clearTimeout(scrollSaveTimer);
     if (editor) saveDraft();
     if (lesson) save('readingPositions', position);
   };
@@ -53,6 +59,7 @@ function trackTask(route, id) {
   editor?.addEventListener('input', saveDraft);
   window.addEventListener('pagehide', flush);
   stopTrackingTask = () => {
+    clearTimeout(scrollSaveTimer);
     flush();
     window.removeEventListener('pagehide', flush);
     window.removeEventListener('scroll', rememberPosition);
