@@ -73,14 +73,10 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'profile-modal profile-contact';
     dialog.setAttribute('aria-labelledby', 'profileContactHeading');
-    dialog.setAttribute('aria-describedby', 'profileContactMessage');
     const contact = configuredContact();
-    dialog.innerHTML = `<h2 id="profileContactHeading">Profile changes are managed by Sainath.</h2>
-      <p id="profileContactMessage">To add, update, or delete a profile, please contact Sainath.</p>
-      <div class="modal-actions">
-        ${contact ? '<a class="btn-primary">Contact Sainath</a>' : '<strong>Sainath</strong>'}
-        <button type="button" class="btn-secondary">Close</button>
-      </div>`;
+    const name = contact ? '<a>Sainath</a>' : '<strong>Sainath</strong>';
+    dialog.innerHTML = `<h2 id="profileContactHeading">For profile changes, contact ${name}.</h2>
+      <div class="modal-actions"><button type="button" class="btn-secondary">Close</button></div>`;
     const link = dialog.querySelector('a');
     if (link) link.href = contact;
     const close = dialog.querySelector('button');
