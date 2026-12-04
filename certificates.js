@@ -82,7 +82,7 @@
     if (tut?.chapters?.length) {
       tracks.push({
         key: 'sql-tutorial',
-        title: 'EAM SQL Tutorial (A–Z)',
+        title: 'SQL Tutorial',
         category: 'SQL Mastery Track',
         href: 'sql-tutorial',
         evaluate() {

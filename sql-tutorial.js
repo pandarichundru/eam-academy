@@ -864,3 +864,85 @@ window.SQL_TUTORIAL = {
     }
   ]
 };
+
+// Guided lessons have stable destinations independent of the legacy certificate track.
+const tutorialGuides = [
+  {
+    id: 'first-select', level: 'Beginner', minutes: 8,
+    title: 'What is a table, and how do I read my first SELECT result?',
+    outcome: 'Return two columns and explain what one result row represents.',
+    context: 'Imagine two equipment labels on a shelf. A table arranges their facts into rows and columns. Each row below describes one asset at PLANT01. A column holds one kind of fact, such as its description. A query asks for data. Its result is the table you get back.',
+    inputs: [['Equipment labels', ['OBJ_CODE', 'OBJ_ORG', 'OBJ_DESC'], [['PUMP-001','PLANT01','Cooling water pump'],['MOTOR-001','PLANT01','Drive motor']]]],
+    prediction: 'If you request code and description, how many columns survive? Which equipment code sorts first?',
+    sql: "SELECT OBJ_CODE, OBJ_DESC\nFROM R5OBJECTS\nWHERE OBJ_ORG = 'PLANT01'\n  AND OBJ_CODE IN ('MOTOR-001', 'PUMP-001')\nORDER BY OBJ_CODE",
+    lines: ['SELECT chooses the two output columns, in display order.', 'FROM names the equipment table.', 'WHERE and AND limit this full training database to the two labels on our shelf.', 'ORDER BY moves the motor above the pump. Each description travels with its code.'],
+    expected: [['OBJ_CODE','OBJ_DESC'],[['MOTOR-001','Drive motor'],['PUMP-001','Cooling water pump']]],
+    mistake: "Writing 'OBJ_CODE' with single quotes repeats the literal text OBJ_CODE in every row. Remove the quotes to read each asset’s code.",
+    practice: 'Return descriptions first and codes second for these two assets, sorted by code.',
+    hint: 'Change the order of the names after SELECT. Keep the filter and sort.',
+    solution: "SELECT OBJ_DESC, OBJ_CODE FROM R5OBJECTS WHERE OBJ_ORG = 'PLANT01' AND OBJ_CODE IN ('MOTOR-001','PUMP-001') ORDER BY OBJ_CODE",
+    answer: [['OBJ_DESC','OBJ_CODE'],[['Drive motor','MOTOR-001'],['Cooling water pump','PUMP-001']]],
+    question: 'What happened to the organization column?', choices: ['It was removed from the database.', 'It remains in the table and was omitted from the result.'], correct: 1
+  },
+  {
+    id: 'reconcile-labor', level: 'Advanced', minutes: 18,
+    title: 'Why did joining work orders, activities and labor double my total?',
+    outcome: 'Identify the multiplying join and reconcile booked hours to their source.',
+    context: 'An activity is a task within an order. A booking records labor on one task. We want hours per order: each booking should contribute exactly once. Order 101 has two activities and two bookings.',
+    inputs: [['Activities', ['Order','Activity'],[[101,10],[101,20]]],['Bookings',['Booking','Order','Activity','Hours'],[[1,101,10,2],[2,101,20,1]]]],
+    prediction: 'Join each activity to bookings on order number alone. How many pairs reach SUM?',
+    pairs: [['Activity','Booking','Hours','Composite-key match'],[[10,1,2,'Keep'],[10,2,1,'Exclude'],[20,1,2,'Exclude'],[20,2,1,'Keep']]],
+    sql: 'SELECT e.EVT_CODE, SUM(b.BOO_HOURS) AS booked_hours\nFROM R5EVENTS AS e\nJOIN R5ACTIVITIES AS a ON a.ACT_EVENT = e.EVT_CODE\nJOIN R5BOOKEDHOURS AS b ON b.BOO_EVENT = a.ACT_EVENT\n AND b.BOO_ACT = a.ACT_ACT\nWHERE e.EVT_CODE = 101\nGROUP BY e.EVT_CODE',
+    lines: ['SELECT names the order and measure in hours.', 'FROM starts with the header; the first JOIN expands it to two tasks.', 'The booking JOIN first matches the order. Without the activity predicate it produces four pairs and six hours.', 'AND matches the activity as well. The two crossed pairs disappear.', 'WHERE scopes the investigation to order 101; GROUP BY produces one order total.'],
+    expected: [['EVT_CODE','booked_hours'],[[101,3]]],
+    mistake: 'SUM(DISTINCT BOO_HOURS) happens to give three here. A second genuine two-hour booking would disappear. Reconcile by summing the booking rows directly for order 101.',
+    practice: 'For order 102, return the order, activity, and total booked_hours per activity. Use the booking rows as your independent control.',
+    hint: 'Group R5BOOKEDHOURS by BOO_EVENT and BOO_ACT. Name the sum booked_hours.',
+    solution: 'SELECT BOO_EVENT, BOO_ACT, SUM(BOO_HOURS) AS booked_hours FROM R5BOOKEDHOURS WHERE BOO_EVENT = 102 GROUP BY BOO_EVENT, BOO_ACT ORDER BY BOO_ACT',
+    answer: [['BOO_EVENT','BOO_ACT','booked_hours'],[[102,10,5]]],
+    question: 'How would you include planned activities with no booking?', choices: ['Start from activities and left join bookings on both key columns.', 'Count distinct hour values after an inner join.'], correct: 0
+  }
+];
+
+function guideState(id) {
+  return read('tutorialGuides', {})[id] || {};
+}
+function saveGuide(id, changes) {
+  write('tutorialGuides', {...read('tutorialGuides', {}), [id]: {...guideState(id), ...changes}});
+}
+function guideIndex() {
+  const completed = tutorialGuides.filter(g => guideState(g.id).passed).length;
+  return '<section class="section tut-section"><h2>Guided lessons</h2><p>' + completed + ' of ' + tutorialGuides.length + ' skill checks passed</p><div class="grid">' +
+    tutorialGuides.map(g => '<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.outcome+' '+g.sql+' '+g.level).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><small>'+g.level+' · '+g.minutes+' min</small><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p></a>').join('')+'</div></section>';
+}
+function guidePage(g) {
+  const s = guideState(g.id);
+  return H('SQL Tutorial · '+g.level, g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · Synthetic Workspace · SQLite</p><p>'+E(g.context)+'</p>' +
+    g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
+    '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
+    '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
+    '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p><section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>';
+}
+function wireGuide(g, current) {
+  const launch = document.querySelector('a[href="#sql/tutorial-' + g.id + '"]');
+  const prior = guideState(g.id).returnY;
+  if (typeof prior === 'number') requestAnimationFrame(() => {
+    if (current === generation) { window.scrollTo({top:prior, behavior:'instant'}); saveGuide(g.id,{returnY:null}); }
+  });
+  launch.onclick = () => saveGuide(g.id,{returnY:window.scrollY});
+  $('guidePredict').oninput = e => saveGuide(g.id,{prediction:e.target.value});
+  $('guideAnswer').oninput = e => saveGuide(g.id,{draft:e.target.value});
+  document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
+  $('gradeGuide').onclick = async () => {
+    const feedback = $('guideFeedback'), button = $('gradeGuide');
+    button.disabled = true;
+    try {
+      const result = await runTrainingQuery($('guideAnswer').value);
+      if (current !== generation) return;
+      const matches = !result.truncated && JSON.stringify(result.columns.map(c=>c.toLowerCase()))===JSON.stringify(g.answer[0].map(c=>c.toLowerCase())) && JSON.stringify(result.rows)===JSON.stringify(g.answer[1]);
+      if (!matches) feedback.textContent='Compare the column headings, values, row count and order with the requested output.';
+      else if (guideState(g.id).choice !== g.correct) feedback.textContent='Your query returned the requested result. Revisit the knowledge check.';
+      else {saveGuide(g.id,{passed:true}); feedback.textContent='Skill check passed.';}
+    } catch(error) {feedback.textContent=error.message;} finally {button.disabled=false;}
+  };
+}

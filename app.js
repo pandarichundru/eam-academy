@@ -563,7 +563,7 @@ function renderNav(route, id) {
     if (route === 'sql-tutorial' && tut) {
       const tutDone = new Set(read('sqlTutorialDone', []));
       const activeChap = id || tut.chapters[0]?.id;
-      $('side').innerHTML = '<div class="eyebrow">SQL Tutorial (A–Z)</div>'
+      $('side').innerHTML = '<div class="eyebrow">SQL Tutorial</div>'
         + A('sql-tutorial', 'All Chapters Overview', !id ? 'active' : '')
         + tut.sections.map(sec => {
           const chaps = tut.chapters.filter(c => c.section === sec.id);
@@ -577,7 +577,7 @@ function renderNav(route, id) {
         + A('practice', 'SQL Exercises (110)', '');
     } else {
       $('side').innerHTML = '<div class="eyebrow">SQL Workspace</div>'
-        + A('sql-tutorial', 'SQL Tutorial (A–Z · 32)', route === 'sql-tutorial' ? 'active' : '')
+        + A('sql-tutorial', 'SQL Tutorial', route === 'sql-tutorial' ? 'active' : '')
         + A('practice', 'Solve an exercise (110)', route === 'practice' || route === 'exercise' ? 'active' : '')
         + A('sql-real', 'SQL Workspace', ['sql', 'sql-real'].includes(route) ? 'active' : '')
         + '<a href="sql-formatter/">Format SQL · Offline tool</a>'
@@ -627,10 +627,10 @@ function renderNav(route, id) {
     else if (route === 'exercise' && id) bc.innerHTML = `${A('practice', 'SQL Exercises')}${sep}<span class="bc-cur">Exercise #${E(id)}</span>`;
     else if (route === 'sql-tutorial') {
       const chap = window.SQL_TUTORIAL?.chapters.find(c => c.id === id);
-      bc.innerHTML = chap ? `${A('sql-tutorial', 'SQL Tutorial (A–Z)')}${sep}<span class="bc-cur">${E(chap.title)}</span>` : `<span class="bc-cur">SQL Tutorial (A–Z)</span>`;
+      bc.innerHTML = chap ? `${A('sql-tutorial', 'SQL Tutorial')}${sep}<span class="bc-cur">${E(chap.title)}</span>` : `<span class="bc-cur">SQL Tutorial</span>`;
     }
     else {
-      const labels = { learn: 'Curriculum', 'sql-tutorial': 'SQL Tutorial (A–Z)', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study' };
+      const labels = { learn: 'Curriculum', 'sql-tutorial': 'SQL Tutorial', sql: 'Synthetic SQL Lab', 'sql-real': 'Restored EAM 11.6 SQL Lab', technical: 'Technical Library', triggers: 'Triggers', procedures: 'Stored Procedures', codes: 'All Codes', tables: 'Database Dictionary', crosswalk: 'R5 & U5 Crosswalk', practice: 'SQL Exercises', reference: 'Reference', search: 'Search', glossary: 'Glossary', fields: 'Field Dictionary', topics: 'Topic Index', progress: 'My Learning', assess: 'Assessments', coverage: 'Coverage', flows: 'Process Flows', pump: 'Pump Case Study' };
       bc.innerHTML = `<span class="bc-cur">${E(labels[route] || 'EAM Academy')}</span>`;
     }
   }
@@ -908,7 +908,8 @@ function sqlTutorialPage(id) {
     const certNote = sqlCert
       ? `<div class="note ok mb-md"><div><strong>SQL Tutorial Certificate earned (${E(sqlCert.completionDate)}) · ${E(sqlCert.id)}</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-preview="${E(sqlCert.id)}">Preview Certificate</button><button type="button" data-cert-pdf="${E(sqlCert.id)}">Download PDF</button><button type="button" data-cert-print="${E(sqlCert.id)}">Print</button></div></div></div>`
       : (doneCount === total ? `<div class="note ok mb-md"><div><strong>All ${total} chapters completed!</strong><div class="row mt-sm"><button type="button" class="primary" data-cert-claim="sql-tutorial">Claim Certificate</button></div></div></div>` : '');
-    return H('SQL Tutorial · A to Z', 'Complete EAM SQL Reference & Tutorial', '32 in-depth chapters from SELECT basics and NULL 3-valued logic to composite joins, recursive CTEs, window functions, and EXPLAIN QUERY PLAN — with live-runnable Infor EAM 11.6 examples.')
+    return H('Learning', 'SQL Tutorial', 'Work through guided lessons or look up a chapter in the reference.')
+      + guideIndex()
       + certNote
       + `<div class="panel mb-md"><div class="row between mb-sm"><strong class="tabular">${doneCount} of ${total} chapters completed</strong><div class="row">${A('sql-tutorial/' + tut.chapters[0].id, doneCount ? 'Continue Tutorial' : 'Start Chapter 1', 'button primary')}</div></div>${progress(doneCount, total)}<div class="row mt-sm"><input id="tutFilter" type="search" placeholder="Filter chapters by topic, keyword, or clause (e.g. JOIN, CTE, LAG, NULL)…" style="flex:1;min-width:220px;"></div></div>`
       + `<div id="tutOverviewSections">`
@@ -922,6 +923,8 @@ function sqlTutorialPage(id) {
       + `</div>`;
   }
 
+  const guided = tutorialGuides.find(g => g.id === id);
+  if (guided) return guidePage(guided);
   const idx = tut.chapters.findIndex(c => c.id === id);
   const chap = tut.chapters[idx >= 0 ? idx : 0];
   const curIdx = idx >= 0 ? idx : 0;
@@ -930,7 +933,7 @@ function sqlTutorialPage(id) {
   const sec = tut.sections.find(s => s.id === chap.section);
   const isDone = tutDone.has(chap.id);
 
-  return H(`SQL Tutorial · ${sec ? sec.title : 'A to Z'}`, chap.title, chap.summary)
+  return H(`SQL Tutorial · ${sec ? sec.title : 'Reference'}`, chap.title, chap.summary)
     + `<div class="row between mb-md"><div class="row"><span class="pill">${E(chap.level)}</span><span class="pill tabular">Chapter ${curIdx + 1} of ${total}</span>${isDone ? `<span class="pill ok" id="tutDonePill">${ICON_CHECK} Completed</span>` : '<span class="pill" id="tutDonePill">In progress</span>'}</div><div class="row">${A('sql-tutorial', 'All ' + total + ' Chapters', 'button')}<button type="button" id="tutMarkDone" class="${isDone ? '' : 'primary'}">${ICON_CHECK}<span>${isDone ? 'Completed' : 'Mark Complete'}</span></button></div></div>`
     + `<section class="panel mb-md"><h2>Concept &amp; Mental Model</h2>${chap.explanation.map(p => `<p>${E(p)}</p>`).join('')}</section>`
     + `<section class="panel mb-md"><h2>Syntax Template</h2><pre><code>${E(chap.syntax)}</code></pre></section>`
@@ -961,6 +964,8 @@ function wireSqlTutorial(id, curGen) {
     return;
   }
 
+  const guided = tutorialGuides.find(g => g.id === id);
+  if (guided) { wireGuide(guided, curGen); return; }
   const chap = tut.chapters.find(c => c.id === id) || tut.chapters[0];
   const markBtn = $('tutMarkDone');
   const markDone = (doneState) => {
@@ -2520,7 +2525,11 @@ async function route() {
         wireTrace(id);
         wireSqlMobileTabs();
         const exercise = /^pump-([0-3])$/.exec(id);
-        if (exercise) {
+        const guide = window.SQL_TUTORIAL && tutorialGuides.find(g => id === 'tutorial-' + g.id);
+        if (guide) {
+          $('sqlText').value = guide.sql;
+          main.insertAdjacentHTML('afterbegin', A('sql-tutorial/' + guide.id, 'Return to lesson', 'button'));
+        } else if (exercise) {
           const q = pumpQueries[Number(exercise[1])];
           $('sqlText').value = q.sql;
           $('sqlExpected').textContent = q.result;
