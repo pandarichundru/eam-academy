@@ -10,7 +10,7 @@ async function run() {
     await page.route(/^https:\/\//, route => route.abort());
     await page.goto(process.argv[2] || 'http://localhost:8000/');
     await page.waitForFunction(() => typeof window.openProfileWithTransition === 'function');
-    const dialog = page.getByRole('dialog', { name: 'Profile changes are managed by Sainath.' });
+    const dialog = page.getByRole('dialog', { name: 'For profile changes, contact Sainath.' });
     const state = () => page.evaluate(() => ({
       local: { ...localStorage }, session: { ...sessionStorage }, calls: window.profileMutationCalls.slice()
     }));
@@ -26,9 +26,9 @@ async function run() {
       const before = await state();
       await button.press('Enter');
       await dialog.waitFor();
-      assert.equal(await dialog.locator('p').textContent(), 'To add, update, or delete a profile, please contact Sainath.');
+      assert.equal((await dialog.innerText()).match(/Sainath/g)?.length, 1);
       const close = dialog.getByRole('button', { name: 'Close' });
-      const link = dialog.getByRole('link', { name: 'Contact Sainath' });
+      const link = dialog.getByRole('link', { name: 'Sainath' });
       if (expected) assert.equal(await link.getAttribute('href'), expected);
       else {
         assert.equal(await dialog.locator('a').count(), 0);

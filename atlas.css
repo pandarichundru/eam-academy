@@ -2086,13 +2086,13 @@ main a.tile:hover h3,main a.related-card:hover strong {color:var(--brand)}
 }
 
 .profile-contact {
-  border-top: 4px solid #628bd3;
-  background: linear-gradient(145deg, #f3f7ff, #fff 64%);
+  width: min(24rem, calc(100vw - 32px));
+  padding: 24px;
+  background: linear-gradient(145deg, #f5f8ff, #fff 70%);
 }
-.profile-contact h2 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
-.profile-contact p { margin: 12px 0 20px; line-height: 1.55; }
-.profile-contact .modal-actions { align-items: center; justify-content: space-between; }
-.profile-contact a { text-decoration: none; }
+.profile-contact h2 { margin: 0; font-size: 1.15rem; line-height: 1.5; font-weight: 500; }
+.profile-contact h2 :is(strong, a) { color: #2455bd; font-weight: 650; }
+.profile-contact h2 a { text-decoration: underline; text-underline-offset: .18em; }
 @media (prefers-reduced-motion: no-preference) {
   .profile-contact[open] { animation: profile-contact-enter 160ms ease-out both; }
   .profile-contact[open].closing { animation: profile-contact-exit 120ms ease-in both; }
