@@ -127,7 +127,12 @@ onmessage = async ({ data }) => {
           cursor += match.index + match[0].length;
         }
       }
-      db.run(sql);
+      if (data.tables.readResult) {
+        assertReadOnlySql(sql);
+        db.run('PRAGMA query_only=ON');
+      } else {
+        db.run(sql);
+      }
       if (data.tables.assertions) {
         for (const assertion of data.tables.assertions) {
           const stmt = db.prepare(assertion.sql);
@@ -140,7 +145,7 @@ onmessage = async ({ data }) => {
           } finally { stmt.free(); }
         }
       }
-      const check = db.prepare(data.tables.inspect);
+      const check = db.prepare(data.tables.readResult ? sql : data.tables.inspect);
       const columns = check.getColumnNames();
       const rows = [];
       while (rows.length <= 200 && check.step()) rows.push(check.get());
