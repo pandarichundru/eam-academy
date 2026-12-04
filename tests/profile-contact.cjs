@@ -54,10 +54,12 @@ async function run() {
     }
     await page.locator('[data-select-profile]').first().click();
     await page.locator('#profileMenuBtn').click();
+    const editActions = page.getByRole('menuitem', { name: /^(edit|update) profile$/i });
+    assert.deepEqual(await editActions.allTextContents(), ['Edit Profile']);
     await check(page.locator('#menuCreateProfile'), 'javascript:void(0)');
     for (const [id, value] of [
       ['menuEditProfile', 'mailto:owner@example.test'],
-      ['menuUpdateProfile', 'https://example.test/contact'],
+      ['menuEditProfile', 'https://example.test/contact'],
       ['menuDeleteProfile', 'tel:+12025550100']
     ]) await check(page.locator('#' + id), value, value);
     await page.locator('#menuMyProgress').click();
