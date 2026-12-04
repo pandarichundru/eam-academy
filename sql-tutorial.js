@@ -2489,6 +2489,21 @@ const tutorialGuides = [
     sandbox: {setup: "CREATE TABLE stock(part TEXT PRIMARY KEY NOT NULL, qty INTEGER NOT NULL CHECK(qty>=0)); INSERT INTO stock VALUES ('SEAL',2);", inspect: 'SELECT part,qty FROM stock ORDER BY part'}
   },
   {
+    id: 'tsql-batch-variables', walkthrough: true, level: 'Advanced',
+    module: 'SQL Server and T-SQL', minutes: 8,
+    walkthroughLabel: 'SQL Server · SSMS or sqlcmd · inventory quantities supplied in the script',
+    title: 'Carry a stock quantity through a T-SQL batch',
+    outcome: 'Declare a local variable, update its value, and identify where its scope ends.',
+    context: 'A storekeeper starts with eight seals and issues three. Trace this script in one query window. SSMS or sqlcmd sends each group of statements between GO separators to SQL Server as a batch.',
+    inputs: [['Stock movement', ['Part','Opening quantity','Issued quantity'], [['SEAL',8,3]]]],
+    sql: 'DECLARE @on_hand int = 8;\nSET @on_hand = @on_hand - 3;\nSELECT @on_hand AS remaining;\nGO\nSELECT @on_hand AS carried_forward;',
+    lines: ['DECLARE gives the variable its type and starting value. SET subtracts three. The first SELECT returns one row with remaining = 5.',
+      'The semicolons finish individual statements. GO tells the client to submit the batch. The next SELECT starts a new batch and fails because @on_hand has no declaration there.'],
+    question: 'The second SELECT must use the quantity calculated above, including any change to the issued quantity. Which edit achieves that?',
+    choices: ['Declare @on_hand as int after GO and leave it unassigned.', 'Move GO below the second SELECT so both reads share the declaration.', 'Keep GO and reconnect to the same database before the second SELECT.'],
+    correct: 1, retryHint: 'Find the batch containing the declaration. Both reads need access to the calculated value.'
+  },
+  {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
     title: 'Why did joining work orders, activities and labor double my total?',
     outcome: 'Identify the multiplying join and reconcile booked hours to their source.',
@@ -2528,7 +2543,7 @@ function guidePage(g) {
     .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
   if (g.walkthrough) {
     return H('SQL Tutorial · '+g.module, g.title, g.outcome) +
-      '<p>'+A('sql-tutorial','All lessons')+' · SQL Server · illustrative inventory data · two-session walkthrough</p><p>'+E(g.context)+'</p>' +
+      '<p>'+A('sql-tutorial','All lessons')+' · '+E(g.walkthroughLabel || 'SQL Server · illustrative inventory data · two-session walkthrough')+'</p><p>'+E(g.context)+'</p>' +
       g.inputs.map(([title,columns,rows])=>'<h2>'+E(title)+'</h2>'+table(columns,rows)).join('') +
       '<pre>'+E(g.sql)+'</pre><ul>'+g.lines.map(line=>'<li>'+E(line)+'</li>').join('')+'</ul>' +
       '<fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset>' +
@@ -2552,7 +2567,7 @@ function wireGuide(g, current) {
     $('gradeGuide').onclick = () => {
       const passed = guideState(g.id).choice === g.correct;
       if (passed) saveGuide(g.id,{passed:true});
-      $('guideFeedback').textContent = passed ? 'Skill check passed.' : 'Trace what each session holds or can see, then try again.';
+      $('guideFeedback').textContent = passed ? 'Skill check passed.' : (g.retryHint || 'Trace what each session holds or can see, then try again.');
     };
     return;
   }
