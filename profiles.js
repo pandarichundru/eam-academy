@@ -185,7 +185,7 @@
   // Optional Supabase REST sync (requires learner_profiles table)
   // SQL: create table learner_profiles (profile_id text primary key, state jsonb not null default '{}', updated_at timestamptz not null default now());
   const syncTimers = new Map(), queues = new Map(), statuses = new Map();
-  const draftKeys = new Set(['notes','practiceDrafts','workspaceDrafts','feynmanDrafts']);
+  const draftKeys = new Set(['notes','practiceDrafts','workspaceDrafts','feynmanDrafts','tutorialGuides']);
   const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   function mergeState(base, local, remote, conflicts) {

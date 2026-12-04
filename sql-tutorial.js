@@ -3214,7 +3214,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "SQL Server and T-SQL",
     "minutes": 8,
-    "outcome": "Which source should feed the stock update?",
+    "outcome": "Choose a stock update that aggregates every inserted line by part.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "One INSERT adds (P1,2), (P1,3), (P2,4). The trigger must increase each part’s balance once.",
@@ -3237,7 +3237,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "SQL Server and T-SQL",
     "minutes": 8,
-    "outcome": "How should this procedure, which owns the transaction, leave CATCH?",
+    "outcome": "Choose a rollback and error propagation strategy for an uncommittable transaction.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A receipt and its ledger entry form one transaction. Control reaches CATCH with XACT_STATE() = -1.",
@@ -3260,7 +3260,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "SQL Server and T-SQL",
     "minutes": 8,
-    "outcome": "How should the report build its statement?",
+    "outcome": "Distinguish an approved identifier from a bound input value.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A report accepts an organization value and a sort column. The product permits only DueDate or JobId as the sort key.",
@@ -3283,7 +3283,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "SQL Server and T-SQL",
     "minutes": 8,
-    "outcome": "Which inventory preserves the strength of each observation?",
+    "outcome": "Classify declared, observed and unverified object dependencies.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A catalog entry connects report_view to job. A captured query reads stock. A comment mentions old_stock.",
@@ -3306,7 +3306,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "Which operation should you investigate first?",
+    "outcome": "Locate the join that first multiplies rows in a plan.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Illustrative actual plan: job filter emits 12 rows as expected. Joining activities emits 480 where the report expects 24. The final aggregate emits 12.",
@@ -3329,7 +3329,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "Which candidate deserves a measured trial?",
+    "outcome": "Order index keys for an equality filter followed by a date range.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A large work-order table is filtered by Org = @org and DueAt >= @start AND DueAt < @end. Each organization has a long history.",
@@ -3352,7 +3352,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "Where should diagnosis start?",
+    "outcome": "Locate the first estimate error and identify statistics to inspect.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Illustrative actual plan, one execution per operator: site filter estimated 10 rows and returned 12000. The next join estimated 20 and returned 24000.",
@@ -3375,7 +3375,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "Which pair of strategies is plausible?",
+    "outcome": "Relate join algorithms to input size and indexed access.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Eight selected jobs probe an indexed booking key. Another report matches two large, unsorted inputs on equality.",
@@ -3398,7 +3398,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "What should be investigated in each case?",
+    "outcome": "Distinguish type conversion costs from parameter-sensitive plans.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Plan A converts an indexed text asset code to int during comparison. Plan B compares matching types but reads 2 rows for one site and 500000 for another.",
@@ -3421,7 +3421,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Performance and debugging",
     "minutes": 8,
-    "outcome": "Can the candidate replace the baseline?",
+    "outcome": "Reconcile duplicate counts before comparing execution costs.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "For identical parameters, baseline median reads are 9200 and candidate reads are 800. The candidate drops a second labor booking worth the same amount as the first.",
@@ -3444,7 +3444,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "Which design fits?",
+    "outcome": "Choose least-privilege execution and an attributable audit trail.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A planner needs one approved status transition. Auditors need to establish who changed which order, when, and from what prior value.",
@@ -3467,7 +3467,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "Which reconciliation is correct?",
+    "outcome": "Balance accepted, duplicate and rejected receipt counts.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Three source lines arrive: R1 with 4 pieces, duplicate R1 with 4 pieces, and R2 with quantity abc. Each source line needs a disposition.",
@@ -3490,7 +3490,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "How can the pipeline handle both conditions?",
+    "outcome": "Select a replay-safe key and checkpoint for late arrivals.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A receipt effective Monday reaches the source on Thursday. Wednesday’s load already completed. Processing may restart after target commit.",
@@ -3513,7 +3513,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "Which time filters matter?",
+    "outcome": "Distinguish a business-effective date from the date a change became known.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "On April 8 a planner records a correction effective April 1. A report asks what staff knew on April 5 about the April 3 assignment.",
@@ -3536,7 +3536,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "Which rollout protects existing clients and records?",
+    "outcome": "Sequence a compatible backfill, writer change and constraint rollout.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "Old clients omit the new priority field. Existing jobs have missing priorities and the application cannot stop during rollout.",
@@ -3559,7 +3559,7 @@ const tutorialGuides = [
     "level": "Advanced",
     "module": "Production SQL",
     "minutes": 8,
-    "outcome": "Which rehearsal demonstrates recovery?",
+    "outcome": "Validate a point-in-time restore against independent controls.",
     "walkthrough": true,
     "walkthroughLabel": "SQL Server · illustrative maintenance scenario · diagnostic walkthrough",
     "context": "A full backup at midnight and an intact log chain cover an accidental deletion at 14:03. The recovery target is immediately before deletion.",
@@ -3582,7 +3582,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "One receipt contains two entries for the same part with quantities 2 and 3.",
+    "outcome": "Identify the key and position of each expanded array element.",
+    "context": "One receipt contains two entries for the same part with quantities 2 and 3.",
     "reference": true,
     "sql": "",
     "explanation": "Expanding the array produces two receipt-line rows. Preserve the receipt key and array index before totaling five pieces. SQL Server OPENJSON can expose each array element and its key."
@@ -3593,7 +3594,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "<Receipt xmlns=\"urn:eam\"><Qty>3</Qty></Receipt>",
+    "outcome": "Match XML elements using their namespace URI.",
+    "context": "<Receipt xmlns=\"urn:eam\"><Qty>3</Qty></Receipt>",
     "reference": true,
     "sql": "",
     "explanation": "Bind a query prefix to urn:eam and use that prefix on Receipt and Qty in the XML path. Matching local spelling alone misses elements in this namespace."
@@ -3604,7 +3606,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "A crew wants assets within 500 metres. Coordinates are latitude and longitude.",
+    "outcome": "Check the coordinate system and distance units before comparing assets.",
+    "context": "A crew wants assets within 500 metres. Coordinates are latitude and longitude.",
     "reference": true,
     "sql": "",
     "explanation": "Use a suitable geographic reference system and verify the distance unit associated with its SRID. A planar distance between degree coordinates cannot be interpreted directly as metres."
@@ -3615,7 +3618,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "A technician searches descriptions for a word form. Another searches for the middle of a serial code.",
+    "outcome": "Choose full-text matching or a literal substring predicate.",
+    "context": "A technician searches descriptions for a word form. Another searches for the middle of a serial code.",
     "reference": true,
     "sql": "",
     "explanation": "Use a configured full-text index and language rules for word or inflection searches. For a literal substring, choose a substring predicate and measure its access cost. Punctuation can split a serial code into tokens."
@@ -3626,7 +3630,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "Five years of readings are partitioned by month. A report sums one measure over the last month.",
+    "outcome": "Distinguish partition elimination from column-oriented storage.",
+    "context": "Five years of readings are partitioned by month. A report sums one measure over the last month.",
     "reference": true,
     "sql": "",
     "explanation": "A compatible date predicate can eliminate partitions. Columnstore can reduce the columns read and compress analytical data. Inspect both effects separately in the plan."
@@ -3637,7 +3642,8 @@ const tutorialGuides = [
     "level": "Specialist",
     "module": "Optional specialist reference",
     "minutes": 4,
-    "outcome": "Two labor bookings belong to one activity. Its asset changes department after the bookings.",
+    "outcome": "Define an additive booking fact at a single grain.",
+    "context": "Two labor bookings belong to one activity. Its asset changes department after the bookings.",
     "reference": true,
     "sql": "",
     "explanation": "Store one fact per booking with hours and cost at that grain. Join to the dimension version effective at the booking time to preserve historical department attribution. Joining every historical version multiplies facts."
@@ -3669,11 +3675,68 @@ const schemaProbes = {
     rows: [['Normal']], message:'The new required column must supply Normal when a later insert omits it.'
   }
 };
+const projectChecks = {
+  'project-asset-family': {
+    lessons: ['recursive-equipment','hierarchy-paths'],
+    change: "INSERT INTO edge VALUES ('A','S','T'),('A','T','U'),('B','U','Z');",
+    rows: [['M'],['P'],['S'],['T'],['U']],
+    criterion: 'Follow deeper descendants in A without duplicates or crossing organizations.'
+  },
+  'project-backlog': {
+    lessons: ['null-filters','status-share'],
+    change: "INSERT INTO job VALUES(6,'Repair','Held','2026-05-08'),(7,'Repair','Open',NULL),(8,'PM','Open','2026-05-11');",
+    rows: [['PM',3,1,1],['Repair',3,1,1]],
+    criterion: 'Recount held, undated and future jobs using the same cutoff.'
+  },
+  'project-repair-cost': {
+    lessons: ['outer-predicate','reconcile-labor'],
+    change: "INSERT INTO issue VALUES(101,1,2,100),(102,1,9,500); INSERT INTO task VALUES(101,3);",
+    rows: [[1,4,12000,1200,13200],[2,1,4000,0,4000],[3,0,0,0,0]],
+    criterion: 'Include new charges and empty activities without multiplying labor or mixing jobs.'
+  },
+  'project-availability': {
+    lessons: ['merged-downtime','reliability-exposure'],
+    change: "INSERT INTO outage VALUES(10,14); INSERT INTO failure VALUES(5,1,6);",
+    rows: [[6,1.5,3]],
+    criterion: 'Clip overlapping outages and recompute both averages after another completed repair.'
+  },
+  'project-purchase-receipts': {
+    lessons: ['row-grain','outer-reconcile'],
+    change: "INSERT INTO receipt VALUES('R4',1,1),('R4',1,1),('R5',2,1);",
+    rows: [[1,20,16,4],[2,5,4,1]],
+    criterion: 'Count distinct events even when quantities match and update each line independently.'
+  }
+};
+
+function gradeMatches(result, columns, rows) {
+  return !result.truncated &&
+    JSON.stringify(result.columns.map(c=>c.toLowerCase())) === JSON.stringify(columns.map(c=>c.toLowerCase())) &&
+    JSON.stringify(result.rows) === JSON.stringify(rows);
+}
+
+function preparation(g) {
+  const check = projectChecks[g.id];
+  const previous = tutorialGuides[tutorialGuides.indexOf(g)-1];
+  const ids = check ? check.lessons : previous && !g.reference ? [previous.id] : [];
+  const links = ids.map(id=>A('sql-tutorial/'+guideRoute(id), tutorialGuides.find(l=>l.id===id).title));
+  const source = g.reference || g.walkthrough
+    ? '<p><a href="https://learn.microsoft.com/en-us/sql/t-sql/language-reference">Microsoft Transact-SQL reference</a></p>'
+    : '<p><a href="https://www.sqlite.org/lang_select.html">SQLite SELECT reference</a></p>';
+  const intro = links.length ? '<p>Recommended preparation · '+links.join(' · ')+'</p>' : '';
+  if (!check) return source + intro;
+  return source + intro + '<h2>Project rubric · 3 points required</h2><ol><li>Match the requested headings, values and row order.</li><li>Pass a second dataset. '+E(check.criterion)+'</li><li>Answer the interpretation question correctly.</li></ol>' +
+    (guideState(g.id).needsRecheck ? '<p>Run Check my answer again for certificate credit under the new rubric.</p>' : '');
+}
+
 function guideState(id) {
-  return read('tutorialGuides', {})[id] || {};
+  const state = read('tutorialGuides', {})[id] || {};
+  if (projectChecks[id] && state.passed && state.rubricVersion !== 2) {
+    return {...state, passed:false, needsRecheck:true};
+  }
+  return state;
 }
 function saveGuide(id, changes) {
-  write('tutorialGuides', {...read('tutorialGuides', {}), [id]: {...guideState(id), ...changes}});
+  write('tutorialGuides', {...read('tutorialGuides', {}), [id]: {...read('tutorialGuides', {})[id], ...changes}});
 }
 const tutorialProjects = [
   {
@@ -4029,7 +4092,7 @@ function moduleProgress() {
 function guideRoute(id) { return id === 'like-patterns' ? 'guided-like-patterns' : id; }
 function guideIndex() {
   const historical = readingHistory();
-  const completed = tutorialGuides.filter(g => guideState(g.id).passed).length;
+  const completed = tutorialGuides.filter(g => !g.reference && guideState(g.id).passed === true).length;
   const resume = [...tutorialGuides,...tutorialProjects].find(g=>g.id===read('sqlTutorialResume',''));
   const projects = '<section class="section tut-section"><h2>EAM project practice</h2><div class="grid">'+
     tutorialProjects.map(g=>'<a class="tile tut-card" data-tut-search="'+E((g.title+' '+g.practice).toLowerCase())+'" href="#sql-tutorial/'+g.id+'"><h3>'+E(g.title)+'</h3><p>'+E(g.outcome)+'</p><small>'+(guideState(g.id).passed?'Skill check passed':'Open project')+'</small></a>').join('')+'</div></section>';
@@ -4074,19 +4137,19 @@ function guidePage(g) {
     .filter(([lesson]) => lesson)
     .map(([lesson, label]) => A('sql-tutorial/' + guideRoute(lesson.id), label + ' · ' + lesson.title));
   if (g.reference) {
-    return H('SQL Tutorial · Optional specialist reference', g.title, g.outcome) +
-      '<p>SQL Server · illustrative maintenance scenario</p><p>'+E(g.explanation)+'</p><p>'+A('sql-tutorial','All lessons')+'</p>' +
+    return H('SQL Tutorial · Optional specialist reference', g.title, g.outcome) + preparation(g) +
+      '<p>SQL Server · illustrative maintenance scenario</p><p>'+E(g.context)+'</p><p>'+E(g.explanation)+'</p><p>'+A('sql-tutorial','All lessons')+'</p>' +
       practiceEditor(g,true)+'<nav aria-label="Specialist references">'+links.join(' · ')+'</nav>';
   }
   if (g.walkthrough) {
-    return H('SQL Tutorial · '+g.module, g.title, g.outcome) +
+    return H('SQL Tutorial · '+g.module, g.title, g.outcome) + preparation(g) +
       '<p>'+A('sql-tutorial','All lessons')+' · '+E(g.walkthroughLabel || 'SQL Server · illustrative inventory data · two-session walkthrough')+'</p><p>'+E(g.context)+'</p>' +
       g.inputs.map(([title,columns,rows])=>'<h2>'+E(title)+'</h2>'+table(columns,rows)).join('') +
-      '<pre>'+E(g.sql)+'</pre><ul>'+g.lines.map(line=>'<li>'+E(line)+'</li>').join('')+'</ul>' +
+      (g.sql ? '<pre>'+E(g.sql)+'</pre><ul>'+g.lines.map(line=>'<li>'+E(line)+'</li>').join('')+'</ul>' : '') +
       '<fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset>' +
       '<button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p>'+practiceEditor(g,true)+'<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>';
   }
-  return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
+  return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + preparation(g) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
     (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect || 'Read the submitted query result.')+'</pre></details>' : '') +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
@@ -4107,7 +4170,10 @@ function wireGuide(g, current) {
     document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
     $('gradeGuide').onclick = () => {
       const passed = guideState(g.id).choice === g.correct;
-      if (passed) saveGuide(g.id,{passed:true});
+      if (passed) {
+        saveGuide(g.id,{passed:true});
+        window.EAMCertificates?.checkAndIssueCertificates({notify:true,origin:$('gradeGuide')});
+      }
       $('guideFeedback').textContent = passed ? 'Skill check passed. '+(g.explanation || '') : (g.retryHint || 'Trace what each session holds or can see, then try again.');
     };
     return;
@@ -4128,12 +4194,32 @@ function wireGuide(g, current) {
     const feedback = $('guideFeedback'), button = $('gradeGuide');
     button.disabled = true;
     try {
-      const result = await runTrainingQuery($('guideAnswer').value, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox && {...g.sandbox,probe:schemaProbes[g.id]});
+      const sql = $('guideAnswer').value;
+      const choice = guideState(g.id).choice;
+      const check = projectChecks[g.id];
+      const result = await runTrainingQuery(sql, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox && {...g.sandbox,probe:schemaProbes[g.id]});
       if (current !== generation) return;
-      const matches = !result.truncated && JSON.stringify(result.columns.map(c=>c.toLowerCase()))===JSON.stringify(g.answer[0].map(c=>c.toLowerCase())) && JSON.stringify(result.rows)===JSON.stringify(g.answer[1]);
-      if (!matches) feedback.textContent='Compare the column headings, values, row count and order with the requested output.';
-      else if (guideState(g.id).choice !== g.correct) feedback.textContent='Your query returned the requested result. Revisit the knowledge check.';
-      else {saveGuide(g.id,{passed:true}); feedback.textContent='Skill check passed.';}
+      const matches = gradeMatches(result, ...g.answer);
+      let changedMatches = true;
+      if (check) {
+        const changed = await runTrainingQuery(sql, 'tutorial-sandbox', {...g.sandbox, setup:g.sandbox.setup+' '+check.change});
+        if (current !== generation) return;
+        changedMatches = gradeMatches(changed,g.answer[0],check.rows);
+      }
+      if (sql !== $('guideAnswer').value || choice !== guideState(g.id).choice) {
+        feedback.textContent = 'Your answer changed. Check it again.';
+        return;
+      }
+      const correct = choice === g.correct;
+      const score = check ? Number(matches)+Number(changedMatches)+Number(correct)+'/3 · ' : '';
+      if (!matches) feedback.textContent=score+'Compare the column headings, values, row count and order with the requested output.';
+      else if (!changedMatches) feedback.textContent=score+'Changed dataset failed. '+check.criterion;
+      else if (!correct) feedback.textContent=score+'Revisit the knowledge check.';
+      else {
+        saveGuide(g.id,check ? {passed:true,rubricVersion:2} : {passed:true});
+        feedback.textContent=score+'Skill check passed.';
+        window.EAMCertificates?.checkAndIssueCertificates({notify:true,origin:button});
+      }
     } catch(error) {feedback.textContent=error.message;} finally {button.disabled=false;}
   };
 }
