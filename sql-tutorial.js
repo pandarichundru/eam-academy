@@ -2443,7 +2443,7 @@ const tutorialGuides = [
     ]}
   },
   {
-    id: 'transaction-isolation', level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
+    id: 'transaction-isolation', walkthrough: true, level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
     title: 'Read a stable snapshot', outcome: 'Explain isolation with a labeled two-session walkthrough and compare engine behavior carefully.',
     context: 'Two-session walkthrough (conceptual; not executed). Session A reads quantity 8. Session B changes it to 6 and commits. A reads again. Depending on engine, isolation level, and snapshot rules, A may see a stable prior version, a newer commit, or a wait. SQLite output cannot establish SQL Server behavior. SQL Server READ_COMMITTED_SNAPSHOT and SNAPSHOT have distinct scope and conflict rules.',
     inputs: [['Session A — conceptual', ['Step','Action'], [['1','BEGIN; SELECT qty FROM stock WHERE part=\'SEAL\'; → 8'],['3','SELECT again; depends on configured isolation'],['4','COMMIT;']]]],
@@ -2455,10 +2455,10 @@ const tutorialGuides = [
     practice: 'Write a two-session schedule in comments, label A and B, mark commits, and qualify visibility by isolation.', hint: 'This is conceptual; keep vendor-specific outcomes qualified.',
     solution: "-- A: BEGIN; SELECT qty FROM stock WHERE part='SEAL';\n-- B: UPDATE stock SET qty=qty-2 WHERE part='SEAL'; COMMIT;\n-- A: SELECT qty FROM stock WHERE part='SEAL'; COMMIT;",
     answer: [['Claim','Evidence'], [['Two labeled sessions','Schedule names A and B'],['Engine-specific visibility','Qualified, not inferred from SQLite']]],
-    question: 'What can this sandbox prove about SQL Server isolation?', choices: ['Nothing by itself','The exact SQL Server result'], correct: 0
+    question: "Session A reads 8. Session B commits 6. What does A’s second read see under SQL Server READ COMMITTED with READ_COMMITTED_SNAPSHOT ON, compared with SNAPSHOT in the same transaction?", choices: ["6 under both modes","6 under statement-level versioning and 8 under transaction-level SNAPSHOT","8 under both modes"], correct: 1
   },
   {
-    id: 'transaction-locking', level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
+    id: 'transaction-locking', walkthrough: true, level: 'Advanced', module: 'Transactions and concurrency', minutes: 14,
     title: 'Reason about locks, waits, and deadlocks', outcome: 'Identify a blocking wait, a deadlock cycle, and a safe retry boundary.',
     context: 'Two-session walkthrough (conceptual; not executed). Blocking occurs when a session waits for a resource held incompatibly by another. A deadlock is a cycle of waits; an engine selects a victim. SQLite has different database-file locking behavior. SQL Server lock modes, resources, escalation, and deadlock detection depend on workload and configuration. SQLite output is not evidence of SQL Server locking.',
     inputs: [['Two-session schedule', ['Session','Action'], [['A','BEGIN; update row 1; hold transaction'],['B','BEGIN; update row 1; waits (blocking)'],['A','COMMIT; B can continue'],['A then B','Opposite resource order can form a deadlock cycle']]]],
@@ -2470,7 +2470,7 @@ const tutorialGuides = [
     practice: 'Annotate the schedule to mark the wait, cycle, and retry boundary.', hint: 'Retry the transaction boundary, not an isolated statement.',
     solution: '-- A: BEGIN; UPDATE item SET value=value+1 WHERE id=1;\n-- B: BEGIN; UPDATE item SET value=value+1 WHERE id=2;\n-- A requests id=2 (waits on B); B requests id=1 (cycle).\n-- Engine aborts a victim; clean up, then retry the complete safe unit with bounded backoff.',
     answer: [['Checkpoint','Required evidence'], [['Wait','One session waits on another resource'],['Cycle','A waits for B and B waits for A'],['Retry','Whole transaction after cleanup']]],
-    question: 'A deadlock victim should generally retry what?', choices: ['The whole safe transaction','Only the final SQL statement'], correct: 0
+    question: "A holds row 1 and waits for row 2. B holds row 2 and requests row 1. If SQL Server rolls back B as the deadlock victim, what should B retry?", choices: ["Only the update to row 1","Both updates as one transaction after bounded backoff","Wait for A while retaining its original locks"], correct: 1
   },
   {
     id: 'transaction-retry', level: 'Advanced', module: 'Transactions and concurrency', minutes: 12,
@@ -2526,6 +2526,14 @@ function guidePage(g) {
   const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
     .filter(([lesson]) => lesson)
     .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
+  if (g.walkthrough) {
+    return H('SQL Tutorial · '+g.module, g.title, g.outcome) +
+      '<p>'+A('sql-tutorial','All lessons')+' · SQL Server · illustrative inventory data · two-session walkthrough</p><p>'+E(g.context)+'</p>' +
+      g.inputs.map(([title,columns,rows])=>'<h2>'+E(title)+'</h2>'+table(columns,rows)).join('') +
+      '<pre>'+E(g.sql)+'</pre><ul>'+g.lines.map(line=>'<li>'+E(line)+'</li>').join('')+'</ul>' +
+      '<fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset>' +
+      '<button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p><nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>';
+  }
   return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
     (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect)+'</pre></details>' : '') +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
@@ -2539,6 +2547,15 @@ function wireGuide(g, current) {
   if (typeof prior === 'number') requestAnimationFrame(() => {
     if (current === generation) { window.scrollTo({top:prior, behavior:'instant'}); saveGuide(g.id,{returnY:null}); }
   });
+  if (g.walkthrough) {
+    document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
+    $('gradeGuide').onclick = () => {
+      const passed = guideState(g.id).choice === g.correct;
+      if (passed) saveGuide(g.id,{passed:true});
+      $('guideFeedback').textContent = passed ? 'Skill check passed.' : 'Trace what each session holds or can see, then try again.';
+    };
+    return;
+  }
   if (g.sandbox) {
     $('runSandboxExample').onclick = async () => {
       const output = $('sandboxResult');
