@@ -868,6 +868,23 @@ window.SQL_TUTORIAL = {
 // Guided lessons have stable destinations independent of the legacy certificate track.
 const tutorialGuides = [
   {
+    id: 'maintenance-log', level: 'Beginner', minutes: 5,
+    title: 'From a maintenance log to a database',
+    outcome: 'Find one work order in a stored log using its number.',
+    context: 'When a technician writes “101, pump, open,” those recorded facts are data. A database keeps organized collections of facts. An engine is the software that reads them. SQL is the language we use to ask the engine a question. Here the question is: which asset is on work order 101?',
+    inputs: [['Two entries from the work log', ['EVT_CODE','EVT_OBJECT'], [[101,'PUMP-001'],[102,'MOTOR-001']]]],
+    prediction: 'Follow entry 101 across the log. Which asset will appear?',
+    sql: 'SELECT EVT_OBJECT\nFROM R5EVENTS\nWHERE EVT_CODE = 101',
+    lines: ['SELECT asks for the asset code.', 'FROM names the stored work log.', 'WHERE keeps the entry numbered 101.'],
+    expected: [['EVT_OBJECT'],[['PUMP-001']]],
+    mistake: 'Selecting EVT_CODE prints 101. To identify the asset, request EVT_OBJECT.',
+    practice: 'Find the asset on work order 102. Return the EVT_OBJECT column.',
+    hint: 'Change the number after the equals sign.',
+    solution: 'SELECT EVT_OBJECT FROM R5EVENTS WHERE EVT_CODE = 102',
+    answer: [['EVT_OBJECT'],[['MOTOR-001']]],
+    question: 'Which part reads the stored log and carries out your request?', choices: ['The asset code','The database engine'], correct: 1
+  },
+  {
     id: 'first-select', level: 'Beginner', minutes: 8,
     title: 'What is a table, and how do I read my first SELECT result?',
     outcome: 'Return two columns and explain what one result row represents.',
@@ -883,6 +900,74 @@ const tutorialGuides = [
     solution: "SELECT OBJ_DESC, OBJ_CODE FROM R5OBJECTS WHERE OBJ_ORG = 'PLANT01' AND OBJ_CODE IN ('MOTOR-001','PUMP-001') ORDER BY OBJ_CODE",
     answer: [['OBJ_DESC','OBJ_CODE'],[['Drive motor','MOTOR-001'],['Cooling water pump','PUMP-001']]],
     question: 'What happened to the organization column?', choices: ['It was removed from the database.', 'It remains in the table and was omitted from the result.'], correct: 1
+  },
+  {
+    id: 'row-grain', level: 'Beginner', minutes: 7,
+    title: 'What does one row represent?',
+    outcome: 'Identify two distinct tasks recorded under one work order.',
+    context: 'A job card can list several tasks. The grain of a table tells you what one row describes. Here each row describes one activity on a work order. Read the order number and activity number together to identify the task.',
+    inputs: [['Activity excerpt', ['ACT_EVENT','ACT_ACT','ACT_TRADE'], [[101,10,'MECHANICAL'],[101,20,'ELECTRICAL']]]],
+    prediction: 'How many tasks belong to 101? How many work orders do those tasks describe?',
+    sql: 'SELECT ACT_EVENT, ACT_ACT\nFROM R5ACTIVITIES\nWHERE ACT_EVENT = 101\nORDER BY ACT_ACT',
+    lines: ['Request both identifying numbers.', 'Read the activity list.', 'Keep tasks on order 101.', 'List them by activity number.'],
+    expected: [['ACT_EVENT','ACT_ACT'],[[101,10],[101,20]]],
+    mistake: 'Counting these rows as two work orders counts the same job twice. Count them as tasks.',
+    practice: 'For order 101 return ACT_ACT and ACT_TRADE, in activity-number order.',
+    hint: 'Keep the same clauses and replace the two selected names.',
+    solution: 'SELECT ACT_ACT, ACT_TRADE FROM R5ACTIVITIES WHERE ACT_EVENT = 101 ORDER BY ACT_ACT',
+    answer: [['ACT_ACT','ACT_TRADE'],[[10,'MECHANICAL'],[20,'ELECTRICAL']]],
+    question: 'What does the second row represent?', choices: ['Another task on order 101','A second work order'], correct: 0
+  },
+  {
+    id: 'query-parts', level: 'Beginner', minutes: 6,
+    title: 'Read a query from its parts',
+    outcome: 'Predict which record a filter keeps and which value the query displays.',
+    context: 'Imagine pointing at a line on a job sheet, then reading its status aloud. SQL lets you use one column to find a line and another to answer the question.',
+    inputs: [['Work-order excerpt',['EVT_CODE','EVT_STATUS'],[[101,'Open'],[102,'Closed']]]],
+    prediction: 'Which line survives the test for order 102? Which word will you see?',
+    sql: 'SELECT EVT_STATUS\nFROM R5EVENTS\nWHERE EVT_CODE = 102',
+    lines: ['SELECT specifies what to display.', 'FROM supplies the job sheet.', 'WHERE tests each order number. Only 102 contributes its status.'],
+    expected: [['EVT_STATUS'],[['Closed']]],
+    mistake: 'Filtering EVT_STATUS = 102 compares the status with an order number and finds no match. Apply the test to EVT_CODE.',
+    practice: 'Return the status of order 101 using its number.',
+    hint: 'Keep the output column. Change the filter value.',
+    solution: 'SELECT EVT_STATUS FROM R5EVENTS WHERE EVT_CODE = 101',
+    answer: [['EVT_STATUS'],[['Open']]],
+    question: 'Which clause chooses the source table?', choices: ['WHERE','FROM','SELECT'], correct: 1
+  },
+  {
+    id: 'result-headings', level: 'Beginner', minutes: 6,
+    title: 'Choose columns and name the result',
+    outcome: 'Give two result columns readable headings in the requested order.',
+    context: 'A planner wants a short job slip with headings anyone can read. An alias is a temporary name for a column in a result. AS introduces that name.',
+    inputs: [['Job slip source',['EVT_CODE','EVT_OBJECT'],[[101,'PUMP-001']]]],
+    prediction: 'Which value will sit under asset? What will the second heading say?',
+    sql: 'SELECT EVT_OBJECT AS asset, EVT_CODE AS work_order\nFROM R5EVENTS\nWHERE EVT_CODE = 101',
+    lines: ['Place the asset first and label the number work_order.', 'Read the work-order table.', 'Print the slip for order 101.'],
+    expected: [['asset','work_order'],[['PUMP-001',101]]],
+    mistake: 'Swapping the aliases labels the pump code as a work order. Keep each alias immediately after its source.',
+    practice: 'For order 102, return its number as work_order first and its asset code as asset second.',
+    hint: 'Move each expression together with its AS label.',
+    solution: 'SELECT EVT_CODE AS work_order, EVT_OBJECT AS asset FROM R5EVENTS WHERE EVT_CODE = 102',
+    answer: [['work_order','asset'],[[102,'MOTOR-001']]],
+    question: 'What heading will a later SELECT EVT_CODE use without an alias?', choices: ['work_order','EVT_CODE'], correct: 1
+  },
+  {
+    id: 'empty-result', level: 'Beginner', minutes: 6,
+    title: 'When a result is empty',
+    outcome: 'Diagnose an empty result by testing one filter at a time.',
+    context: 'A planner looks for a closed job slip. An empty result still has column headings: the engine understood the request and found zero matching rows.',
+    inputs: [['Job status excerpt',['EVT_CODE','EVT_STATUS'],[[101,'Open'],[102,'Closed']]]],
+    prediction: 'Order 101 exists. Will its row pass both tests?',
+    sql: "SELECT EVT_CODE\nFROM R5EVENTS\nWHERE EVT_CODE = 101 AND EVT_STATUS = 'Closed'",
+    lines: ['Request the order number.', 'Read the work log.', 'AND requires both tests to pass. The number matches, but the status is Open.'],
+    expected: [['EVT_CODE'],[]],
+    mistake: 'An empty result can look like a missing order. Remove the status condition and inspect the stored status before concluding the order is missing.',
+    practice: 'Check order 101 using its number alone. Return EVT_CODE and EVT_STATUS to explain the empty result.',
+    hint: 'Display both columns and keep only the number test.',
+    solution: 'SELECT EVT_CODE, EVT_STATUS FROM R5EVENTS WHERE EVT_CODE = 101',
+    answer: [['EVT_CODE','EVT_STATUS'],[[101,'Open']]],
+    question: 'What did the original result establish?', choices: ['No row met both conditions','Order 101 is missing'], correct: 0
   },
   {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
@@ -917,11 +1002,16 @@ function guideIndex() {
 }
 function guidePage(g) {
   const s = guideState(g.id);
+  const path = tutorialGuides.filter(lesson => lesson.level === g.level);
+  const position = path.indexOf(g);
+  const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
+    .filter(([lesson]) => lesson)
+    .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
   return H('SQL Tutorial · '+g.level, g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · Synthetic Workspace · SQLite</p><p>'+E(g.context)+'</p>' +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
     '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
-    '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p><section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>';
+    '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p><section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
 }
 function wireGuide(g, current) {
   const launch = document.querySelector('a[href="#sql/tutorial-' + g.id + '"]');
