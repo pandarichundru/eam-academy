@@ -114,6 +114,19 @@ onmessage = async ({ data }) => {
   const dataset = ['practice-0', 'practice-1'].includes(rawDataset) ? rawDataset : 'training';
   let db;
   try {
+    if (rawDataset === 'tutorial-sandbox') {
+      const engine = await initSqlJs();
+      db = new engine.Database();
+      db.run(data.tables.setup);
+      db.run(sql);
+      const check = db.prepare(data.tables.inspect);
+      const columns = check.getColumnNames();
+      const rows = [];
+      while (rows.length <= 200 && check.step()) rows.push(check.get());
+      check.free();
+      postMessage({ columns, rows: rows.slice(0, 200), truncated: rows.length > 200 });
+      return;
+    }
     assertReadOnlySql(sql);
     let loadedTables = [];
     if (isReal) {

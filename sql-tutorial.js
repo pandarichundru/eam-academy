@@ -2204,6 +2204,190 @@ const tutorialGuides = [
     correct: 1
   },
   {
+    id: "define-table",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Define a parts balance",
+    outcome: "Create a table with a key and a calculated inventory value.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["Database", "Empty"]]]],
+    prediction: "If two seals cost 30 each, what should the value column contain?",
+    sql: "CREATE TABLE balance (part TEXT PRIMARY KEY NOT NULL, qty INTEGER NOT NULL, price INTEGER NOT NULL, value INTEGER GENERATED ALWAYS AS (qty * price) STORED);\nINSERT INTO balance (part,qty,price) VALUES ('SEAL',2,30);",
+    lines: ["Define one balance row per part. Store prices in whole source currency units in this exercise.", "Supply only the input fields; SQLite calculates value."],
+    expected: [["part", "qty", "price", "value"], [["SEAL", 2, 30, 60]]],
+    mistake: "Supplying a value for the generated column causes the insert to fail.",
+    practice: "Create the same balance table. Insert three seals priced at 30 and one bearing priced at 40. Let SQLite compute both values.",
+    hint: "Name only part, qty and price in the insert.",
+    solution: "CREATE TABLE balance (part TEXT PRIMARY KEY NOT NULL, qty INTEGER NOT NULL, price INTEGER NOT NULL, value INTEGER GENERATED ALWAYS AS (qty*price) STORED); INSERT INTO balance(part,qty,price) VALUES ('SEAL',3,30),('BEARING',1,40);",
+    answer: [["part", "qty", "price", "value"], [["BEARING", 1, 40, 40], ["SEAL", 3, 30, 90]]],
+    question: "What supplies value when qty changes?",
+    choices: ["The generated expression", "The user must enter it again"],
+    correct: 0,
+    sandbox: {"setup": "", "inspect": "SELECT part,qty,price,value FROM balance ORDER BY part"}
+  },
+  {
+    id: "insert-default",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Register a job with a default status",
+    outcome: "Insert rows using SQLite’s generated integer key and a column default.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "Which status and number will the next job receive?",
+    sql: "INSERT INTO job DEFAULT VALUES;",
+    lines: ["Omit both columns. SQLite assigns an integer key and uses the declared status default."],
+    expected: [["id", "status"], [[101, "Open"], [102, "Closed"], [103, "Open"]]],
+    mistake: "Inserting an explicit NULL status breaks NOT NULL. Omit the column to apply its default.",
+    practice: "Add two jobs in order. Let the first take its default status and give the second the status Held. Let SQLite assign both identifiers.",
+    hint: "Use two INSERT statements.",
+    solution: "INSERT INTO job DEFAULT VALUES; INSERT INTO job(status) VALUES ('Held');",
+    answer: [["id", "status"], [[101, "Open"], [102, "Closed"], [103, "Open"], [104, "Held"]]],
+    question: "Does this SQLite key promise the same numbering behavior as a vendor sequence?",
+    choices: ["Yes", "No; sequence and identity rules depend on the engine"],
+    correct: 1,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status FROM job ORDER BY id"}
+  },
+  {
+    id: "scoped-update",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Close the right job",
+    outcome: "Change one identified row while preserving another.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "Which row will still be Closed after job 101 goes on hold?",
+    sql: "UPDATE job SET status='Held' WHERE id=101;",
+    lines: ["SET supplies the new status. WHERE limits the change to one job."],
+    expected: [["id", "status"], [[101, "Held"], [102, "Closed"]]],
+    mistake: "Omitting the filter puts both jobs on hold.",
+    practice: "Reopen job 102. Keep job 101 unchanged.",
+    hint: "Filter by the primary key.",
+    solution: "UPDATE job SET status='Open' WHERE id=102;",
+    answer: [["id", "status"], [[101, "Open"], [102, "Open"]]],
+    question: "What limits the affected rows?",
+    choices: ["SET", "WHERE"],
+    correct: 1,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status FROM job ORDER BY id"}
+  },
+  {
+    id: "scoped-delete",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Remove only a canceled import row",
+    outcome: "Delete one staging row using its source status.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "Which row remains after closed entries are removed?",
+    sql: "DELETE FROM job WHERE status='Closed';",
+    lines: ["Test the status of each disposable staging row and remove matching entries."],
+    expected: [["id", "status"], [[101, "Open"]]],
+    mistake: "DELETE without WHERE empties the table.",
+    practice: "Remove only the open staging row. Keep the closed row.",
+    hint: "Match the exact stored status.",
+    solution: "DELETE FROM job WHERE status='Open';",
+    answer: [["id", "status"], [[102, "Closed"]]],
+    question: "What does a filtered DELETE remove?",
+    choices: ["Matching rows", "The table definition"],
+    correct: 0,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status FROM job ORDER BY id"}
+  },
+  {
+    id: "upsert-stock",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Apply a stock snapshot twice",
+    outcome: "Use an upsert to replace a quantity when its part key already exists.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["stock", "SEAL · 2 pieces"]]]],
+    prediction: "The snapshot says five seals. Should the new balance be five or seven?",
+    sql: "INSERT INTO stock VALUES ('SEAL',5) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty;",
+    lines: ["Attempt the insert. On a duplicate part key, copy the incoming snapshot quantity."],
+    expected: [["part", "qty"], [["SEAL", 5]]],
+    mistake: "Adding incoming qty treats a snapshot as a movement and inflates the balance after a retry.",
+    practice: "Apply the same snapshot twice: SEAL has 4 pieces and BEARING has 1. After either import the stored balances must match the snapshot.",
+    hint: "Use one multi-row upsert, then repeat it.",
+    solution: "INSERT INTO stock VALUES ('SEAL',4),('BEARING',1) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty; INSERT INTO stock VALUES ('SEAL',4),('BEARING',1) ON CONFLICT(part) DO UPDATE SET qty=excluded.qty; ",
+    answer: [["part", "qty"], [["BEARING", 1], ["SEAL", 4]]],
+    question: "What does excluded.qty represent?",
+    choices: ["Previous balance", "Incoming quantity"],
+    correct: 1,
+    sandbox: {"setup": "CREATE TABLE stock(part TEXT PRIMARY KEY NOT NULL, qty INTEGER NOT NULL); INSERT INTO stock VALUES ('SEAL',2);", "inspect": "SELECT part,qty FROM stock ORDER BY part"}
+  },
+  {
+    id: "live-view",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Keep the open-job report current",
+    outcome: "Define a view whose rows track changes to its source.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "If job 101 closes after the view is created, should it still appear?",
+    sql: "CREATE VIEW open_jobs AS SELECT id FROM job WHERE status='Open'; UPDATE job SET status='Closed' WHERE id=101;",
+    lines: ["Name the filtered SELECT.", "Close the only open job. Reading the view now returns zero rows."],
+    expected: [["id"], []],
+    mistake: "CREATE TABLE AS SELECT takes a snapshot that becomes stale after later updates.",
+    practice: "Create open_jobs with one id column. Reopen job 102. The view should now show both open jobs.",
+    hint: "Create the view before changing the job.",
+    solution: "CREATE VIEW open_jobs AS SELECT id FROM job WHERE status='Open'; UPDATE job SET status='Open' WHERE id=102;",
+    answer: [["id"], [[101], [102]]],
+    question: "When is the view’s filter applied?",
+    choices: ["When the view is read", "Only at creation"],
+    correct: 0,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id FROM open_jobs ORDER BY id"}
+  },
+  {
+    id: "temporary-review",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Freeze a review list for this session",
+    outcome: "Use a temporary table to preserve a selection while the source changes.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "Which job numbers were open at the instant the snapshot was taken?",
+    sql: "CREATE TEMP TABLE review AS SELECT id FROM job WHERE status='Open'; UPDATE job SET status='Closed' WHERE id=101;",
+    lines: ["Copy the selected numbers into a connection-local table.", "Changing the source leaves the copied review list intact."],
+    expected: [["id"], [[101]]],
+    mistake: "A view would recalculate the list after the status change.",
+    practice: "Copy the closed job numbers into a temporary review table. Reopen job 102 afterward. Keep the original review list available.",
+    hint: "Run CREATE TEMP TABLE before UPDATE.",
+    solution: "CREATE TEMP TABLE review AS SELECT id FROM job WHERE status='Closed'; UPDATE job SET status='Open' WHERE id=102;",
+    answer: [["id"], [[102]]],
+    question: "When does this temporary table disappear?",
+    choices: ["When the source row changes", "When the database connection closes"],
+    correct: 1,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id FROM temp.review ORDER BY id"}
+  },
+  {
+    id: "add-column",
+    level: "Intermediate",
+    module: "Defining and changing data",
+    minutes: 10,
+    title: "Migrate existing jobs to a priority field",
+    outcome: "Add a required column with a default and backfill one exception.",
+    context: "Practice on a fresh, disposable SQLite database. Each run starts from the setup shown below.",
+    inputs: [["Starting state", ["Object", "Contents"], [["job", "101 Open · 102 Closed"]]]],
+    prediction: "What priority should previously stored jobs show immediately after the change?",
+    sql: "ALTER TABLE job ADD COLUMN priority TEXT NOT NULL DEFAULT 'Normal';",
+    lines: ["Add a required field and supply the value for existing jobs and future inserts that omit it."],
+    expected: [["id", "status", "priority"], [[101, "Open", "Normal"], [102, "Closed", "Normal"]]],
+    mistake: "Adding a required column without a usable default fails on this populated SQLite table.",
+    practice: "Add priority with the Normal default and set only job 101 to Urgent. Preserve both identifiers and statuses.",
+    hint: "Apply the schema change before the filtered update.",
+    solution: "ALTER TABLE job ADD COLUMN priority TEXT NOT NULL DEFAULT 'Normal'; UPDATE job SET priority='Urgent' WHERE id=101;",
+    answer: [["id", "status", "priority"], [[101, "Open", "Urgent"], [102, "Closed", "Normal"]]],
+    question: "Why specify a default in this migration?",
+    choices: ["To give existing rows a valid priority", "To remove old rows"],
+    correct: 0,
+    sandbox: {"setup": "CREATE TABLE job (id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'Open'); INSERT INTO job VALUES (101,'Open'),(102,'Closed');", "inspect": "SELECT id,status,priority FROM job ORDER BY id"}
+  },
+  {
     id: 'reconcile-labor', level: 'Advanced', minutes: 18,
     title: 'Why did joining work orders, activities and labor double my total?',
     outcome: 'Identify the multiplying join and reconcile booked hours to their source.',
@@ -2241,11 +2425,12 @@ function guidePage(g) {
   const links = [[path[position - 1], 'Previous'], [path[position + 1], 'Next']]
     .filter(([lesson]) => lesson)
     .map(([lesson, label]) => A('sql-tutorial/' + lesson.id, label + ' · ' + lesson.title));
-  return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · Synthetic Workspace · SQLite</p><p>'+E(g.context)+'</p>' +
+  return H('SQL Tutorial · '+(g.module || g.level), g.title, g.outcome) + '<p>'+A('sql-tutorial','All lessons')+' · '+g.minutes+' min · '+(g.sandbox ? 'Disposable SQLite sandbox' : 'Synthetic Workspace · SQLite')+'</p><p>'+E(g.context)+'</p>' +
+    (g.sandbox ? '<details><summary>Sandbox setup and result check</summary><pre>'+E(g.sandbox.setup || '-- Empty database')+'</pre><pre>'+E(g.sandbox.inspect)+'</pre></details>' : '') +
     g.inputs.map(([name,columns,rows])=>'<h2>'+E(name)+'</h2>'+table(columns,rows)).join('') +
     '<label for="guidePredict">'+E(g.prediction)+'</label><textarea id="guidePredict">'+E(s.prediction || '')+'</textarea>' +
     '<details><summary>Trace the rows and explain the query</summary>'+(g.pairs ? table(...g.pairs) : '')+'<pre>'+E(g.sql)+'</pre><ol>'+g.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ol>'+table(...g.expected)+'<p>'+E(g.mistake)+'</p></details>'+
-    '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p><section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
+    (g.sandbox ? '<p><button id="runSandboxExample">Run example in disposable sandbox</button></p><div id="sandboxResult" role="status"></div>' : '<p>'+A('sql/tutorial-'+g.id,'Run example in SQL Workspace','button')+'</p>')+'<section class="panel"><h2>Try it independently</h2><p>'+E(g.practice)+'</p><label for="guideAnswer">Your SQL</label><textarea rows="6" id="guideAnswer" spellcheck="false">'+E(s.draft || '')+'</textarea><details><summary>Hint</summary>'+E(g.hint)+'</details><details><summary>Worked solution</summary><pre>'+E(g.solution)+'</pre></details><fieldset><legend>'+E(g.question)+'</legend>'+g.choices.map((choice,i)=>'<label><input type="radio" name="guideCheck" value="'+i+'" '+(s.choice===i?'checked':'')+'> '+E(choice)+'</label>').join('')+'</fieldset><button id="gradeGuide">Check my answer</button><p id="guideFeedback" role="status">'+(s.passed?'Skill check passed.':'')+'</p></section>' + (links.length ? '<nav aria-label="Guided lessons">'+links.join(' · ')+'</nav>' : '');
 }
 function wireGuide(g, current) {
   const launch = document.querySelector('a[href="#sql/tutorial-' + g.id + '"]');
@@ -2253,7 +2438,16 @@ function wireGuide(g, current) {
   if (typeof prior === 'number') requestAnimationFrame(() => {
     if (current === generation) { window.scrollTo({top:prior, behavior:'instant'}); saveGuide(g.id,{returnY:null}); }
   });
-  launch.onclick = () => saveGuide(g.id,{returnY:window.scrollY});
+  if (g.sandbox) {
+    $('runSandboxExample').onclick = async () => {
+      const output = $('sandboxResult');
+      try {
+        const result = await runTrainingQuery(g.sql, 'tutorial-sandbox', g.sandbox);
+        output.innerHTML = result.rows.length ? table(result.columns, result.rows) : 'Query completed. Zero rows.';
+      } catch (error) { output.textContent = error.message; }
+    };
+  }
+  if (launch) launch.onclick = () => saveGuide(g.id,{returnY:window.scrollY});
   $('guidePredict').oninput = e => saveGuide(g.id,{prediction:e.target.value});
   $('guideAnswer').oninput = e => saveGuide(g.id,{draft:e.target.value});
   document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
@@ -2261,7 +2455,7 @@ function wireGuide(g, current) {
     const feedback = $('guideFeedback'), button = $('gradeGuide');
     button.disabled = true;
     try {
-      const result = await runTrainingQuery($('guideAnswer').value);
+      const result = await runTrainingQuery($('guideAnswer').value, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox);
       if (current !== generation) return;
       const matches = !result.truncated && JSON.stringify(result.columns.map(c=>c.toLowerCase()))===JSON.stringify(g.answer[0].map(c=>c.toLowerCase())) && JSON.stringify(result.rows)===JSON.stringify(g.answer[1]);
       if (!matches) feedback.textContent='Compare the column headings, values, row count and order with the requested output.';
