@@ -1,5 +1,6 @@
 // Run against the locally served Academy build with Playwright installed.
 const assert = require('node:assert/strict');
+const unlockProfile = require('./unlock-profile.cjs');
 const { chromium } = require('playwright');
 
 async function run() {
@@ -43,7 +44,7 @@ async function run() {
       assert(await focused(first));
       if (expected) await close.click();
       else await page.keyboard.press('Escape');
-      await dialog.waitFor({ state: 'detached' });
+      await page.locator('dialog.profile-contact').waitFor({ state: 'detached' });
       assert(await focused(button));
       assert.deepEqual(await state(), before);
     }
@@ -52,7 +53,8 @@ async function run() {
     for (const button of await page.locator('[data-edit-profile], [data-delete-profile]').all()) {
       await check(button);
     }
-    await page.locator('[data-select-profile]').first().click();
+    await page.locator('[data-select-profile="sainath"]').click();
+    await unlockProfile(page, 'sainath');
     await page.locator('#profileMenuBtn').click();
     const editActions = page.getByRole('menuitem', { name: /^(edit|update) profile$/i });
     assert.deepEqual(await editActions.allTextContents(), ['Edit Profile']);
@@ -69,7 +71,8 @@ async function run() {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.locator('#profileMenuBtn').click();
     await page.locator('#menuSwitchProfile').click();
-    await page.locator('[data-select-profile]').nth(1).click();
+    await page.locator('[data-select-profile="bhavana"]').click();
+    await unlockProfile(page, 'bhavana');
     await page.locator('#profileMenuBtn').click();
     await page.locator('#menuSignOut').click();
     await page.locator('[data-add-profile]').waitFor();

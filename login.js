@@ -115,15 +115,95 @@
     (link || close).focus();
   }
 
+  const pinRecords = {
+    sainath: { salt: '4b3979a61765a7365114db9dc3c291ad', digest: '98c6ca46b696b1c25a1d08ac059313f974b9495c11ff7b611fd25ec29f90d0dd' },
+    bhavana: { salt: 'f6e9a2696379367575c761e2917b5d8d', digest: '4e994c68df7474e1ba55792217f7eda0cb92222d47a1a893bf577e4d81d3ca61' },
+    bhargavi: { salt: 'a104a253fc173f0df22035f21e39b9ba', digest: 'bdacaaa5d0fda74922547ec542a9527316657a6fc160a76fdb98c173d09250fe' }
+  };
+
+  function requestProfilePin(id, origin) {
+    if (!Object.hasOwn(pinRecords, id)) return Promise.resolve(true);
+    const record = pinRecords[id];
+    const profile = global.EAMProfiles.getProfiles().find(item => item.id === id);
+    if (!profile) return Promise.resolve(false);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'profile-modal profile-lock';
+    dialog.setAttribute('aria-labelledby', 'lockTitle');
+    dialog.innerHTML = `<form>
+      <svg class="lock-art" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <circle cx="48" cy="48" r="42" class="lock-orbit"/>
+        <circle cx="48" cy="48" r="32" fill="#e3ecff"/>
+        <path class="lock-shackle" d="M36 45V36a12 12 0 0 1 24 0v9" stroke="#2856bd" stroke-width="5" stroke-linecap="round"/>
+        <rect x="29" y="42" width="38" height="30" rx="9" fill="#2759ca"/>
+        <circle cx="48" cy="54" r="3" fill="white"/><path d="M48 55v6" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <h2 id="lockTitle">Unlock ${escHtml(profile.name)}’s profile</h2>
+      <label for="profilePin">Enter your 4-digit PIN</label>
+      <input id="profilePin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" aria-describedby="pinStatus">
+      <p id="pinStatus" role="status"></p>
+      <div class="modal-actions"><button type="button" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Unlock profile</button></div>
+    </form>`;
+    document.body.append(dialog);
+    const input = dialog.querySelector('input');
+    const status = dialog.querySelector('[role="status"]');
+    const cancel = () => dialog.close();
+    let unlocked = false;
+    dialog.querySelector('[type="button"]').onclick = cancel;
+    dialog.onkeydown = event => event.stopPropagation();
+    dialog.querySelector('form').onsubmit = async event => {
+      event.preventDefault();
+      if (input.readOnly) return;
+      input.readOnly = true;
+      input.removeAttribute('aria-invalid');
+      status.textContent = 'Checking PIN…';
+      try {
+        const encoder = new TextEncoder();
+        const key = await crypto.subtle.importKey('raw', encoder.encode(input.value), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({
+          name: 'PBKDF2', salt: encoder.encode(record.salt), iterations: 210000, hash: 'SHA-256'
+        }, key, 256);
+        if (!dialog.open) return;
+        const digest = Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('');
+        input.value = '';
+        if (digest === record.digest) {
+          status.textContent = 'Profile unlocked';
+          dialog.classList.add('unlocked');
+          await Promise.allSettled(dialog.querySelector('.lock-shackle').getAnimations().map(a => a.finished));
+          if (dialog.open) { unlocked = true; dialog.close(); }
+          return;
+        }
+        input.setAttribute('aria-invalid', 'true');
+        status.textContent = 'Incorrect PIN. Try again.';
+        input.focus();
+      } catch {
+        status.textContent = 'PIN verification is unavailable. Reopen the Academy over HTTPS and try again.';
+      } finally {
+        input.readOnly = false;
+      }
+    };
+    window.addEventListener('hashchange', cancel);
+    return new Promise(resolve => {
+      dialog.onclose = () => {
+        window.removeEventListener('hashchange', cancel);
+        dialog.remove();
+        if (!unlocked && origin?.isConnected) origin.focus();
+        resolve(unlocked);
+      };
+      dialog.showModal();
+      input.focus();
+    });
+  }
+
   function renderProfileCardsHtml(allProfiles) {
     if (!allProfiles.length) {
       return '<p class="empty-profiles">No learner profiles yet. Contact Sainath to get started.</p>';
     }
     return allProfiles.map((profile, idx) =>
       `<div class="person-card" data-profile-card="${escHtml(profile.id)}">
-        <button type="button" class="person" data-select-profile="${escHtml(profile.id)}" aria-label="Open ${escHtml(profile.name)} profile">
+        <button type="button" class="person" data-select-profile="${escHtml(profile.id)}" aria-label="${Object.hasOwn(pinRecords, profile.id) ? 'Unlock' : 'Open'} ${escHtml(profile.name)} profile">
           <span class="row"><span class="avatar" aria-hidden="true">${escHtml(profile.initials)}</span>${idx < 9 ? `<kbd aria-hidden="true">${idx + 1}</kbd>` : ''}</span>
-          <span class="row"><b>${escHtml(profile.name)}</b><span class="go" aria-hidden="true">›</span></span>
+          <span class="row"><b>${escHtml(profile.name)}</b><span class="go" aria-hidden="true">${Object.hasOwn(pinRecords, profile.id) ? '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 9V6a3.5 3.5 0 017 0v3"/><rect x="4" y="8" width="12" height="9" rx="2.5"/></svg>' : '›'}</span></span>
         </button>
         <div class="person-actions" role="group" aria-label="Manage ${escHtml(profile.name)}">
           <button type="button" class="person-act" data-edit-profile="${escHtml(profile.id)}" aria-label="Edit profile for ${escHtml(profile.name)}">Edit Profile</button>
@@ -261,6 +341,7 @@
 
   global.mountOrbitsAndWaves = mountOrbitsAndWaves;
   global.riseWords = riseWords;
+  global.requestProfilePin = requestProfilePin;
   global.profileWelcomeScreen = profileWelcomeScreen;
   global.wireLoginSurface = wireLoginSurface;
   global.consumePendingLogin = consumePendingLogin;
