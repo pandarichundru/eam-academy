@@ -186,8 +186,11 @@
   // SQL: create table learner_profiles (profile_id text primary key, state jsonb not null default '{}', updated_at timestamptz not null default now());
   const syncTimers = new Map(), queues = new Map(), statuses = new Map();
   const draftKeys = new Set(['notes','practiceDrafts','workspaceDrafts','feynmanDrafts','tutorialGuides']);
-  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  // PostgreSQL jsonb can reorder object fields on a round trip.
+  const canonical = value => JSON.stringify(value, (_,item) =>
+    object(item) ? Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])) : item);
+  const equal = (a,b) => canonical(a) === canonical(b);
   function mergeState(base, local, remote, conflicts) {
     function merge(key,id,b,l,r) {
       if (equal(l,r) || equal(b,r)) return l;
@@ -200,7 +203,7 @@
       if (Array.isArray(l) && Array.isArray(r)) {
         const rows = [...l,...r].filter(x=>!b?.some?.(y=>equal(x,y)) ||
           (l.some(y=>equal(x,y)) && r.some(y=>equal(x,y))));
-        return [...new Map(rows.map(x=>[JSON.stringify(x),x])).values()];
+        return [...new Map(rows.map(x=>[canonical(x),x])).values()];
       }
       if (draftKeys.has(key) && id!==null) {
         const conflict = {key,id,local:l??null,remote:r??null};

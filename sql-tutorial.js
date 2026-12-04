@@ -4112,21 +4112,35 @@ function practiceEditor(g, extra = false) {
     '<button type="button" class="primary" id="practiceRun">Run your SQL</button>'+
     '<div id="practiceResult" role="status" aria-live="polite"></div></section>';
 }
+async function runSqlAction(button, current, focusTarget, task) {
+  const focused = document.activeElement === button;
+  button.disabled = true;
+  try { await task(); }
+  finally {
+    button.disabled = false;
+    const target = typeof focusTarget === 'function' ? focusTarget() : focusTarget;
+    if (focused && current === generation && target &&
+        (document.activeElement === document.body || document.activeElement === button)) {
+      target.tabIndex = -1;
+      target.focus();
+    }
+  }
+}
 function wirePractice(g, current) {
   const editor = $('guideAnswer'), button = $('practiceRun'), output = $('practiceResult');
   editor.oninput = () => saveGuide(g.id,{draft:editor.value});
-  button.onclick = async () => {
+  button.onclick = () => {
     if (!editor.value.trim()) { output.textContent='Enter a query first.'; editor.focus(); return; }
-    button.disabled=true;
-    output.textContent='Running…';
-    try {
-      const fixture = g.sandbox;
-      const result = await runTrainingQuery(editor.value, fixture ? 'tutorial-sandbox' : 'training', fixture);
-      if (current !== generation) return;
-      output.innerHTML='<p>'+result.rows.length+' row'+(result.rows.length===1?'':'s')+
-        (result.truncated?' shown · result truncated':' returned')+'</p>'+table(result.columns,result.rows);
-    } catch(error) { output.textContent=error.message; }
-    finally { button.disabled=false; }
+    return runSqlAction(button, current, () => output.firstElementChild, async () => {
+      output.textContent='Running…';
+      try {
+        const fixture = g.sandbox;
+        const result = await runTrainingQuery(editor.value, fixture ? 'tutorial-sandbox' : 'training', fixture);
+        if (current !== generation) return;
+        output.innerHTML='<p>'+result.rows.length+' row'+(result.rows.length===1?'':'s')+
+          (result.truncated?' shown · result truncated':' returned')+'</p>'+table(result.columns,result.rows);
+      } catch(error) { output.innerHTML='<p>'+E(error.message)+'</p>'; }
+    });
   };
 }
 function guidePage(g) {
@@ -4190,36 +4204,37 @@ function wireGuide(g, current) {
   if (launch) launch.onclick = () => saveGuide(g.id,{returnY:window.scrollY});
   $('guidePredict').oninput = e => saveGuide(g.id,{prediction:e.target.value});
   document.querySelectorAll('input[name="guideCheck"]').forEach(input => input.onchange = () => saveGuide(g.id,{choice:Number(input.value)}));
-  $('gradeGuide').onclick = async () => {
+  $('gradeGuide').onclick = () => {
     const feedback = $('guideFeedback'), button = $('gradeGuide');
-    button.disabled = true;
-    try {
-      const sql = $('guideAnswer').value;
-      const choice = guideState(g.id).choice;
-      const check = projectChecks[g.id];
-      const result = await runTrainingQuery(sql, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox && {...g.sandbox,probe:schemaProbes[g.id]});
-      if (current !== generation) return;
-      const matches = gradeMatches(result, ...g.answer);
-      let changedMatches = true;
-      if (check) {
-        const changed = await runTrainingQuery(sql, 'tutorial-sandbox', {...g.sandbox, setup:g.sandbox.setup+' '+check.change});
+    return runSqlAction(button, current, feedback, async () => {
+      try {
+        const sql = $('guideAnswer').value;
+        const choice = guideState(g.id).choice;
+        const check = projectChecks[g.id];
+        const result = await runTrainingQuery(sql, g.sandbox ? 'tutorial-sandbox' : 'training', g.sandbox && {...g.sandbox,probe:schemaProbes[g.id]});
         if (current !== generation) return;
-        changedMatches = gradeMatches(changed,g.answer[0],check.rows);
-      }
-      if (sql !== $('guideAnswer').value || choice !== guideState(g.id).choice) {
-        feedback.textContent = 'Your answer changed. Check it again.';
-        return;
-      }
-      const correct = choice === g.correct;
-      const score = check ? Number(matches)+Number(changedMatches)+Number(correct)+'/3 · ' : '';
-      if (!matches) feedback.textContent=score+'Compare the column headings, values, row count and order with the requested output.';
-      else if (!changedMatches) feedback.textContent=score+'Changed dataset failed. '+check.criterion;
-      else if (!correct) feedback.textContent=score+'Revisit the knowledge check.';
-      else {
-        saveGuide(g.id,check ? {passed:true,rubricVersion:2} : {passed:true});
-        feedback.textContent=score+'Skill check passed.';
-        window.EAMCertificates?.checkAndIssueCertificates({notify:true,origin:button});
-      }
-    } catch(error) {feedback.textContent=error.message;} finally {button.disabled=false;}
+        const matches = gradeMatches(result, ...g.answer);
+        let changedMatches = true;
+        if (check) {
+          const changed = await runTrainingQuery(sql, 'tutorial-sandbox', {...g.sandbox, setup:g.sandbox.setup+' '+check.change});
+          if (current !== generation) return;
+          changedMatches = gradeMatches(changed,g.answer[0],check.rows);
+        }
+        if (sql !== $('guideAnswer').value || choice !== guideState(g.id).choice) {
+          feedback.textContent = 'Your answer changed. Check it again.';
+          return;
+        }
+        const correct = choice === g.correct;
+        const score = check ? Number(matches)+Number(changedMatches)+Number(correct)+'/3 · ' : '';
+        if (!matches) feedback.textContent=score+'Compare the column headings, values, row count and order with the requested output.';
+        else if (!changedMatches) feedback.textContent=score+'Changed dataset failed. '+check.criterion;
+        else if (!correct) feedback.textContent=score+'Revisit the knowledge check.';
+        else {
+          saveGuide(g.id,check ? {passed:true,rubricVersion:2} : {passed:true});
+          feedback.textContent=score+'Skill check passed.';
+          window.EAMCertificates?.checkAndIssueCertificates({notify:true,origin:button});
+        }
+      } catch(error) { feedback.textContent=error.message; }
+    });
   };
 }
