@@ -11,4 +11,5 @@ with sync_playwright() as w:
     for key in ['Tab','shift+Tab','Tab','Return']:
         subprocess.run(['xdotool','key',key])
         time.sleep(2)
+    time.sleep(4)
     print('AUDIT spoken test result',p.locator('#practiceResult').inner_text())

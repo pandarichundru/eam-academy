@@ -4117,6 +4117,7 @@ function wirePractice(g, current) {
   editor.oninput = () => saveGuide(g.id,{draft:editor.value});
   button.onclick = async () => {
     if (!editor.value.trim()) { output.textContent='Enter a query first.'; editor.focus(); return; }
+    const focusedRun = document.activeElement === button;
     button.disabled=true;
     output.textContent='Running…';
     try {
@@ -4125,8 +4126,16 @@ function wirePractice(g, current) {
       if (current !== generation) return;
       output.innerHTML='<p>'+result.rows.length+' row'+(result.rows.length===1?'':'s')+
         (result.truncated?' shown · result truncated':' returned')+'</p>'+table(result.columns,result.rows);
-    } catch(error) { output.textContent=error.message; }
-    finally { button.disabled=false; }
+    } catch(error) { output.innerHTML='<p>'+E(error.message)+'</p>'; }
+    finally {
+      button.disabled=false;
+      if (focusedRun && current === generation && output.firstElementChild &&
+          (document.activeElement === document.body || document.activeElement === button)) {
+        const summary = output.firstElementChild;
+        summary.tabIndex = -1;
+        summary.focus();
+      }
+    }
   };
 }
 function guidePage(g) {

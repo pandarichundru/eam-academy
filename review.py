@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as w:
     browser=w.chromium.launch(channel='chrome')
-    p=browser.new_page()
+    p=browser.new_page(reduced_motion='reduce')
     p.add_init_script("sessionStorage.setItem('eam3:activeProfile','sainath')")
     p.goto('http://localhost:8000/#sql-tutorial/first-select')
     e=p.get_by_label('Your SQL',exact=True)
@@ -23,7 +23,7 @@ with sync_playwright() as w:
     from pathlib import Path
     import shutil
     base='http://localhost:8000/'
-    old=browser.new_page()
+    old=browser.new_page(reduced_motion='reduce')
     old.add_init_script("sessionStorage.setItem('eam3:activeProfile','sainath')")
     old.goto(base+'prior/#sql-tutorial/first-select')
     old.locator('#guideAnswer').fill('SELECT 42 AS x')
@@ -68,4 +68,47 @@ with sync_playwright() as w:
     z.wait_for_function("document.querySelector('#practiceResult').innerText.includes('42')")
     print('AUDIT zoom',z.evaluate('[devicePixelRatio,innerWidth,document.documentElement.scrollWidth]'))
     print('AUDIT accessibility',z.locator('#practiceResult').aria_snapshot())
-    z.screenshot(path='shot-zoom.png')
+    import base64
+    Path('shot-zoom.png').write_bytes(base64.b64decode(ctx.new_cdp_session(z).send('Page.captureScreenshot' )['data']))
+    p.on('dialog',lambda d:d.accept())
+    p.evaluate("localStorage.setItem('eam3:dbBookmarks', JSON.stringify(['Table:R5EVENTS']));location.hash='progress'")
+    p.get_by_text('Import older device progress',exact=True).click()
+    p.wait_for_function("read('dbBookmarks',[]).includes('Table:R5EVENTS')")
+    p.locator('#exportProgress').evaluate('b=>b.closest("details")?.setAttribute("open","")')
+    with p.expect_download() as dl:
+        p.locator('#exportProgress').evaluate('b=>b.click()')
+    dl.value.save_as('/tmp/export.json')
+    p.evaluate("write('tutorialGuides',{})")
+    p.locator('#importFile').set_input_files('/tmp/export.json')
+    p.wait_for_function("guideState('project-backlog').rubricVersion===2")
+    assert p.evaluate("read('certificates',[]).length") == 3
+    print('AUDIT Chrome migration and JSON roundtrip')
+    ff=w.firefox.launch()
+    remote=[]
+    def endpoint(route):
+        if route.request.method in ['POST','PATCH']:
+            remote[:]=[route.request.post_data_json]
+        route.fulfill(json=remote)
+    clients=[]
+    for engine in [browser,ff]:
+        client=engine.new_page(service_workers='block')
+        client.route('**/rest/v1/**',endpoint)
+        client.add_init_script("sessionStorage.setItem('eam3:activeProfile','sainath')")
+        client.goto(base+'#sql-tutorial/first-select')
+        client.locator('#guideAnswer').fill('SELECT 10 AS n')
+        client.keyboard.press('Tab')
+        client.keyboard.press('Enter')
+        client.wait_for_function("document.querySelector('#practiceResult').innerText.includes('10')")
+        client.evaluate("window.EAM_SUPABASE={url:location.origin,anonKey:'mock'}")
+        clients.append(client)
+    def sync(page):
+        page.evaluate("EAMProfiles.pullFromSupabase('sainath')")
+    a,b=clients
+    sync(a)
+    sync(b)
+    for page,draft in [(a,'SELECT 11'),(b,'SELECT 12')]:
+        page.locator('#guideAnswer').fill(draft)
+    sync(a)
+    sync(b)
+    assert b.evaluate("read('syncConflicts',[]).some(c=>c.remote.draft==='SELECT 11')")
+    print('AUDIT Chrome Firefox draft conflict retained')

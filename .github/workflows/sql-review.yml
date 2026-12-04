@@ -14,6 +14,7 @@ jobs:
           path: prior
       - run: |
           pip install playwright pillow
+          playwright install firefox
           python -m http.server 8000 >/tmp/server.log 2>&1 &
           node tests/sql-outcomes.cjs
           node sync.cjs
