@@ -20,6 +20,7 @@
   const LAST_SYNC_OWNER_KEY = 'eam3:lastSyncOwner';
   const SUPABASE_AUTH_KEY = 'eam3:supabaseAuth';
   const BASELINE_TIME = '1970-01-01T00:00:00.000Z';
+  const WORKSPACE_ID = 'eam-academy';
 
   const GUIDE_CASE_KEYS = ['guide:seal', 'guide:close', 'guide:labor', 'guide:pm', 'guide:receipt', 'guide:swap'];
   const PROFILE_KEYS = [
@@ -282,7 +283,7 @@
     saveRegistry([...reg, profile]);
     markRegistryDirty(id, false);
     emit('academyProfilesChanged', { action: 'create', profile });
-    scheduleSync();
+    scheduleSync(id, true);
     return profile;
   }
 
@@ -312,7 +313,7 @@
     markRegistryDirty(id, false);
     emit('academyProfilesChanged', { action: 'rename', profile: updated });
     if (getActiveProfileId() === id) emit('academyProfileUpdated', { profileId: id, renamed: true });
-    scheduleSync();
+    scheduleSync(id, true);
     return updated;
   }
 
@@ -335,7 +336,7 @@
     writeQueue(q);
     emit('academyProfilesChanged', { action: 'delete', id, wasActive });
     if (wasActive) emit('academyActiveProfileDeleted', { id, name: prev.name });
-    scheduleSync();
+    scheduleSync(id, true);
     return true;
   }
 
@@ -733,8 +734,8 @@
     let state = 'disconnected';
     let canRetry = false;
 
-    if (!cfg || !session) {
-      label = 'Connect to sync';
+    if (!cfg) {
+      label = 'Local only';
       state = 'disconnected';
     } else if (inFlightCount > 0) {
       label = 'Syncing…';
@@ -765,6 +766,7 @@
       label,
       canRetry,
       configured: Boolean(cfg),
+      autoSync: Boolean(cfg),
       signedIn: Boolean(cfg && session),
       email: session?.user?.email || '',
       userId: session?.user?.id || '',
@@ -787,28 +789,54 @@
     emitStatus();
   }
 
-  function scheduleSync(_profileId) {
+  function scheduleSync(_profileId, fast = false) {
     const cfg = getSupabaseConfig();
-    const session = getAuthSession();
-    if (!cfg || !session) {
+    if (!cfg) {
       emitStatus();
       return;
     }
     emitStatus();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { flushSyncQueue({ reason: 'debounced' }); }, 400);
+    syncTimer = setTimeout(() => { flushSyncQueue({ reason: 'debounced' }); }, fast ? 50 : 400);
   }
 
-  async function apiFetch(cfg, session, path, options = {}) {
+  function resolveSyncTarget(cfg, session) {
+    if (session?.user?.id) {
+      return {
+        mode: 'account',
+        url: cfg.url,
+        anonKey: cfg.anonKey,
+        accessToken: session.access_token || '',
+        profilesTable: 'account_profiles',
+        progressTable: 'learner_profiles',
+        scopeCol: 'owner_id',
+        scopeVal: session.user.id,
+        ownerKey: session.user.id
+      };
+    }
+    return {
+      mode: 'workspace',
+      url: cfg.url,
+      anonKey: cfg.anonKey,
+      accessToken: '',
+      profilesTable: 'eam_workspace_profiles',
+      progressTable: 'eam_workspace_progress',
+      scopeCol: 'workspace_id',
+      scopeVal: WORKSPACE_ID,
+      ownerKey: `ws:${WORKSPACE_ID}`
+    };
+  }
+
+  async function apiFetch(target, path, options = {}) {
     const headers = {
-      apikey: cfg.anonKey,
-      Authorization: `Bearer ${session.access_token}`,
+      apikey: target.anonKey,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
       ...(options.headers || {})
     };
-    const res = await fetch(`${cfg.url}${path}`, {
+    if (target.accessToken) headers.Authorization = `Bearer ${target.accessToken}`;
+    const res = await fetch(`${target.url}${path}`, {
       ...options,
       headers,
       cache: 'no-store'
@@ -829,9 +857,9 @@
     });
   }
 
-  async function upsertAccountProfile(cfg, session, ownerId, rec, existingRemote) {
+  async function upsertAccountProfile(target, rec, existingRemote) {
     const payload = {
-      owner_id: ownerId,
+      [target.scopeCol]: target.scopeVal,
       profile_id: rec.id,
       display_name: rec.name,
       initials: rec.initials,
@@ -841,9 +869,9 @@
       updated_at: rec.updatedAt || new Date().toISOString(),
       deleted_at: rec.deletedAt || null
     };
-    const filter = `?owner_id=eq.${encodeURIComponent(ownerId)}&profile_id=eq.${encodeURIComponent(rec.id)}`;
+    const filter = `?${target.scopeCol}=eq.${encodeURIComponent(target.scopeVal)}&profile_id=eq.${encodeURIComponent(rec.id)}`;
     if (!existingRemote) {
-      const res = await apiFetch(cfg, session, '/rest/v1/account_profiles', {
+      const res = await apiFetch(target, `/rest/v1/${target.profilesTable}`, {
         method: 'POST',
         headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
         body: JSON.stringify(payload)
@@ -852,7 +880,7 @@
       const rows = await res.json();
       return rows[0] || payload;
     }
-    const res = await apiFetch(cfg, session, `/rest/v1/account_profiles${filter}`, {
+    const res = await apiFetch(target, `/rest/v1/${target.profilesTable}${filter}`, {
       method: 'PATCH',
       body: JSON.stringify({
         display_name: payload.display_name,
@@ -866,12 +894,12 @@
     return rows[0] || payload;
   }
 
-  async function syncRegistryWithCloud(cfg, session, ownerId, remoteRows) {
+  async function syncRegistryWithCloud(target, remoteRows) {
     const remoteMap = new Map(remoteRows.map(r => [r.profile_id, r]));
     const localList = loadRegistry();
     const localMap = new Map(localList.map(p => [p.id, p]));
     const migratedOwners = lsGet(MIGRATED_OWNERS_KEY, {});
-    const isFirstOwnerSync = !migratedOwners[ownerId];
+    const isFirstOwnerSync = !migratedOwners[target.ownerKey];
     const remoteHasAny = remoteRows.length > 0;
     const prevActiveId = getActiveProfileId();
     const q = readQueue();
@@ -903,10 +931,7 @@
       }
 
       if (local?.deletedAt) {
-        await upsertAccountProfile(cfg, session, ownerId, local, remote);
-        if (q.profiles[pid]?.deleted) {
-          // Will also mark learner_profiles deleted cleanly in progress pass.
-        }
+        await upsertAccountProfile(target, local, remote);
         nextList.push(local);
         continue;
       }
@@ -918,13 +943,10 @@
       }
 
       if (local && !remote) {
-        // On second+ device connecting to an already populated cloud account:
-        // do not push unedited untouched default profiles that aren't in cloud,
-        // wait: if remoteHasAny and local.isDefault with zero progress & baseline timestamp, push only on true first owner init.
         const snap = exportProfileSnapshot(pid).state;
         const shouldPush = !remoteHasAny || !local.isDefault || hasMeaningfulProgress(snap) || local.updatedAt !== BASELINE_TIME;
         if (shouldPush) {
-          const uploaded = await upsertAccountProfile(cfg, session, ownerId, local, null);
+          const uploaded = await upsertAccountProfile(target, local, null);
           remoteMap.set(pid, uploaded);
         }
         nextList.push(local);
@@ -935,7 +957,7 @@
       const lTime = Date.parse(local.updatedAt || 0) || 0;
       const rTime = Date.parse(remote.updated_at || 0) || 0;
       if (lTime > rTime && (local.name !== remote.display_name || local.updatedAt !== remote.updated_at)) {
-        const uploaded = await upsertAccountProfile(cfg, session, ownerId, local, remote);
+        const uploaded = await upsertAccountProfile(target, local, remote);
         remoteMap.set(pid, uploaded);
         nextList.push(local);
       } else if (rTime > lTime && local.name !== remote.display_name) {
@@ -961,14 +983,14 @@
     return { registry: nextList, isFirstOwnerSync, remoteMap };
   }
 
-  async function syncSingleProfileProgress(id, cfg, session, ownerId, initialRemote, registryRec, onHydrated) {
-    const baseFilter = `?owner_id=eq.${encodeURIComponent(ownerId)}&profile_id=eq.${encodeURIComponent(id)}`;
+  async function syncSingleProfileProgress(id, target, initialRemote, registryRec, onHydrated) {
+    const baseFilter = `?${target.scopeCol}=eq.${encodeURIComponent(target.scopeVal)}&profile_id=eq.${encodeURIComponent(id)}`;
     const saveKey = (key, value) => lsSet(storageKey(id, key), value);
 
     // Tombstoned profile: delete cloud state cleanly and clear local remnants.
     if (registryRec?.deletedAt) {
       if (initialRemote && (!initialRemote.deleted_at || Object.keys(initialRemote.state || {}).length > 0)) {
-        const res = await apiFetch(cfg, session, `/rest/v1/learner_profiles${baseFilter}`, {
+        const res = await apiFetch(target, `/rest/v1/${target.progressTable}${baseFilter}`, {
           method: 'PATCH',
           body: JSON.stringify({
             state: {},
@@ -989,7 +1011,7 @@
     for (let attempt = 0; attempt < 4; attempt++) {
       let remote = cachedRemote;
       if (attempt > 0) {
-        const res = await apiFetch(cfg, session, `/rest/v1/learner_profiles${baseFilter}&select=profile_id,state,updated_at,deleted_at`);
+        const res = await apiFetch(target, `/rest/v1/${target.progressTable}${baseFilter}&select=profile_id,state,updated_at,deleted_at`);
         if (!res.ok) throw Error(`Read failed (${res.status})`);
         remote = (await res.json())[0] || null;
       }
@@ -1029,14 +1051,14 @@
 
       if (!remote || !equal(merged, remote.state || {})) {
         const timestamp = monotonicIso(remote?.updated_at);
-        const target = remote
-          ? `/rest/v1/learner_profiles${baseFilter}&updated_at=eq.${encodeURIComponent(remote.updated_at)}`
-          : '/rest/v1/learner_profiles';
-        const res = await apiFetch(cfg, session, target, {
+        const endpoint = remote
+          ? `/rest/v1/${target.progressTable}${baseFilter}&updated_at=eq.${encodeURIComponent(remote.updated_at)}`
+          : `/rest/v1/${target.progressTable}`;
+        const res = await apiFetch(target, endpoint, {
           method: remote ? 'PATCH' : 'POST',
           headers: remote ? {} : { Prefer: 'return=representation,resolution=merge-duplicates' },
           body: JSON.stringify({
-            owner_id: ownerId,
+            [target.scopeCol]: target.scopeVal,
             profile_id: id,
             state: merged,
             updated_at: timestamp,
@@ -1091,19 +1113,17 @@
       return false;
     }
     let session = getAuthSession();
-    if (!session) { emitStatus(); return false; }
 
     inFlightCount++;
     runtimeError = '';
     emitStatus();
 
     try {
-      session = await ensureFreshSession(cfg);
-      if (!session) { emitStatus(); return false; }
-      const ownerId = session.user.id;
+      if (session) session = await ensureFreshSession(cfg);
+      const target = resolveSyncTarget(cfg, session);
       const prevOwner = lsGet(LAST_SYNC_OWNER_KEY, '');
-      if (prevOwner && prevOwner !== ownerId) {
-        // Clear previous account's cached merge baselines before reconciling another account.
+      if (prevOwner && prevOwner !== target.ownerKey) {
+        // Clear previous scope's cached merge baselines before reconciling another scope.
         for (const rec of loadRegistry()) {
           try {
             localStorage.removeItem(storageKey(rec.id, 'syncBase'));
@@ -1114,12 +1134,13 @@
         qReset.lastSyncAt = '';
         writeQueue(qReset);
       }
-      lsSet(LAST_SYNC_OWNER_KEY, ownerId);
+      lsSet(LAST_SYNC_OWNER_KEY, target.ownerKey);
 
-      // 1. Fetch remote profile list + learner progress snapshots for this owner in parallel.
+      const scopeFilter = `${target.scopeCol}=eq.${encodeURIComponent(target.scopeVal)}`;
+      // 1. Fetch remote profile list + learner progress snapshots in parallel.
       const [accRes, progRes] = await Promise.all([
-        apiFetch(cfg, session, `/rest/v1/account_profiles?owner_id=eq.${encodeURIComponent(ownerId)}&select=profile_id,display_name,initials,role,is_default,created_at,updated_at,deleted_at`),
-        apiFetch(cfg, session, `/rest/v1/learner_profiles?owner_id=eq.${encodeURIComponent(ownerId)}&select=profile_id,state,updated_at,deleted_at`)
+        apiFetch(target, `/rest/v1/${target.profilesTable}?${scopeFilter}&select=profile_id,display_name,initials,role,is_default,created_at,updated_at,deleted_at`),
+        apiFetch(target, `/rest/v1/${target.progressTable}?${scopeFilter}&select=profile_id,state,updated_at,deleted_at`)
       ]);
       if (!accRes.ok) throw Error(`Profiles read failed (${accRes.status})`);
       if (!progRes.ok) throw Error(`Progress read failed (${progRes.status})`);
@@ -1128,7 +1149,7 @@
       const progMap = new Map(remoteProg.map(r => [r.profile_id, r]));
 
       // 2. Reconcile profile registry (creates, renames, non-resurrection tombstones).
-      const { registry } = await syncRegistryWithCloud(cfg, session, ownerId, remoteAcc);
+      const { registry } = await syncRegistryWithCloud(target, remoteAcc);
 
       // 3. Reconcile progress for ALL queued / dirty profiles AND all active cloud profiles.
       const qInit = readQueue();
@@ -1137,12 +1158,12 @@
       const activeId = getActiveProfileId();
 
       for (const pid of pids) {
-        await syncSingleProfileProgress(pid, cfg, session, ownerId, progMap.get(pid) || null, regById.get(pid), pid === activeId ? onHydrated : null);
+        await syncSingleProfileProgress(pid, target, progMap.get(pid) || null, regById.get(pid), pid === activeId ? onHydrated : null);
       }
 
-      // 4. Mark owner migration complete + clear registry queue cleanly.
+      // 4. Mark owner/workspace migration complete + clear registry queue cleanly.
       const owners = lsGet(MIGRATED_OWNERS_KEY, {});
-      owners[ownerId] = true;
+      owners[target.ownerKey] = true;
       lsSet(MIGRATED_OWNERS_KEY, owners);
 
       const qFinal = readQueue();
@@ -1172,15 +1193,16 @@
 
   function flushSyncQueue(opts = {}, onHydrated) {
     const cfg = getSupabaseConfig();
-    const session = getAuthSession();
-    if (!cfg || !session) {
+    if (!cfg) {
       emitStatus();
       return Promise.resolve(false);
     }
+    const session = getAuthSession();
+    const lockId = session?.user?.id || `ws-${WORKSPACE_ID}`;
     const exec = () => {
       const work = () => runFullSync(opts, onHydrated);
       return global.navigator?.locks
-        ? navigator.locks.request(`academy-sync-${session.user.id}`, work)
+        ? navigator.locks.request(`academy-sync-${lockId}`, work)
         : work();
     };
     const next = (activeSyncPromise || Promise.resolve()).then(exec, exec);
@@ -1203,9 +1225,28 @@
     flushSyncQueue({ reason: 'online' });
   });
   global.addEventListener('offline', () => { emitStatus(); });
+  global.addEventListener('focus', () => {
+    if (getSupabaseConfig()) flushSyncQueue({ reason: 'focus' });
+  });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getSupabaseConfig()) flushSyncQueue({ reason: 'visible' });
+    });
+  }
 
-  // Bootstrap registry synchronously so startup/login sees accurate migrated list immediately.
+  // Bootstrap registry synchronously so startup/login sees accurate migrated list immediately,
+  // then run automatic silent background sync once initial scripts finish attaching listeners.
   loadRegistry();
+  if (getSupabaseConfig()) {
+    setTimeout(() => { flushSyncQueue({ reason: 'startup' }); }, 0);
+    setInterval(() => {
+      if ((typeof document === 'undefined' || !document.hidden) &&
+          !(typeof navigator !== 'undefined' && navigator.onLine === false) &&
+          inFlightCount === 0) {
+        flushSyncQueue({ reason: 'poll' });
+      }
+    }, 20000);
+  }
 
   global.EAMProfiles = {
     LEARNERS,
