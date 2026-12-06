@@ -3211,6 +3211,7 @@ header.site-header nav:not(.is-open) a:hover,header.site-header nav:not(.is-open
 }
 .profile-drop-head strong { display: block; font-size: 13px; }
 .profile-drop-head small { color: var(--text-muted); font-size: 11px; }
+.profile-save-status:not([hidden]) { display: block; }
 .profile-drop-item {
   width: 100%;
   display: flex;
