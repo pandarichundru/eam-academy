@@ -165,6 +165,7 @@ async function run() {
       assert.deepEqual(signedIn, { id: accountIds[i], synced: true });
       await page.evaluate(id => EAMProfiles.setActiveProfileId(id), sharedId);
       await page.goto(lessonUrl);
+      await page.reload(); // Boot into the synthetic active profile, like a returning user.
       await page.locator('#lessonNotes').waitFor();
       assert.equal(await page.locator('#lessonNotes').inputValue(), noteByAccount[i]);
     }
