@@ -219,7 +219,7 @@ function renderProfileMenu() {
     + `<svg class="menu-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`
     + `</button>`
     + `<div class="profile-dropdown" id="profileDropdown" role="menu" hidden>`
-    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small></div>`
+    + `<div class="profile-drop-head menu-heading"><strong>${E(p.name)}</strong><small id="menuProgress">${doneCnt} of ${totalLessons} lessons complete · ${pct}%</small><small id="menuSaveStatus" class="profile-save-status" role="status" ${window.EAMProfiles.isSignedIn() ? 'hidden' : ''}>Saved on this device</small></div>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My profile</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20V14"/></svg><span>My progress</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuEditProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit Profile</span></button>`
@@ -3499,6 +3499,10 @@ window.addEventListener('academyActiveProfileDeleted', () => {
   renderProfileMenu();
   if (location.hash !== '#profiles') location.hash = 'profiles';
   else if (document.body.dataset.view !== 'profiles') route();
+});
+window.addEventListener('academySyncStatus', event => {
+  const saveStatus = $('menuSaveStatus');
+  if (saveStatus) saveStatus.hidden = Boolean(event.detail?.signedIn);
 });
 window.addEventListener('academyAuthChanged', () => {
   renderProfileMenu();

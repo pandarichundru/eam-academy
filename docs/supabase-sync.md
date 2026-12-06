@@ -1,21 +1,20 @@
 # Supabase Profile & Progress Sync Setup
 
-EAM Academy syncs both the learner profile catalog (`public.eam_workspace_profiles` for automatic silent sync, plus `public.account_profiles` for authenticated accounts) and per-learner progress (`public.eam_workspace_progress` / `public.learner_profiles`) using Supabase PostgREST with zero external JavaScript SDKs and no visible sync buttons in the UI.
+EAM Academy saves notes, drafts, and progress on the current device. The profile menu shows **Saved on this device** when there is no usable account session. The app does not send progress to Supabase in that state. A learner profile PIN is a device-level lock, not a Supabase sign-in.
+
+When a valid Supabase account session is available, the app syncs with the account's owner-scoped tables using PostgREST. This release does not add sign-in controls to the Academy.
 
 ## 1. Apply the Postgres Migrations & Access Policies
 
-Run [supabase/migrations/001_profile_sync.sql](../supabase/migrations/001_profile_sync.sql) and [supabase/migrations/002_workspace_sync.sql](../supabase/migrations/002_workspace_sync.sql) against your Supabase project:
+For a new database, apply **all** [migration files](../supabase/migrations/) in order, before connecting the app. For a database that already has migrations `001` and `002`, apply the newer anonymous-access migration only; do not rerun `002` on its own. It creates the original legacy grants.
 
-- **Supabase CLI:**
-  ```bash
-  supabase link --project-ref <YOUR_PROJECT_REF>
-  supabase db push
-  ```
-- **Or Supabase Dashboard:** Open **SQL Editor**, paste both migration files, and run them.
+- **Configured Supabase CLI:** Use your normal tracked `supabase db push` workflow. If earlier migrations were applied manually, reconcile the migration history first so the CLI does not replay them.
+- **Supabase Dashboard:** In **SQL Editor**, run the unapplied migration files in order. Do not open or export learner rows to check the access change.
 
-What these create:
-- `public.eam_workspace_profiles` & `public.eam_workspace_progress`: automatic silent workspace tables keyed by `(workspace_id, profile_id)` (`workspace_id = 'eam-academy'`) so learners sync across devices automatically without sign-in prompts.
-- `public.account_profiles` & `public.learner_profiles`: owner-scoped tables (`auth.uid() = owner_id`) with `anon` revoked for authenticated sessions.
+What the migrations preserve:
+
+- `public.account_profiles` and `public.learner_profiles`: signed-in sync uses the authenticated account ID and is subject to owner-only row policies (`auth.uid() = owner_id`).
+- `public.eam_workspace_profiles` and `public.eam_workspace_progress`: legacy tables are retained, with their records and signed-in permissions unchanged. Anonymous database privileges are revoked, and current clients no longer use these tables to sync.
 
 ## 2. Configure Supabase Auth
 
@@ -39,5 +38,7 @@ In your GitHub repository → **Settings → Secrets and variables → Actions �
 
 ## 4. First-Connection Migration & Multi-Device Behavior
 
-- **First device connecting to a new account:** Migrates existing local default profiles (`sainath`, `bhavana`, `bhargavi` unless locally deleted), custom profiles (`eam3:customProfiles`), legacy unscoped progress, and all per-profile `eam3:p:<id>:*` keys to the authenticated account. Retries safely if interrupted mid-migration.
+- **Without a usable account session:** Local notes, drafts, and progress stay on the device, including after reload or a site cache update. Signing out does not clear them. Use a separate browser profile for each test account to avoid carrying device-local data into the wrong account.
+
+- **First device connecting to a new account:** Migrates existing local default profiles that were not locally deleted, custom profiles (`eam3:customProfiles`), legacy unscoped progress, and all per-profile `eam3:p:<id>:*` keys to the authenticated account. Retries safely if interrupted mid-migration.
 - **Connecting another device to the same account:** Pulls `account_profiles` before pushing defaults, keeps deleted profiles tombstoned so stale offline devices never resurrect deleted learners, merges profiles strictly by `profile_id` (two profiles with identical display names are kept distinct), and merges independent progress updates while preserving both versions in conflict resolution when the same note or draft diverges offline.

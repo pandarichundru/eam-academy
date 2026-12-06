@@ -21,7 +21,6 @@
   const LAST_SYNC_OWNER_KEY = 'eam3:lastSyncOwner';
   const SUPABASE_AUTH_KEY = 'eam3:supabaseAuth';
   const BASELINE_TIME = '1970-01-01T00:00:00.000Z';
-  const WORKSPACE_ID = 'eam-academy';
 
   const GUIDE_CASE_KEYS = ['guide:seal', 'guide:close', 'guide:labor', 'guide:pm', 'guide:receipt', 'guide:swap'];
   const PROFILE_KEYS = [
@@ -515,9 +514,23 @@
     const cfg = getSupabaseConfig();
     if (!cfg) return null;
     const stored = lsGet(SUPABASE_AUTH_KEY, null);
-    if (!stored || !stored.access_token || !stored.user?.id) return null;
+    if (typeof stored?.access_token !== 'string' || !stored.access_token.trim() || !stored.user?.id) return null;
     if (stored.url && normalizeUrl(stored.url) !== cfg.url) return null;
     return stored;
+  }
+
+  function isAccessTokenCurrent(session) {
+    return Boolean(session?.access_token && (!session.expires_at || Date.now() < session.expires_at));
+  }
+
+  function getSyncSession() {
+    const session = getAuthSession();
+    return session && (isAccessTokenCurrent(session) || session.refresh_token) ? session : null;
+  }
+
+  function sessionMatches(session) {
+    const current = getAuthSession();
+    return Boolean(current && current.user.id === session.user.id && current.access_token === session.access_token);
   }
 
   function saveAuthSession(cfg, data) {
@@ -544,20 +557,25 @@
   }
 
   async function ensureFreshSession(cfg) {
-    const session = getAuthSession();
+    const session = getSyncSession();
     if (!cfg || !session) return null;
-    if (session.expires_at && Date.now() < session.expires_at - 45000) return session;
-    if (!session.refresh_token) return session;
+    if (!session.refresh_token || (session.expires_at && Date.now() < session.expires_at - 45000)) return session;
     const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
       method: 'POST',
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token })
     });
     if (!res.ok) {
-      if (res.status === 400 || res.status === 401 || res.status === 403) clearAuthSession();
+      if (!sessionMatches(session)) return null;
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        clearAuthSession();
+        emit('academyAuthChanged', { user: null });
+      }
       throw Error('Session expired · sign in again');
     }
     const data = await res.json();
+    // A response from an old session must not sign the device in again after sign-out.
+    if (!sessionMatches(session)) return null;
     const updated = saveAuthSession(cfg, data);
     if (!updated) throw Error('Invalid session response');
     emit('academyAuthChanged', { user: updated.user });
@@ -724,19 +742,19 @@
 
   function getSyncDetails() {
     const cfg = getSupabaseConfig();
-    const session = getAuthSession();
+    const session = getSyncSession();
     const q = readQueue();
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const pending = hasPendingQueue(q);
     const activeId = getActiveProfileId();
     const conflicts = activeId ? readFor(activeId, 'syncConflicts', []) : [];
     const err = runtimeError || q.lastError;
-    let label = 'Connect to sync';
+    let label = 'Saved on this device';
     let state = 'disconnected';
     let canRetry = false;
 
-    if (!cfg) {
-      label = 'Local only';
+    if (!session) {
+      label = 'Saved on this device';
       state = 'disconnected';
     } else if (inFlightCount > 0) {
       label = 'Syncing…';
@@ -767,12 +785,12 @@
       label,
       canRetry,
       configured: Boolean(cfg),
-      autoSync: Boolean(cfg),
+      autoSync: Boolean(session),
       signedIn: Boolean(cfg && session),
       email: session?.user?.email || '',
       userId: session?.user?.id || '',
       pending,
-      lastError: err,
+      lastError: session ? err : '',
       lastSyncAt: q.lastSyncAt,
       conflictCount: Array.isArray(conflicts) ? conflicts.length : 0
     };
@@ -791,57 +809,42 @@
   }
 
   function scheduleSync(_profileId, fast = false) {
-    const cfg = getSupabaseConfig();
-    if (!cfg) {
-      emitStatus();
-      return;
-    }
     emitStatus();
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     clearTimeout(syncTimer);
+    if (!getSyncSession() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
     syncTimer = setTimeout(() => { flushSyncQueue({ reason: 'debounced' }); }, fast ? 50 : 400);
   }
 
   function resolveSyncTarget(cfg, session) {
-    if (session?.user?.id) {
-      return {
-        mode: 'account',
-        url: cfg.url,
-        anonKey: cfg.anonKey,
-        accessToken: session.access_token || '',
-        profilesTable: 'account_profiles',
-        progressTable: 'learner_profiles',
-        scopeCol: 'owner_id',
-        scopeVal: session.user.id,
-        ownerKey: session.user.id
-      };
-    }
     return {
-      mode: 'workspace',
       url: cfg.url,
       anonKey: cfg.anonKey,
-      accessToken: '',
-      profilesTable: 'eam_workspace_profiles',
-      progressTable: 'eam_workspace_progress',
-      scopeCol: 'workspace_id',
-      scopeVal: WORKSPACE_ID,
-      ownerKey: `ws:${WORKSPACE_ID}`
+      session,
+      profilesTable: 'account_profiles',
+      progressTable: 'learner_profiles',
+      scopeCol: 'owner_id',
+      scopeVal: session.user.id,
+      ownerKey: session.user.id
     };
   }
 
   async function apiFetch(target, path, options = {}) {
+    if (!sessionMatches(target.session) || !isAccessTokenCurrent(target.session)) {
+      throw Error('Session expired · sign in again');
+    }
     const headers = {
       apikey: target.anonKey,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
-      ...(options.headers || {})
+      ...(options.headers || {}),
+      Authorization: `Bearer ${target.session.access_token}`
     };
-    if (target.accessToken) headers.Authorization = `Bearer ${target.accessToken}`;
     const res = await fetch(`${target.url}${path}`, {
       ...options,
       headers,
       cache: 'no-store'
     });
+    if (!sessionMatches(target.session)) throw Error('Session changed');
     return res;
   }
 
@@ -1106,21 +1109,21 @@
     throw Error('Concurrent edits retry limit reached');
   }
 
-  async function runFullSync(_opts = {}, onHydrated) {
+  async function runFullSync(ownerId, onHydrated) {
     const cfg = getSupabaseConfig();
-    if (!cfg) { emitStatus(); return false; }
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (!cfg || getSyncSession()?.user.id !== ownerId ||
+        (typeof navigator !== 'undefined' && navigator.onLine === false)) {
       emitStatus();
       return false;
     }
-    let session = getAuthSession();
 
     inFlightCount++;
     runtimeError = '';
     emitStatus();
 
     try {
-      if (session) session = await ensureFreshSession(cfg);
+      const session = await ensureFreshSession(cfg);
+      if (!session || session.user.id !== ownerId || !sessionMatches(session) || !isAccessTokenCurrent(session)) return false;
       const target = resolveSyncTarget(cfg, session);
       const prevOwner = lsGet(LAST_SYNC_OWNER_KEY, '');
       if (prevOwner && prevOwner !== target.ownerKey) {
@@ -1162,7 +1165,7 @@
         await syncSingleProfileProgress(pid, target, progMap.get(pid) || null, regById.get(pid), pid === activeId ? onHydrated : null);
       }
 
-      // 4. Mark owner/workspace migration complete + clear registry queue cleanly.
+      // 4. Mark owner migration complete + clear registry queue cleanly.
       const owners = lsGet(MIGRATED_OWNERS_KEY, {});
       owners[target.ownerKey] = true;
       lsSet(MIGRATED_OWNERS_KEY, owners);
@@ -1185,31 +1188,31 @@
       emitStatus();
       // If edits arrived while a sync was in flight, schedule the follow-up flush.
       const qAfter = readQueue();
-      if (hasPendingQueue(qAfter) && !qAfter.lastError && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      if (getSyncSession() && hasPendingQueue(qAfter) && !qAfter.lastError &&
+          !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => { flushSyncQueue({ reason: 'trailing' }); }, 250);
       }
     }
   }
 
-  function flushSyncQueue(opts = {}, onHydrated) {
-    const cfg = getSupabaseConfig();
-    if (!cfg) {
+  function flushSyncQueue(_opts = {}, onHydrated) {
+    const session = getSyncSession();
+    if (!session) {
       emitStatus();
       return Promise.resolve(false);
     }
-    const session = getAuthSession();
-    const lockId = session?.user?.id || `ws-${WORKSPACE_ID}`;
+    const lockId = session.user.id;
     const exec = () => {
-      const work = () => runFullSync(opts, onHydrated);
+      const work = () => runFullSync(lockId, onHydrated);
       return global.navigator?.locks
         ? navigator.locks.request(`academy-sync-${lockId}`, work)
         : work();
     };
     const next = (activeSyncPromise || Promise.resolve()).then(exec, exec);
-    activeSyncPromise = next.finally(() => {
-      if (activeSyncPromise === next) activeSyncPromise = null;
-    });
+    activeSyncPromise = next;
+    const clearActive = () => { if (activeSyncPromise === next) activeSyncPromise = null; };
+    next.then(clearActive, clearActive);
     return next;
   }
 
@@ -1271,7 +1274,7 @@
     getSupabaseConfig,
     getAuthSession,
     getAuthUser: () => getAuthSession()?.user || null,
-    isSignedIn: () => Boolean(getSupabaseConfig() && getAuthSession()),
+    isSignedIn: () => Boolean(getSyncSession()),
     signUpWithPassword,
     signInWithPassword,
     signOutSupabase,
