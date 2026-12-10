@@ -8,9 +8,13 @@
 
   const LEARNERS = [
     { id: 'sainath', name: 'Sainath', initials: 'SA', role: 'EAM Learner' },
-    { id: 'bhavana', name: 'Bhavana', initials: 'BH', role: 'EAM Learner' },
-    { id: 'bhargavi', name: 'Bhargavi', initials: 'BG', role: 'EAM Learner' },
   ];
+
+  function isRetiredBuiltInId(id, isDefaultFlag = false) {
+    const pid = String(id || '').trim();
+    if (!pid || LEARNERS.some(d => d.id === pid)) return false;
+    return Boolean(isDefaultFlag) || !pid.startsWith('u-');
+  }
 
   // Pre-lock sessions must pass the picker before opening a workspace.
   const ACTIVE_KEY = 'eam3:unlockedProfile';
@@ -103,7 +107,7 @@
   function readCustomProfilesLegacy() {
     const raw = lsGet(CUSTOM_PROFILES_KEY, []);
     if (!Array.isArray(raw)) return [];
-    return raw.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.id && normalizeName(p.name));
+    return raw.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.id && !isRetiredBuiltInId(p.id, p.isDefault) && normalizeName(p.name));
   }
 
   function sanitizeProfileRecord(rec) {
@@ -122,18 +126,75 @@
     };
   }
 
+  function purgeRetiredBuiltInStorage() {
+    const PROFILE_PREFIX = 'eam3:p:';
+    const RECOVERY_PREFIX = 'eam3:recovery:';
+    const NAV_CTX_PREFIX = 'eam3:navContext:';
+    const SEARCH_PREFIX = 'eam3:searchState:';
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (key.startsWith(PROFILE_PREFIX)) {
+          const pid = key.slice(PROFILE_PREFIX.length).split(':')[0];
+          if (isRetiredBuiltInId(pid)) toRemove.push(key);
+        } else if (key.startsWith(RECOVERY_PREFIX)) {
+          const pid = key.slice(RECOVERY_PREFIX.length);
+          if (isRetiredBuiltInId(pid)) toRemove.push(key);
+        }
+      }
+      for (const key of toRemove) localStorage.removeItem(key);
+    } catch {}
+    try {
+      const toRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (!key) continue;
+        if (key === ACTIVE_KEY || key === 'eam3:activeProfile') {
+          const pid = sessionStorage.getItem(key) || '';
+          if (pid && isRetiredBuiltInId(pid)) toRemove.push(key);
+        } else if (key.startsWith(NAV_CTX_PREFIX)) {
+          const pid = key.slice(NAV_CTX_PREFIX.length);
+          if (pid !== 'anon' && isRetiredBuiltInId(pid)) toRemove.push(key);
+        } else if (key.startsWith(SEARCH_PREFIX)) {
+          const pid = key.slice(SEARCH_PREFIX.length);
+          if (pid !== 'anon' && isRetiredBuiltInId(pid)) toRemove.push(key);
+        }
+      }
+      for (const key of toRemove) sessionStorage.removeItem(key);
+    } catch {}
+    const q = readQueue();
+    let queueDirty = false;
+    for (const pid of Object.keys(q.profiles)) {
+      if (isRetiredBuiltInId(pid)) {
+        delete q.profiles[pid];
+        queueDirty = true;
+      }
+    }
+    if (queueDirty) writeQueue(q);
+  }
+
   function loadRegistry() {
     const existing = lsGet(REGISTRY_KEY, null);
     if (Array.isArray(existing)) {
       const out = [];
       const seen = new Set();
+      let stripped = false;
       for (const item of existing) {
         const clean = sanitizeProfileRecord(item);
-        if (clean && !seen.has(clean.id)) {
+        if (!clean) continue;
+        if (isRetiredBuiltInId(clean.id, clean.isDefault)) {
+          stripped = true;
+          clearProfileLocalData(clean.id);
+          continue;
+        }
+        if (!seen.has(clean.id)) {
           seen.add(clean.id);
           out.push(clean);
         }
       }
+      if (stripped) saveRegistry(out);
       return out;
     }
     const now = new Date().toISOString();
@@ -341,7 +402,7 @@
   }
 
   function readFor(profileId, key, fallback) {
-    if (!profileId) return fallback;
+    if (!profileId || isRetiredBuiltInId(profileId)) return fallback;
     try {
       const raw = localStorage.getItem(storageKey(profileId, key));
       return raw === null ? fallback : (JSON.parse(raw) ?? fallback);
@@ -373,7 +434,7 @@
   }
 
   function writeFor(profileId, key, val) {
-    if (!profileId) return;
+    if (!profileId || isRetiredBuiltInId(profileId)) return;
     try {
       localStorage.setItem(storageKey(profileId, key), JSON.stringify(val));
       localStorage.setItem(storageKey(profileId, '_updatedAt'), new Date().toISOString());
@@ -399,7 +460,7 @@
   }
 
   function importProfileSnapshot(profileId, state, updatedAt) {
-    if (!profileId || !state || typeof state !== 'object') return;
+    if (!profileId || isRetiredBuiltInId(profileId) || !state || typeof state !== 'object') return;
     const keys = new Set([...listKeysForProfile(profileId), ...Object.keys(state).filter(k => PROFILE_KEYS.includes(k) || k.startsWith('guide:'))]);
     for (const k of keys) {
       if (k in state) {
@@ -917,6 +978,14 @@
       const local = localMap.get(pid);
       const remote = remoteMap.get(pid);
 
+      if (isRetiredBuiltInId(pid, remote?.is_default ?? local?.isDefault)) {
+        if (local) registryChanged = true;
+        clearProfileLocalData(pid);
+        delete q.profiles[pid];
+        if (prevActiveId === pid) setActiveProfileId('');
+        continue;
+      }
+
       // Tombstone reconciliation: remote deletion always prevents stale resurrection.
       if (remote?.deleted_at) {
         const mergedTomb = {
@@ -1157,7 +1226,8 @@
 
       // 3. Reconcile progress for ALL queued / dirty profiles AND all active cloud profiles.
       const qInit = readQueue();
-      const pids = [...new Set([...registry.map(r => r.id), ...Object.keys(qInit.profiles)])];
+      const pids = [...new Set([...registry.map(r => r.id), ...Object.keys(qInit.profiles)])]
+        .filter(pid => !isRetiredBuiltInId(pid));
       const regById = new Map(registry.map(r => [r.id, r]));
       const activeId = getActiveProfileId();
 
@@ -1240,6 +1310,7 @@
 
   // Bootstrap registry synchronously so startup/login sees accurate migrated list immediately,
   // then run automatic silent background sync once initial scripts finish attaching listeners.
+  purgeRetiredBuiltInStorage();
   loadRegistry();
   if (getSupabaseConfig()) {
     setTimeout(() => { flushSyncQueue({ reason: 'startup' }); }, 0);

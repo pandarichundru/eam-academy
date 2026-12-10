@@ -70,13 +70,10 @@ async function run() {
     await check(page.locator('#progressDeleteProfile'), '', null, false);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.locator('#profileMenuBtn').click();
-    await page.locator('#menuSwitchProfile').click();
-    await page.locator('[data-select-profile="bhavana"]').click();
-    await unlockProfile(page, 'bhavana');
-    await page.locator('#profileMenuBtn').click();
+    assert.equal(await page.locator('#menuSwitchProfile').count(), 0);
     await page.locator('#menuSignOut').click();
     await page.locator('[data-add-profile]').waitFor();
-    console.log('Profile contact, keyboard, motion, storage, switching and sign-out checks passed.');
+    console.log('Profile contact, keyboard, motion, storage, single-profile menu and sign-out checks passed.');
   } finally {
     await browser.close();
   }

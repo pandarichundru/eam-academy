@@ -213,6 +213,7 @@ function renderProfileMenu() {
   const totalLessons = lessons.length || 187;
   const doneCnt = Array.isArray(done) ? lessons.filter(l => done.includes(l.id)).length : 0;
   const pct = totalLessons ? Math.round((doneCnt / totalLessons) * 100) : 0;
+  const hasMultipleProfiles = window.EAMProfiles.getProfiles().length > 1;
   host.innerHTML = `<button type="button" class="profile-trigger me" id="profileMenuBtn" aria-label="${E(p.name)} Learner profile ${E(p.initials)}" aria-expanded="false" aria-haspopup="menu">`
     + `<span class="label"><span class="name">${E(p.name)}</span><small>Learner profile</small></span>`
     + `<span class="profile-avatar avatar" aria-hidden="true">${E(p.initials)}</span>`
@@ -224,7 +225,7 @@ function renderProfileMenu() {
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuMyProgress"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20V14"/></svg><span>My progress</span></button>`
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuEditProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit Profile</span></button>`
     + `<button type="button" class="profile-drop-item is-danger" role="menuitem" id="menuDeleteProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span>Delete Profile</span></button>`
-    + `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg><span>Switch profile</span></button>`
+    + (hasMultipleProfiles ? `<button type="button" class="profile-drop-item" role="menuitem" id="menuSwitchProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></svg><span>Switch profile</span></button>` : '')
     + `<button type="button" class="profile-drop-item" role="menuitem" id="menuCreateProfile"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 12-5M19 10v8M15 14h8"/></svg><span>Add Profile</span></button>`
     + `<button type="button" class="profile-drop-item close-profile" role="menuitem" id="menuSignOut"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h12m-5-5 5 5-5 5"/></svg><span>Close profile</span></button>`
     + `</div>`;
@@ -274,10 +275,13 @@ function renderProfileMenu() {
   for (const id of ['menuEditProfile', 'menuDeleteProfile', 'menuCreateProfile']) {
     $(id).onclick = window.EAMSyncUI.openProfileNotice;
   }
-  $('menuSwitchProfile').onclick = () => {
-    setDropOpen(false);
-    closeProfileWithTransition();
-  };
+  const switchBtn = $('menuSwitchProfile');
+  if (switchBtn) {
+    switchBtn.onclick = () => {
+      setDropOpen(false);
+      closeProfileWithTransition();
+    };
+  }
   $('menuSignOut').onclick = () => {
     setDropOpen(false);
     closeProfileWithTransition();
