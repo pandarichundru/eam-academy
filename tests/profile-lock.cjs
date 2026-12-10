@@ -1,4 +1,4 @@
-// Serve the built Academy locally. Supply ACADEMY_PIN_SAINATH, ACADEMY_PIN_BHAVANA and ACADEMY_PIN_BHARGAVI.
+// Serve the built Academy locally. Supply ACADEMY_PIN_SAINATH.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const unlockProfile = require('./unlock-profile.cjs');
@@ -12,30 +12,33 @@ async function run() {
     await page.goto((process.argv[2] || 'http://localhost:8000/') + '#progress');
     const dialog = page.getByRole('dialog');
     const pin = page.getByLabel('Enter your 4-digit PIN');
-    const ids = ['sainath', 'bhavana', 'bhargavi'];
-    for (const [index, id] of ids.entries()) {
-      const card = page.locator('[data-select-profile="' + id + '"]');
+    const wrongPin = process.env.ACADEMY_PIN_SAINATH === '0000' ? '9999' : '0000';
+    for (const [index, reduceMotion] of ['reduce', 'no-preference'].entries()) {
+      await page.emulateMedia({ reducedMotion });
+      const card = page.locator('[data-select-profile="sainath"]');
       await card.click();
       assert(await pin.evaluate(el => el === document.activeElement));
-      assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), index === 2 ? 'profile-contact-enter' : 'none');
-      await unlockProfile(page, ids[(index + 1) % ids.length]);
+      assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), reduceMotion === 'no-preference' ? 'profile-contact-enter' : 'none');
+      await pin.fill(wrongPin);
+      await page.getByRole('button', { name: 'Unlock profile' }).click();
       await page.getByText('Incorrect PIN. Try again.').waitFor();
       assert.equal(await page.evaluate(() => EAMProfiles.getActiveProfileId()), '');
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !window.profileTransitionBusy);
-      await dialog.waitFor({state:'detached'});
+      await dialog.waitFor({ state: 'detached' });
       assert(await card.evaluate(el => el === document.activeElement));
       await page.locator('#main').focus();
-      await page.keyboard.press(String(index + 1));
-      await unlockProfile(page, id);
+      await page.keyboard.press('1');
+      await unlockProfile(page, 'sainath');
       await page.locator('#profileMenuBtn').waitFor();
-      assert.equal(await page.evaluate(() => EAMProfiles.getActiveProfileId()), id);
-      await page.locator('#profileMenuBtn').click();
-      await page.locator('#menuSignOut').click();
-      await card.waitFor();
-      if (index === 1) await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.equal(await page.evaluate(() => EAMProfiles.getActiveProfileId()), 'sainath');
+      if (index === 0) {
+        await page.locator('#profileMenuBtn').click();
+        await page.locator('#menuSignOut').click();
+        await card.waitFor();
+      }
     }
-    console.log('All three PIN gates, cross-profile rejection, cancellation, shortcuts, legacy session and motion checks passed.');
+    console.log('Sainath PIN gate, wrong-PIN rejection, cancellation, shortcut, legacy session and motion checks passed.');
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

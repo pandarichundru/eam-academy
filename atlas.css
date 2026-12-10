@@ -716,7 +716,7 @@ body:is([data-view="home"], [data-view="profiles"]) main#main.view-enter { anima
 }
 .login-surface .people {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 14px;
 }
 .login-surface .person-card {

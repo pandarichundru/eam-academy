@@ -161,7 +161,13 @@ function openTaskSearch(initial = '') {
         ...(marks.includes(l.id)?[{kind:'Bookmark',name:l.title,route:'lesson/'+l.id,searchable:l.title.toLowerCase()}]:[]),
         ...(notes[l.id]?[{kind:'Note',name:l.title,route:'lesson/'+l.id,searchable:(l.title+' '+notes[l.id]).toLowerCase()}]:[])
       ]);
-      const commands = [['Continue learning',resumeLink(nextLearningTask())],['Open SQL workbench','sql'],['Switch profile','profiles'],['Open database reference','database'],['Toggle sidebar','sidebar']];
+      const commands = [
+        ['Continue learning',resumeLink(nextLearningTask())],
+        ['Open SQL workbench','sql'],
+        (window.EAMProfiles?.getProfiles?.().length > 1 ? ['Switch profile','profiles'] : ['My learning progress','progress']),
+        ['Open database reference','database'],
+        ['Toggle sidebar','sidebar']
+      ];
       if ($('formatSQL')) commands.push(['Format SQL','format']);
       const corpus=prefix==='Command'?commands.map(([name,route])=>({kind:'Command',name,route,searchable:name.toLowerCase()})):[...personal,...entries];
       const hits = corpus.filter(x => (!prefix || x.kind===prefix) && words.every(w => x.searchable.includes(w)));

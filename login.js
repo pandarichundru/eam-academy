@@ -112,9 +112,7 @@
   }
 
   const pinRecords = {
-    sainath: { salt: '4b3979a61765a7365114db9dc3c291ad', digest: '98c6ca46b696b1c25a1d08ac059313f974b9495c11ff7b611fd25ec29f90d0dd' },
-    bhavana: { salt: 'f6e9a2696379367575c761e2917b5d8d', digest: '4e994c68df7474e1ba55792217f7eda0cb92222d47a1a893bf577e4d81d3ca61' },
-    bhargavi: { salt: 'a104a253fc173f0df22035f21e39b9ba', digest: 'bdacaaa5d0fda74922547ec542a9527316657a6fc160a76fdb98c173d09250fe' }
+    sainath: { salt: '4b3979a61765a7365114db9dc3c291ad', digest: '98c6ca46b696b1c25a1d08ac059313f974b9495c11ff7b611fd25ec29f90d0dd' }
   };
 
   function requestProfilePin(id, origin) {
